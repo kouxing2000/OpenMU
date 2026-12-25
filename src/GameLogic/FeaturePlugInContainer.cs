@@ -70,7 +70,11 @@ public class FeaturePlugInContainer : PlugInContainerBase<IFeaturePlugIn>, ICust
         var knownPlugIn = this.FindKnownPlugin(plugInType);
         if (knownPlugIn is null)
         {
-            this.AddPlugIn((IFeaturePlugIn)Activator.CreateInstance(plugInType)!, true);
+            // It has to be the instance which is registered at the other plugin points of the feature, too.
+            // Otherwise, e.g. its periodic task and its users would work with different states.
+            var plugIn = this.Manager.GetKnownPlugIn<IFeaturePlugIn>(plugInType)
+                         ?? (IFeaturePlugIn)Activator.CreateInstance(plugInType)!;
+            this.AddPlugIn(plugIn, true);
         }
     }
 }

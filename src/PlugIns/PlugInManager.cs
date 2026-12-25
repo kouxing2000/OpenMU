@@ -201,6 +201,20 @@ public class PlugInManager
     }
 
     /// <summary>
+    /// Gets the instance of a plugin which is registered at the plugin point, no matter whether it's active.
+    /// </summary>
+    /// <typeparam name="TPlugIn">The type of the plugin point.</typeparam>
+    /// <param name="plugInType">The type of the plugin.</param>
+    /// <returns>The instance of the plugin, or <c>null</c> if none is registered at the plugin point.</returns>
+    public TPlugIn? GetKnownPlugIn<TPlugIn>(Type plugInType)
+        where TPlugIn : class
+    {
+        return this._plugInPoints.TryGetValue(typeof(TPlugIn), out var point) && point is PlugInContainerBase<TPlugIn> container
+            ? container.FindKnownPlugin(plugInType)
+            : null;
+    }
+
+    /// <summary>
     /// Deactivates the plugin of type <typeparamref name="TPlugIn"/>.
     /// </summary>
     /// <typeparam name="TPlugIn">The type of the plugin.</typeparam>
