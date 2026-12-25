@@ -328,8 +328,8 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
                 {
                     this._accountLoggingScope = this.Logger.BeginScope("Account: {Name}", this._account.LoginName);
                     this.IsVaultLocked = !string.IsNullOrWhiteSpace(this._account.VaultPassword);
-                    this.Culture = CultureInfo.GetCultures(CultureTypes.AllCultures)
-                        .FirstOrDefault(cu => cu.TwoLetterISOLanguageName == account.LanguageIsoCode
+                    this.Culture = CultureHelper.FindAvailableCulture<PlayerMessage>(account.LanguageIsoCode)
+                        ?? CultureInfo.GetCultures(CultureTypes.AllCultures).FirstOrDefault(cu => cu.TwoLetterISOLanguageName == account.LanguageIsoCode
                                               || cu.ThreeLetterISOLanguageName == account.LanguageIsoCode)
                         ?? CultureInfo.CurrentCulture;
                     this.LogInvalidVaultItems();

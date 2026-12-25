@@ -70,6 +70,7 @@ public class TranslationCoverageTests
     /// <param name="culture">The culture of the translations.</param>
     [TestCase("pt")]
     [TestCase("es")]
+    [TestCase("zh-CN")]
     public void PlayerMessagesAreCompleteAndMatchNeutralPlaceholders(string culture)
     {
         // A separate manager, so that disposing the sets doesn't affect the shared one.
@@ -91,6 +92,7 @@ public class TranslationCoverageTests
     /// <param name="expected">The expected message.</param>
     [TestCase("pt", "O MU Helper requer 1000 zen.")]
     [TestCase("es", "El MU Helper requiere 1000 zen.")]
+    [TestCase("zh-CN", "使用奇迹助手需要 1000 金币。")]
     public void PlayerMessageIsResolvedInCulture(string culture, string expected)
     {
         var format = MUnique.OpenMU.GameLogic.Properties.PlayerMessage.ResourceManager.GetString(nameof(MUnique.OpenMU.GameLogic.Properties.PlayerMessage.MuHelperRequiresMoney), CultureInfo.GetCultureInfo(culture));

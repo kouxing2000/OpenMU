@@ -5,12 +5,16 @@
 namespace MUnique.OpenMU.Tests;
 
 using System.Diagnostics;
+using System.Globalization;
 using System.Threading;
+using Moq;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.Bots;
 using MUnique.OpenMU.GameLogic.GuildWar;
 using MUnique.OpenMU.GameLogic.Offline;
 using MUnique.OpenMU.GameLogic.PlayerActions.Guild;
+using MUnique.OpenMU.GameLogic.Views;
+using MUnique.OpenMU.Interfaces;
 using MUnique.OpenMU.Pathfinding;
 
 /// <summary>
@@ -236,6 +240,49 @@ internal class BotGuildWarTest
     }
 
     /// <summary>
+    /// Tests that the player gets the result of the war once, from the point of view of the own side.
+    /// </summary>
+    /// <param name="playerScore">The score of the side of the player.</param>
+    /// <param name="botScore">The score of the side of the bots.</param>
+    /// <param name="expected">The expected message.</param>
+    [TestCase(200, 150, "胜利！你方以 200 : 150 赢得了与 {0} 的盟战。")]
+    [TestCase(150, 200, "战败！你方以 150 : 200 输掉了与 {0} 的盟战。")]
+    [TestCase(15, 20, "与 {0} 的盟战没有分出胜负，比分 15 : 20。")]
+    public async ValueTask PlayerGetsTheResultAsync(int playerScore, int botScore, string expected)
+    {
+        var (environment, _, player) = await CreateAsync(100).ConfigureAwait(false);
+        player.Culture = CultureInfo.GetCultureInfo("zh-CN");
+        var guild = environment.Camps.GetGuilds(BotCamp.Enemy)[0];
+        await environment.RequestWarAsync(player, guild).ConfigureAwait(false);
+        var context = player.GuildWarContext!;
+        expected = string.Format(CultureInfo.InvariantCulture, expected, context.EnemyTeamName);
+        var messages = new List<string>();
+        Mock.Get(player.ViewPlugIns.GetPlugIn<IShowMessagePlugIn>()!)
+            .Setup(view => view.ShowMessageAsync(It.IsAny<string>(), It.IsAny<MessageType>()))
+            .Callback((string message, MessageType _) => messages.Add(message))
+            .Returns(ValueTask.CompletedTask);
+
+        for (var i = 0; i < Math.Max(playerScore, botScore); i++)
+        {
+            if (i < Math.Min(playerScore, botScore) || playerScore > botScore)
+            {
+                IncreaseScore(context.Score, context.Team);
+            }
+
+            if (i < Math.Min(playerScore, botScore) || botScore > playerScore)
+            {
+                IncreaseScore(context.Score, context.Team == GuildWarTeam.First ? GuildWarTeam.Second : GuildWarTeam.First);
+            }
+        }
+
+        context.Score.Cancel();
+        await environment.UpdateWarsAsync(DateTime.UtcNow).ConfigureAwait(false);
+        await environment.UpdateWarsAsync(DateTime.UtcNow).ConfigureAwait(false);
+
+        Assert.That(messages, Is.EqualTo(new[] { expected }));
+    }
+
+    /// <summary>
     /// Tests that the bots of the camps may only fight each other and the player during a war.
     /// </summary>
     [Test]
@@ -398,6 +445,18 @@ internal class BotGuildWarTest
         var player = await environment.AddHumanGuildMasterAsync("Hero", "Heroes").ConfigureAwait(false);
         await environment.UpdateGuildsAsync().ConfigureAwait(false);
         return (environment, bots, player);
+    }
+
+    private static void IncreaseScore(GuildWarScore score, GuildWarTeam team)
+    {
+        if (team == GuildWarTeam.First)
+        {
+            score.IncreaseFirstGuildScore();
+        }
+        else
+        {
+            score.IncreaseSecondGuildScore();
+        }
     }
 
     private static void AssertThatNobodyIsAtWar(BotGuildTestEnvironment environment, IEnumerable<OfflinePlayer> bots)

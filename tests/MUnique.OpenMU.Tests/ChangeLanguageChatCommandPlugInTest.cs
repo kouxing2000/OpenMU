@@ -4,7 +4,10 @@
 
 namespace MUnique.OpenMU.Tests;
 
+using System.Globalization;
+using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
+using MUnique.OpenMU.GameLogic.Properties;
 
 /// <summary>
 /// Tests for the <see cref="ChangeLanguageChatCommandPlugIn"/>.
@@ -26,6 +29,31 @@ public class ChangeLanguageChatCommandPlugInTest
 
         Assert.That(player.Culture.TwoLetterISOLanguageName, Is.EqualTo("de"));
         Assert.That(player.Account.LanguageIsoCode, Is.EqualTo("de"));
+    }
+
+    /// <summary>
+    /// Verifies that the messages are still shown in the chosen language after the next login.
+    /// This also has to work for a language which just has resources for a specific culture, such as zh-CN.
+    /// </summary>
+    /// <param name="language">The chosen language.</param>
+    /// <param name="expectedCulture">The culture which is expected after the next login.</param>
+    [TestCase("en", "en")]
+    [TestCase("de", "de")]
+    [TestCase("zh", "zh-CN")]
+    [TestCase("zh-CN", "zh-CN")]
+    public async ValueTask ChosenLanguageIsUsedAfterTheNextLoginAsync(string language, string expectedCulture)
+    {
+        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        await new ChangeLanguageChatCommandPlugIn().HandleCommandAsync(player, $"/language {language}").ConfigureAwait(false);
+        var messageBefore = player.GetLocalizedMessage(nameof(PlayerMessage.InventoryFull));
+
+        var account = player.Account!;
+        player.Account = null;
+        player.Culture = CultureInfo.InvariantCulture;
+        player.Account = account;
+
+        Assert.That(player.Culture.Name, Is.EqualTo(expectedCulture));
+        Assert.That(player.GetLocalizedMessage(nameof(PlayerMessage.InventoryFull)), Is.EqualTo(messageBefore));
     }
 
     /// <summary>

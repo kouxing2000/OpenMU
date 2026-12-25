@@ -1288,6 +1288,15 @@ Extensiones de inventario: {18}</value>
   <data name="BotGuildWarStartedFormat" xml:space="preserve">
     <value>Comienza la guerra de guilds: {0} contra {1} combatientes. Se gana con {2} puntos.</value>
   </data>
+  <data name="BotGuildWarWonFormat" xml:space="preserve">
+    <value>¡Victoria! Tu bando ganó la guerra de guilds contra {0} por {1} : {2}.</value>
+  </data>
+  <data name="BotGuildWarLostFormat" xml:space="preserve">
+    <value>¡Derrota! Tu bando perdió la guerra de guilds contra {0} por {1} : {2}.</value>
+  </data>
+  <data name="BotGuildWarCancelledFormat" xml:space="preserve">
+    <value>La guerra de guilds contra {0} terminó sin ganador, {1} : {2}.</value>
+  </data>
   <data name="BotGuildsNone" xml:space="preserve">
     <value>Todavía no hay guilds de bots en este servidor.</value>
   </data>

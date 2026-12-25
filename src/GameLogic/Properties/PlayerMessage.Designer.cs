@@ -3494,6 +3494,33 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Victory! Your side won the guild war against {0} with {1} : {2}..
+        /// </summary>
+        public static string BotGuildWarWonFormat {
+            get {
+                return ResourceManager.GetString("BotGuildWarWonFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Defeat! Your side lost the guild war against {0} with {1} : {2}..
+        /// </summary>
+        public static string BotGuildWarLostFormat {
+            get {
+                return ResourceManager.GetString("BotGuildWarLostFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The guild war against {0} ended without a winner at {1} : {2}..
+        /// </summary>
+        public static string BotGuildWarCancelledFormat {
+            get {
+                return ResourceManager.GetString("BotGuildWarCancelledFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to There are no bot guilds on this server yet..
         /// </summary>
         public static string BotGuildsNone {

@@ -57,6 +57,24 @@ public static class CultureHelper
         return AvailableCulturesCache<TResources>.Cultures;
     }
 
+    /// <summary>
+    /// Finds the available culture of a specific resource for a culture name or a two or three letter ISO language code.
+    /// </summary>
+    /// <remarks>
+    /// The resources of a language may only exist for a specific culture, e.g. "zh-CN". The neutral culture "zh"
+    /// wouldn't find them, because the fallback just goes from the specific to the neutral culture.
+    /// </remarks>
+    /// <typeparam name="TResources">The type of the resources.</typeparam>
+    /// <param name="cultureNameOrIsoCode">The name of the culture, or the ISO code of its language.</param>
+    /// <returns>The available culture, or <see langword="null"/>, if there are no resources for it.</returns>
+    public static CultureInfo? FindAvailableCulture<TResources>(string? cultureNameOrIsoCode)
+    {
+        var cultures = AvailableCulturesCache<TResources>.Cultures;
+        return cultures.FirstOrDefault(culture => string.Equals(culture.Name, cultureNameOrIsoCode, StringComparison.OrdinalIgnoreCase))
+               ?? cultures.FirstOrDefault(culture => string.Equals(culture.TwoLetterISOLanguageName, cultureNameOrIsoCode, StringComparison.OrdinalIgnoreCase)
+                                                     || string.Equals(culture.ThreeLetterISOLanguageName, cultureNameOrIsoCode, StringComparison.OrdinalIgnoreCase));
+    }
+
     private static class AvailableCulturesCache<TResources>
     {
         public static readonly IReadOnlyList<CultureInfo> Cultures =

@@ -125,6 +125,7 @@ internal sealed class BotGuildWarHandler
                 else
                 {
                     this.Dismiss(battle, players);
+                    await ShowResultAsync(battle).ConfigureAwait(false);
                 }
             }
             catch (Exception ex)
@@ -162,6 +163,29 @@ internal sealed class BotGuildWarHandler
         return warps.Count == 0
             ? map.Definition.Number == bot.SelectedCharacter?.CharacterClass?.HomeMap?.Number
             : warps.Any(warp => bot.Money >= warp.Costs);
+    }
+
+    /// <summary>
+    /// Tells the human guild master who won. The client has its own message for the end of a war,
+    /// but it never shows up, because it isn't written into the text which is displayed.
+    /// </summary>
+    private static async ValueTask ShowResultAsync(BotBattle battle)
+    {
+        if (!IsInGame(battle.RallyPlayer))
+        {
+            return;
+        }
+
+        var message = battle.Score.Winners is not { } winners
+            ? nameof(PlayerMessage.BotGuildWarCancelledFormat)
+            : winners == battle.PlayerSide.Team
+                ? nameof(PlayerMessage.BotGuildWarWonFormat)
+                : nameof(PlayerMessage.BotGuildWarLostFormat);
+        await battle.RallyPlayer.ShowLocalizedBlueMessageAsync(
+            message,
+            battle.PlayerSide.EnemyTeamName,
+            battle.PlayerSide.ThisScore,
+            battle.PlayerSide.EnemyScore).ConfigureAwait(false);
     }
 
     private static bool IsInGame(Player player)
@@ -362,10 +386,11 @@ internal sealed class BotGuildWarHandler
 
         this._battles.TryRemove(battle.Score, out _);
         this._logger.LogInformation(
-            "The guild war against '{Guild}' is over with {BotScore} : {PlayerScore}, winner: {Winner}.",
-            battle.Score.FirstGuildName,
-            battle.Score.FirstGuildScore,
-            battle.Score.SecondGuildScore,
-            battle.Score.Winners);
+            "The guild war of '{PlayerGuild}' against '{BotGuild}' is over with {PlayerScore} : {BotScore}, winner: {Winner}.",
+            battle.BotSide.EnemyTeamName,
+            battle.PlayerSide.EnemyTeamName,
+            battle.PlayerSide.ThisScore,
+            battle.BotSide.ThisScore,
+            battle.Score.Winners is not { } winners ? "nobody" : winners == battle.PlayerSide.Team ? battle.BotSide.EnemyTeamName : battle.PlayerSide.EnemyTeamName);
     }
 }
