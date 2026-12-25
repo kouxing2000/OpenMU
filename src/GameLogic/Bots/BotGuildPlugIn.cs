@@ -191,6 +191,15 @@ public class BotGuildPlugIn
         return newAllies;
     }
 
+    /// <summary>
+    /// Makes the player the master of the guild which leads the ally camp.
+    /// </summary>
+    /// <param name="gameContext">The context of the game server.</param>
+    /// <param name="player">The player.</param>
+    /// <returns>The result, and the name of the guild in question.</returns>
+    internal ValueTask<(AllyLeadershipResult Result, string GuildName)> TakeOverAllyLeadershipAsync(IGameServerContext gameContext, Player player)
+        => new AllyLeadership(gameContext, this.GetCamps(gameContext), this.Configuration ??= new BotGuildConfiguration()).TakeOverAsync(player);
+
     private static async ValueTask UpdateAlliancesAsync(IGameServerContext gameContext, BotCamps camps, IReadOnlyList<BotGuild> guilds, BotGuildConfiguration configuration, ILogger logger)
     {
         // Also held for the alliances, because a player may form one by command at the same time.

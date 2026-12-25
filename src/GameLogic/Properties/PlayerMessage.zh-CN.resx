@@ -82,10 +82,10 @@
     <value>这个服务器上还没有电脑战盟。</value>
   </data>
   <data name="BotGuildAllyFormat" xml:space="preserve">
-    <value>{0}（盟友）- 盟主 {1}，在线 {2} 人，平均等级 {3}</value>
+    <value>{0}（正义联盟）- 盟主 {1}，在线 {2} 人，平均等级 {3}</value>
   </data>
   <data name="BotGuildEnemyFormat" xml:space="preserve">
-    <value>{0}（敌方）- 盟主 {1}，在线 {2} 人，平均等级 {3}</value>
+    <value>{0}（邪恶联盟）- 盟主 {1}，在线 {2} 人，平均等级 {3}</value>
   </data>
   <data name="BotGuildCommandNeedsGuildMaster" xml:space="preserve">
     <value>只有盟主才能这样做。</value>
@@ -94,7 +94,7 @@
     <value>没有名为 {0} 的电脑战盟。输入 /guilds 查看列表。</value>
   </data>
   <data name="BotGuildIsEnemyFormat" xml:space="preserve">
-    <value>战盟 {0} 属于敌方阵营，不会成为盟友。输入 /war {0} 与其开战。</value>
+    <value>战盟 {0} 属于邪恶联盟，不会成为盟友。输入 /war {0} 与其开战。</value>
   </data>
   <data name="BotGuildMasterOfflineFormat" xml:space="preserve">
     <value>战盟 {0} 的盟主目前不在线。</value>
@@ -106,7 +106,7 @@
     <value>没有其他战盟加入你的联盟。</value>
   </data>
   <data name="BotCampFollowsOtherGuild" xml:space="preserve">
-    <value>盟友阵营已经追随了另一位玩家的战盟。</value>
+    <value>正义联盟已经追随了另一位玩家的战盟。</value>
   </data>
   <data name="BotRecruitedFormat" xml:space="preserve">
     <value>{0} 已加入你的战盟。</value>
@@ -115,10 +115,10 @@
     <value>没有适合加入你战盟的电脑玩家了。</value>
   </data>
   <data name="BotRecruitNotFoundFormat" xml:space="preserve">
-    <value>盟友战盟中没有名为 {0} 的电脑玩家。</value>
+    <value>正义联盟中没有名为 {0} 的电脑玩家。</value>
   </data>
   <data name="BotRecruitEnemyFormat" xml:space="preserve">
-    <value>{0} 属于敌方阵营。</value>
+    <value>{0} 属于邪恶联盟。</value>
   </data>
   <data name="BotRecruitGuildMasterFormat" xml:space="preserve">
     <value>{0} 是盟主，不会离开自己的战盟。</value>
@@ -128,6 +128,66 @@
   </data>
   <data name="BotRecruitAtWarFormat" xml:space="preserve">
     <value>{0} 正在参加盟战。</value>
+  </data>
+  <data name="BotLeaderAppointedFormat" xml:space="preserve">
+    <value>{0} 现在是正义联盟的盟主，战盟：{1}。</value>
+  </data>
+  <data name="BotLeaderAlreadyFormat" xml:space="preserve">
+    <value>{0} 已经是正义联盟的盟主。</value>
+  </data>
+  <data name="BotLeaderOtherGuildFormat" xml:space="preserve">
+    <value>当前角色是战盟 {0} 的盟主。请先解散该战盟，再输入 /leader。</value>
+  </data>
+  <data name="BotLeaderAtWar" xml:space="preserve">
+    <value>盟战或足球赛期间不能更换盟主，请结束后再试。</value>
+  </data>
+  <data name="BotLeaderNotAvailable" xml:space="preserve">
+    <value>此服务器不支持更换正义联盟的盟主。</value>
+  </data>
+  <data name="BotLeaderFailed" xml:space="preserve">
+    <value>更换盟主失败，请稍后再试。</value>
+  </data>
+  <data name="BotLeaderGuildFormat" xml:space="preserve">
+    <value>正义联盟盟主：{1}，战盟 {0}，成员 {2} 人。</value>
+  </data>
+  <data name="BotLeaderNone" xml:space="preserve">
+    <value>正义联盟还没有盟主。输入 /leader，让当前角色当盟主。</value>
+  </data>
+  <data name="SoccerStartedFormat" xml:space="preserve">
+    <value>足球赛开始：每队 {0} 人，{1}（红队，你们）对 {2}（蓝队）。先进 5 球获胜；踢满 {3} 分钟则进球多者获胜。</value>
+  </data>
+  <data name="SoccerHowToPlay" xml:space="preserve">
+    <value>攻击足球就能踢球，球会朝远离你的方向飞。输入 /soccer off 结束比赛。</value>
+  </data>
+  <data name="SoccerGoalFormat" xml:space="preserve">
+    <value>{0} 进球！比分 {1} : {2}</value>
+  </data>
+  <data name="SoccerWonFormat" xml:space="preserve">
+    <value>胜利！你们以 {0} : {1} 赢得了足球赛。</value>
+  </data>
+  <data name="SoccerLostFormat" xml:space="preserve">
+    <value>战败！你们以 {0} : {1} 输掉了足球赛。</value>
+  </data>
+  <data name="SoccerCancelledFormat" xml:space="preserve">
+    <value>足球赛结束，没有分出胜负，比分 {0} : {1}。</value>
+  </data>
+  <data name="SoccerUsageFormat" xml:space="preserve">
+    <value>输入 /soccer 开始每队 5 人的比赛，/soccer 1 到 /soccer {0} 指定人数，/soccer off 结束比赛。</value>
+  </data>
+  <data name="SoccerNoField" xml:space="preserve">
+    <value>这个服务器没有足球场。</value>
+  </data>
+  <data name="SoccerFieldIsTaken" xml:space="preserve">
+    <value>足球场上正在比赛。输入 /soccer off 可以结束它。</value>
+  </data>
+  <data name="SoccerPlayerIsBusy" xml:space="preserve">
+    <value>盟战、决斗或活动期间不能踢足球。</value>
+  </data>
+  <data name="SoccerNoOpponents" xml:space="preserve">
+    <value>目前没有空闲的电脑玩家可以当对手。</value>
+  </data>
+  <data name="SoccerNoMatch" xml:space="preserve">
+    <value>目前没有足球赛。</value>
   </data>
   <data name="BotsGatheringFormat" xml:space="preserve">
     <value>{0} 名电脑玩家正赶来你身边。</value>

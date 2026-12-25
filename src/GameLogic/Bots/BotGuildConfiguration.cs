@@ -31,6 +31,11 @@ public class BotGuildConfiguration
     internal const string DefaultEnemyGuildNames = "Nemesis, Reapers, Shadow, Warlords, Vipers, Inferno, Havoc, Ravagers";
 
     /// <summary>
+    /// The default of <see cref="PlayerGuildName"/>.
+    /// </summary>
+    internal const string DefaultPlayerGuildName = "Justice";
+
+    /// <summary>
     /// Gets or sets the number of bot guilds in each of the two camps.
     /// </summary>
     /// <remarks>
@@ -51,6 +56,18 @@ public class BotGuildConfiguration
     /// </summary>
     [Display(ResourceType = typeof(PlugInResources), Name = nameof(PlugInResources.BotGuildConfiguration_EnemyGuildNames_Name), Description = nameof(PlugInResources.BotGuildConfiguration_EnemyGuildNames_Description))]
     public string EnemyGuildNames { get; set; } = DefaultEnemyGuildNames;
+
+    /// <summary>
+    /// Gets or sets the name of the one guild whose master every player can become with the chat command
+    /// '/leader'. It leads the ally camp. If it's empty, the command isn't available.
+    /// </summary>
+    /// <remarks>
+    /// The guild belongs to nobody in particular: whoever uses the command last is its master. That's meant
+    /// for a server on which somebody plays alone or with friends, with several characters or accounts.
+    /// </remarks>
+    [StringLength(MaximumGuildNameLength)]
+    [Display(ResourceType = typeof(PlugInResources), Name = nameof(PlugInResources.BotGuildConfiguration_PlayerGuildName_Name), Description = nameof(PlugInResources.BotGuildConfiguration_PlayerGuildName_Description))]
+    public string PlayerGuildName { get; set; } = DefaultPlayerGuildName;
 
     /// <summary>
     /// Gets or sets a value indicating whether the guilds of the ally camp join the alliance of a
@@ -128,17 +145,26 @@ public class BotGuildConfiguration
     public int MaximumWarScore { get; set; } = 200;
 
     /// <summary>
-    /// Gets the usable guild names of the camp. Names which are too long or used twice are left out.
+    /// Gets the usable guild names of the camp. Names which are too long or used twice are left out, and so is
+    /// the one of the players' guild.
     /// </summary>
     /// <param name="camp">The camp.</param>
     /// <returns>The names, in the configured order.</returns>
     internal IReadOnlyList<string> GetGuildNames(BotCamp camp)
     {
-        var allyNames = ParseNames(this.AllyGuildNames);
+        string[] playerNames = this.GetPlayerGuildName() is { } playerGuildName ? [playerGuildName] : [];
+        var allyNames = ParseNames(this.AllyGuildNames).Except(playerNames, StringComparer.OrdinalIgnoreCase).ToList();
         return camp == BotCamp.Ally
             ? allyNames
-            : ParseNames(this.EnemyGuildNames).Except(allyNames, StringComparer.OrdinalIgnoreCase).ToList();
+            : ParseNames(this.EnemyGuildNames).Except(allyNames.Concat(playerNames), StringComparer.OrdinalIgnoreCase).ToList();
     }
+
+    /// <summary>
+    /// Gets the usable name of the guild whose master every player can become.
+    /// </summary>
+    /// <returns>The name, or <c>null</c> if there is none, or if it's too long.</returns>
+    internal string? GetPlayerGuildName()
+        => this.PlayerGuildName?.Trim() is { Length: > 0 and <= MaximumGuildNameLength } name ? name : null;
 
     /// <summary>
     /// Gets the score which wins a guild war.

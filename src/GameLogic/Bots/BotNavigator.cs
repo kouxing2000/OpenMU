@@ -1695,6 +1695,12 @@ internal sealed partial class BotNavigator : AsyncDisposable
         var stuckTimeout = monstersNearby > 0 ? StuckWithMonstersTimeout : StuckTimeout;
         var stuck = DateTime.UtcNow - this._lastMoveUtc > stuckTimeout;
 
+        // So does a soccer match, and it comes first: the match is a kind of guild war, too.
+        if (await this.TryPlaySoccerAsync(map, cancellationToken).ConfigureAwait(false))
+        {
+            return;
+        }
+
         // The battle of a guild war replaces the whole routine below. A bot in the party of a player
         // keeps following its leader, and one behind its own store or at a meeting point stays there.
         if (await this.TryFightBattleAsync(map, inSafezone, stuck, cancellationToken).ConfigureAwait(false))

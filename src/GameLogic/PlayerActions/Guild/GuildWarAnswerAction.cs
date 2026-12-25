@@ -27,12 +27,9 @@ public class GuildWarAnswerAction
             return;
         }
 
-        SoccerGameMap? soccerMap = null;
-        if (guildWarContext.WarType == GuildWarType.Soccer
-            && player.GameContext.Configuration.Maps.FirstOrDefault(m => m.BattleZone?.Type == BattleType.Soccer) is { } definition)
-        {
-            soccerMap = (SoccerGameMap?)await player.GameContext.GetMapAsync(definition.Number.ToUnsigned()).ConfigureAwait(false);
-        }
+        var soccerMap = guildWarContext.WarType == GuildWarType.Soccer
+            ? await SoccerGameMap.FindAsync(player.GameContext).ConfigureAwait(false)
+            : null;
 
         var soccerInitFailed = false;
         if (guildWarContext.WarType == GuildWarType.Soccer && (soccerMap is null || soccerMap.IsBattleOngoing))

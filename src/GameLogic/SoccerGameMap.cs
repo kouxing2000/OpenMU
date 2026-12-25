@@ -25,6 +25,7 @@ public class SoccerGameMap : GameMap
     private GuildWarScore? _score;
     private SoccerBall? _ball;
     private CancellationTokenSource? _clockCts;
+    private TaskCompletionSource? _battleEnd;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SoccerGameMap"/> class.
@@ -63,11 +64,32 @@ public class SoccerGameMap : GameMap
     /// </summary>
     public TimeSpan ClockInterval { get; set; } = TimeSpan.FromSeconds(1);
 
+    /// <summary>
+    /// Gets the ball, or <c>null</c> if the map has none yet.
+    /// </summary>
+    internal SoccerBall? CurrentBall => this._ball;
+
+    /// <summary>
+    /// Gets the task which completes when the field is free again after a battle. The end of the score isn't
+    /// enough for that: the ball has to be back in the middle, and the players shouldn't see the board anymore.
+    /// </summary>
+    internal Task BattleEnd => this._battleEnd?.Task ?? Task.CompletedTask;
+
     private SoccerBall Ball
     {
         get => this._ball ?? throw Error.NotInitializedProperty(this);
         set => this._ball = value;
     }
+
+    /// <summary>
+    /// Gets the map with the soccer field of the game server.
+    /// </summary>
+    /// <param name="gameContext">The game context.</param>
+    /// <returns>The map, or <c>null</c> if there is none.</returns>
+    public static async ValueTask<SoccerGameMap?> FindAsync(IGameContext gameContext)
+        => gameContext.Configuration.Maps.FirstOrDefault(map => map.BattleZone?.Type == BattleType.Soccer) is { } definition
+            ? await gameContext.GetMapAsync(definition.Number.ToUnsigned()).ConfigureAwait(false) as SoccerGameMap
+            : null;
 
     /// <summary>
     /// Starts the battle.
@@ -109,6 +131,7 @@ public class SoccerGameMap : GameMap
             throw new InvalidOperationException("Goals not found.");
         }
 
+        this._battleEnd = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         this.IsBattleOngoing = true;
     }
 
@@ -190,6 +213,7 @@ public class SoccerGameMap : GameMap
 
         this.IsBattleOngoing = false;
         await this.GetPlayers().ForEachAsync(p => p.InvokeViewPlugInAsync<IGuildSoccerScoreUpdatePlugIn>(v => v.HideSoccerScoreAsync())).ConfigureAwait(false);
+        this._battleEnd?.TrySetResult();
     }
 
     private async ValueTask OnSoccerBallMovedAsync((Point From, Point To) e)
@@ -214,11 +238,6 @@ public class SoccerGameMap : GameMap
             return;
         }
 
-        if (!score.HasEnded)
-        {
-            await this.ShowScoreToAllAsync(score).ConfigureAwait(false);
-        }
-
         this.Ball.Initialize();
         await this.RespawnAsync(this.Ball).ConfigureAwait(false);
     }
@@ -231,6 +250,17 @@ public class SoccerGameMap : GameMap
             if (e.PropertyName == nameof(this._score.HasEnded))
             {
                 await this.FinalizeBattleAsync().ConfigureAwait(false);
+            }
+            else if (e.PropertyName is nameof(GuildWarScore.FirstGuildScore) or nameof(GuildWarScore.SecondGuildScore)
+                     && this._score is { HasEnded: false } score)
+            {
+                // The players of the match just got the points of the guild war (see IGuildWarScoreUpdatePlugIn),
+                // which also change with a kill. The board shows the goals.
+                await this.ShowScoreToAllAsync(score).ConfigureAwait(false);
+            }
+            else
+            {
+                // The sudden death changes nothing on the board.
             }
         }
         catch (Exception ex)

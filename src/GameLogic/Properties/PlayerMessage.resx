@@ -1301,10 +1301,10 @@ Inventory Extensions: {18}</value>
     <value>There are no bot guilds on this server yet.</value>
   </data>
   <data name="BotGuildAllyFormat" xml:space="preserve">
-    <value>{0} (ally) - master {1}, {2} members in the game, average level {3}</value>
+    <value>{0} (Justice alliance) - master {1}, {2} members in the game, average level {3}</value>
   </data>
   <data name="BotGuildEnemyFormat" xml:space="preserve">
-    <value>{0} (enemy) - master {1}, {2} members in the game, average level {3}</value>
+    <value>{0} (Evil alliance) - master {1}, {2} members in the game, average level {3}</value>
   </data>
   <data name="BotGuildCommandNeedsGuildMaster" xml:space="preserve">
     <value>Only a guild master can do this.</value>
@@ -1313,7 +1313,7 @@ Inventory Extensions: {18}</value>
     <value>There is no bot guild with the name {0}. Use /guilds to list them.</value>
   </data>
   <data name="BotGuildIsEnemyFormat" xml:space="preserve">
-    <value>The guild {0} belongs to the enemy camp and won't become an ally. Use /war {0} to fight it.</value>
+    <value>The guild {0} belongs to the Evil alliance and won't become an ally. Use /war {0} to fight it.</value>
   </data>
   <data name="BotGuildMasterOfflineFormat" xml:space="preserve">
     <value>The master of the guild {0} isn't in the game at the moment.</value>
@@ -1325,7 +1325,7 @@ Inventory Extensions: {18}</value>
     <value>No further guild joins your alliance.</value>
   </data>
   <data name="BotCampFollowsOtherGuild" xml:space="preserve">
-    <value>The allied bots already follow the guild of another player.</value>
+    <value>The Justice alliance already follows the guild of another player.</value>
   </data>
   <data name="BotRecruitedFormat" xml:space="preserve">
     <value>{0} is a member of your guild now.</value>
@@ -1334,10 +1334,10 @@ Inventory Extensions: {18}</value>
     <value>There is no suitable bot left for your guild.</value>
   </data>
   <data name="BotRecruitNotFoundFormat" xml:space="preserve">
-    <value>There is no bot with the name {0} in the allied guilds.</value>
+    <value>There is no bot with the name {0} in the Justice alliance.</value>
   </data>
   <data name="BotRecruitEnemyFormat" xml:space="preserve">
-    <value>{0} belongs to the enemy camp.</value>
+    <value>{0} belongs to the Evil alliance.</value>
   </data>
   <data name="BotRecruitGuildMasterFormat" xml:space="preserve">
     <value>{0} is a guild master and doesn't leave the own guild.</value>
@@ -1347,6 +1347,66 @@ Inventory Extensions: {18}</value>
   </data>
   <data name="BotRecruitAtWarFormat" xml:space="preserve">
     <value>{0} fights in a guild war at the moment.</value>
+  </data>
+  <data name="BotLeaderAppointedFormat" xml:space="preserve">
+    <value>{0} is the leader of the Justice alliance now, as the master of the guild {1}.</value>
+  </data>
+  <data name="BotLeaderAlreadyFormat" xml:space="preserve">
+    <value>{0} already is the leader of the Justice alliance.</value>
+  </data>
+  <data name="BotLeaderOtherGuildFormat" xml:space="preserve">
+    <value>This character is the master of the guild {0}. Disband it first, then use /leader again.</value>
+  </data>
+  <data name="BotLeaderAtWar" xml:space="preserve">
+    <value>The leader can't change during a guild war or a soccer match. Try it again afterwards.</value>
+  </data>
+  <data name="BotLeaderNotAvailable" xml:space="preserve">
+    <value>The leader of the Justice alliance can't be changed on this server.</value>
+  </data>
+  <data name="BotLeaderFailed" xml:space="preserve">
+    <value>The leader couldn't be changed. Try it again in a moment.</value>
+  </data>
+  <data name="BotLeaderGuildFormat" xml:space="preserve">
+    <value>The Justice alliance is led by {1}, master of the guild {0} with {2} members.</value>
+  </data>
+  <data name="BotLeaderNone" xml:space="preserve">
+    <value>The Justice alliance has no leader yet. Use /leader to lead it with this character.</value>
+  </data>
+  <data name="SoccerStartedFormat" xml:space="preserve">
+    <value>Soccer match: {0} per team, {1} (red) against {2} (blue). The first team with 5 goals wins, or the better one after {3} minutes.</value>
+  </data>
+  <data name="SoccerHowToPlay" xml:space="preserve">
+    <value>Attack the ball to kick it: it flies away from you. /soccer off ends the match.</value>
+  </data>
+  <data name="SoccerGoalFormat" xml:space="preserve">
+    <value>Goal for {0}! {1} : {2}</value>
+  </data>
+  <data name="SoccerWonFormat" xml:space="preserve">
+    <value>Victory! Your team won the soccer match with {0} : {1}.</value>
+  </data>
+  <data name="SoccerLostFormat" xml:space="preserve">
+    <value>Defeat! Your team lost the soccer match with {0} : {1}.</value>
+  </data>
+  <data name="SoccerCancelledFormat" xml:space="preserve">
+    <value>The soccer match ended without a winner at {0} : {1}.</value>
+  </data>
+  <data name="SoccerUsageFormat" xml:space="preserve">
+    <value>Use /soccer for 5 players per team, /soccer 1 to /soccer {0} for another number, or /soccer off to end the match.</value>
+  </data>
+  <data name="SoccerNoField" xml:space="preserve">
+    <value>This server has no soccer field.</value>
+  </data>
+  <data name="SoccerFieldIsTaken" xml:space="preserve">
+    <value>There already is a match on the soccer field. Use /soccer off to end it.</value>
+  </data>
+  <data name="SoccerPlayerIsBusy" xml:space="preserve">
+    <value>You can't play soccer during a guild war, a duel or an event.</value>
+  </data>
+  <data name="SoccerNoOpponents" xml:space="preserve">
+    <value>There are no free bots to play against at the moment.</value>
+  </data>
+  <data name="SoccerNoMatch" xml:space="preserve">
+    <value>There is no soccer match at the moment.</value>
   </data>
   <data name="BotsGatheringFormat" xml:space="preserve">
     <value>{0} bots come to you.</value>

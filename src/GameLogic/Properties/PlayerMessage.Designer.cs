@@ -3530,7 +3530,7 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to {0} (ally) - master {1}, {2} members in the game, average level {3}.
+        ///   Looks up a localized string similar to {0} (Justice alliance) - master {1}, {2} members in the game, average level {3}.
         /// </summary>
         public static string BotGuildAllyFormat {
             get {
@@ -3539,7 +3539,7 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to {0} (enemy) - master {1}, {2} members in the game, average level {3}.
+        ///   Looks up a localized string similar to {0} (Evil alliance) - master {1}, {2} members in the game, average level {3}.
         /// </summary>
         public static string BotGuildEnemyFormat {
             get {
@@ -3566,7 +3566,7 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to The guild {0} belongs to the enemy camp and won't become an ally. Use /war {0} to fight it..
+        ///   Looks up a localized string similar to The guild {0} belongs to the Evil alliance and won't become an ally. Use /war {0} to fight it..
         /// </summary>
         public static string BotGuildIsEnemyFormat {
             get {
@@ -3602,7 +3602,7 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to The allied bots already follow the guild of another player..
+        ///   Looks up a localized string similar to The Justice alliance already follows the guild of another player..
         /// </summary>
         public static string BotCampFollowsOtherGuild {
             get {
@@ -3629,7 +3629,7 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to There is no bot with the name {0} in the allied guilds..
+        ///   Looks up a localized string similar to There is no bot with the name {0} in the Justice alliance..
         /// </summary>
         public static string BotRecruitNotFoundFormat {
             get {
@@ -3638,7 +3638,7 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to {0} belongs to the enemy camp..
+        ///   Looks up a localized string similar to {0} belongs to the Evil alliance..
         /// </summary>
         public static string BotRecruitEnemyFormat {
             get {
@@ -3670,6 +3670,186 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         public static string BotRecruitAtWarFormat {
             get {
                 return ResourceManager.GetString("BotRecruitAtWarFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} is the leader of the Justice alliance now, as the master of the guild {1}..
+        /// </summary>
+        public static string BotLeaderAppointedFormat {
+            get {
+                return ResourceManager.GetString("BotLeaderAppointedFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} already is the leader of the Justice alliance..
+        /// </summary>
+        public static string BotLeaderAlreadyFormat {
+            get {
+                return ResourceManager.GetString("BotLeaderAlreadyFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This character is the master of the guild {0}. Disband it first, then use /leader again..
+        /// </summary>
+        public static string BotLeaderOtherGuildFormat {
+            get {
+                return ResourceManager.GetString("BotLeaderOtherGuildFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The leader can't change during a guild war or a soccer match. Try it again afterwards..
+        /// </summary>
+        public static string BotLeaderAtWar {
+            get {
+                return ResourceManager.GetString("BotLeaderAtWar", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The leader of the Justice alliance can't be changed on this server..
+        /// </summary>
+        public static string BotLeaderNotAvailable {
+            get {
+                return ResourceManager.GetString("BotLeaderNotAvailable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The leader couldn't be changed. Try it again in a moment..
+        /// </summary>
+        public static string BotLeaderFailed {
+            get {
+                return ResourceManager.GetString("BotLeaderFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The Justice alliance is led by {1}, master of the guild {0} with {2} members..
+        /// </summary>
+        public static string BotLeaderGuildFormat {
+            get {
+                return ResourceManager.GetString("BotLeaderGuildFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The Justice alliance has no leader yet. Use /leader to lead it with this character..
+        /// </summary>
+        public static string BotLeaderNone {
+            get {
+                return ResourceManager.GetString("BotLeaderNone", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Soccer match: {0} per team, {1} (red) against {2} (blue). The first team with 5 goals wins, or the better one after {3} minutes..
+        /// </summary>
+        public static string SoccerStartedFormat {
+            get {
+                return ResourceManager.GetString("SoccerStartedFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Attack the ball to kick it: it flies away from you. /soccer off ends the match..
+        /// </summary>
+        public static string SoccerHowToPlay {
+            get {
+                return ResourceManager.GetString("SoccerHowToPlay", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Goal for {0}! {1} : {2}.
+        /// </summary>
+        public static string SoccerGoalFormat {
+            get {
+                return ResourceManager.GetString("SoccerGoalFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Victory! Your team won the soccer match with {0} : {1}..
+        /// </summary>
+        public static string SoccerWonFormat {
+            get {
+                return ResourceManager.GetString("SoccerWonFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Defeat! Your team lost the soccer match with {0} : {1}..
+        /// </summary>
+        public static string SoccerLostFormat {
+            get {
+                return ResourceManager.GetString("SoccerLostFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The soccer match ended without a winner at {0} : {1}..
+        /// </summary>
+        public static string SoccerCancelledFormat {
+            get {
+                return ResourceManager.GetString("SoccerCancelledFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Use /soccer for 5 players per team, /soccer 1 to /soccer {0} for another number, or /soccer off to end the match..
+        /// </summary>
+        public static string SoccerUsageFormat {
+            get {
+                return ResourceManager.GetString("SoccerUsageFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This server has no soccer field..
+        /// </summary>
+        public static string SoccerNoField {
+            get {
+                return ResourceManager.GetString("SoccerNoField", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to There already is a match on the soccer field. Use /soccer off to end it..
+        /// </summary>
+        public static string SoccerFieldIsTaken {
+            get {
+                return ResourceManager.GetString("SoccerFieldIsTaken", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You can't play soccer during a guild war, a duel or an event..
+        /// </summary>
+        public static string SoccerPlayerIsBusy {
+            get {
+                return ResourceManager.GetString("SoccerPlayerIsBusy", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to There are no free bots to play against at the moment..
+        /// </summary>
+        public static string SoccerNoOpponents {
+            get {
+                return ResourceManager.GetString("SoccerNoOpponents", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to There is no soccer match at the moment..
+        /// </summary>
+        public static string SoccerNoMatch {
+            get {
+                return ResourceManager.GetString("SoccerNoMatch", resourceCulture);
             }
         }
         

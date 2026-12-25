@@ -7,6 +7,7 @@ namespace MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
 using System.Runtime.InteropServices;
 using MUnique.OpenMU.GameLogic.Bots;
 using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.Arguments;
+using MUnique.OpenMU.Interfaces;
 using MUnique.OpenMU.PlugIns;
 
 /// <summary>
@@ -35,6 +36,7 @@ public class GuildsChatCommandPlugIn : ChatCommandPlugInBase<EmptyChatCommandArg
             return;
         }
 
+        await ShowLeaderAsync(player, camps).ConfigureAwait(false);
         var membersByGuild = (await BotGuildFounder.GetBotsAsync(player.GameContext).ConfigureAwait(false))
             .ToLookup(bot => bot.GuildStatus?.GuildId ?? 0);
         foreach (var guild in camps.Guilds)
@@ -46,6 +48,25 @@ public class GuildsChatCommandPlugIn : ChatCommandPlugInBase<EmptyChatCommandArg
                 guild.MasterName,
                 members.Count,
                 members.Count == 0 ? 0 : (int)Math.Round(members.Average(member => member.Level))).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// Shows which guild leads the alliance of the ally camp, and who its master is.
+    /// </summary>
+    private static async ValueTask ShowLeaderAsync(Player player, BotCamps camps)
+    {
+        if (camps.AllyLeaderGuildId != 0
+            && player.GameContext is IGameServerContext { GuildServer: { } guildServer }
+            && await guildServer.GetGuildAsync(camps.AllyLeaderGuildId).ConfigureAwait(false) is { } guild)
+        {
+            var members = await guildServer.GetGuildListAsync(camps.AllyLeaderGuildId).ConfigureAwait(false);
+            var master = members.FirstOrDefault(member => member.PlayerPosition == GuildPosition.GuildMaster);
+            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotLeaderGuildFormat), guild.Name, master?.PlayerName ?? "-", members.Count).ConfigureAwait(false);
+        }
+        else
+        {
+            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotLeaderNone)).ConfigureAwait(false);
         }
     }
 }

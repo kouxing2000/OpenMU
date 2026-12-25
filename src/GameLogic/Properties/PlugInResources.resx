@@ -2663,6 +2663,12 @@
   <data name="BotGuildConfiguration_EnemyGuildNames_Description" xml:space="preserve">
     <value>The names of the bot guilds which fight against the players, separated by commas, at most 8 characters each. The camp of a guild follows from its name, so choose the names before the first activation.</value>
   </data>
+  <data name="BotGuildConfiguration_PlayerGuildName_Name" xml:space="preserve">
+    <value>Name of the players' guild</value>
+  </data>
+  <data name="BotGuildConfiguration_PlayerGuildName_Description" xml:space="preserve">
+    <value>The guild which leads the ally camp, the Justice alliance. Every player can become its master with /leader; it's founded when it doesn't exist yet. At most 8 characters. If it's empty, the command isn't available.</value>
+  </data>
   <data name="BotGuildConfiguration_JoinPlayerAlliance_Name" xml:space="preserve">
     <value>Allies join the player's alliance</value>
   </data>
@@ -2761,6 +2767,18 @@
   </data>
   <data name="BotFollowMode_Everyone" xml:space="preserve">
     <value>All bots, regardless of level, equipment and money</value>
+  </data>
+  <data name="LeaderChatCommandPlugIn_Name" xml:space="preserve">
+    <value>Leader chat command</value>
+  </data>
+  <data name="LeaderChatCommandPlugIn_Description" xml:space="preserve">
+    <value>Handles the chat command '/leader'. Makes the current character the master of the guild which leads the Justice alliance.</value>
+  </data>
+  <data name="SoccerChatCommandPlugIn_Name" xml:space="preserve">
+    <value>Soccer chat command</value>
+  </data>
+  <data name="SoccerChatCommandPlugIn_Description" xml:space="preserve">
+    <value>Handles the chat command '/soccer [players per team]'. Puts together two teams of bots with a similar level, and starts a match on the soccer field. '/soccer off' ends it.</value>
   </data>
   <data name="GatherChatCommandPlugIn_Name" xml:space="preserve">
     <value>Gather chat command</value>

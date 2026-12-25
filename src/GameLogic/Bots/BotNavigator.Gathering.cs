@@ -18,12 +18,12 @@ internal sealed partial class BotNavigator
     /// <summary>
     /// The least distance to the player at which the bots arrive and stand around.
     /// </summary>
-    private const int MinimumGatheringDistance = 12;
+    private const int MinimumGatheringDistance = 4;
 
     /// <summary>
     /// The highest distance to the player at which the bots arrive and stand around.
     /// </summary>
-    private const int MaximumGatheringDistance = 25;
+    private const int MaximumGatheringDistance = 14;
 
     /// <summary>
     /// The distance to the player which the bots don't leave while they hunt.

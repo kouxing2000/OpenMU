@@ -64,7 +64,7 @@ internal class BotGatheringTest
         Assert.Multiple(() =>
         {
             Assert.That(bots.Select(bot => bot.CurrentMap), Is.All.SameAs(otherMap));
-            Assert.That(bots.Select(bot => bot.GetDistanceTo(player.Position)), Is.All.InRange(12, 25));
+            Assert.That(bots.Select(bot => bot.GetDistanceTo(player.Position)), Is.All.InRange(4, 14));
             Assert.That(bots.Select(bot => bot.Position).Distinct().Count(), Is.EqualTo(bots.Count));
         });
     }

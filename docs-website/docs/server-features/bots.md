@@ -432,8 +432,8 @@ the own map with a chat command:
 
 - **`/gather`** calls all bots of the game server to the map of the player,
   regardless of their level, equipment and money. They arrive one after the other
-  within about 30 seconds, 12 to 25 tiles away from the player, and the answer
-  says how many come and why others don't.
+  within about 30 seconds, 4 to 14 tiles away from the player, so most of them are
+  on the screen, and the answer says how many come and why others don't.
 - **`/gather off`** sends them back to their own routine.
 
 Around the player a bot hunts what it can hunt safely; one which finds nothing
@@ -472,9 +472,19 @@ are stored, listed and ranked like the ones of players, and found once.
   player and four bot guilds fill it. When there are several guilds of players,
   the first one gets the camp, and keeps it until it leaves the alliance or is
   disbanded.
+- The chat messages call the two camps the *Justice alliance* (allies) and the *Evil
+  alliance* (enemies).
 - The two alliances are **hostile** to each other. Their members can be attacked
   at any time without becoming a player killer. The bots never start such a fight
   outside of a war, but they defend themselves.
+
+**The leader of the allies.** With `/leader`, every player can lead the ally camp
+with any character, without level or other requirements. The character becomes the
+master of the *players' guild* (`Justice` by default), which is founded the first
+time, and the ally camp joins it. The previous master stays in the guild as a normal
+member and doesn't have to be in the game. A normal member of another guild leaves
+it; the master of another guild has to disband it first. The leader can't change
+during a guild war or a soccer match.
 
 **Guild wars.** A guild master declares war with the game's own command
 `/war <guild>` to any guild of the enemy camp. Its master accepts after a few
@@ -496,8 +506,9 @@ state. Wars between two guilds of players are not changed.
 
 **Chat commands**, for every player:
 
-- **`/guilds`** lists the bot guilds with their camp, master, members and average
-  level.
+- **`/leader`** makes the current character the leader of the ally camp, see above.
+- **`/guilds`** shows the leader of the ally camp, and lists the bot guilds with
+  their camp, master, members and average level.
 - **`/recruit [name]`** takes a bot of the ally camp into the guild of the guild
   master who typed it. Without a name, it's a bot of the own party, otherwise the
   closest one. Guild masters and the enemy camp can't be recruited.
@@ -511,6 +522,8 @@ The configuration of the plugin:
   characters each, separated by commas. The camp of an existing guild follows
   from its name, so choose them before the first activation. Every game server
   takes the next names of the list.
+- **`Name of the players' guild`** — the guild which `/leader` hands over, at most
+  eight characters. Without a name, the command isn't available.
 - **`Allies join the player's alliance`** and **`Camps are hostile`** — see above.
 - **`Accept guild wars`**, **`Accept alliances`**, **`Accept new members`** — how
   the masters of the bot guilds answer.
@@ -523,6 +536,33 @@ The configuration of the plugin:
 Switching the plugin off keeps the guilds; their masters decline everything then.
 `Reset bots` and `Purge bots` delete the bot guilds together with the bots,
 also when a player joined one. A guild of a player only loses its recruited bots.
+
+### Playing soccer
+
+The arena has a soccer field, which the game uses for matches between two guilds.
+With a chat command, every player can play there against the bots, without a guild:
+
+- **`/soccer`** puts together two teams of five players and brings everybody to the
+  field. `/soccer 1` to `/soccer 11` choose another size.
+- **`/soccer off`** ends the match.
+
+The party of the player always plays in the own team. The other places are filled
+with bots of a similar level (in steps of 30), and among those with the ones closest
+to the player. The own team comes from the ally camp, the opponents from the enemy
+camp, if possible from one guild, because the client gives its members a cloak in the
+color of the team. Without the bot guilds, the teams are mixed. Bots which are in a
+guild war, in an event, at the market or in a party with another player stay out of it.
+
+The ball flies two tiles away from the player who attacks it, three with a skill, and
+bounces off the walls. The player's team is the red one and shoots at the right goal,
+the one with the higher y coordinates. The bots go for the ball with one to three
+players per team, the others support them, and from three players on, one bot guards
+the goal. They don't fight during the match.
+
+The first team with five goals wins, or the better one after ten minutes. On a draw
+the next goal decides, for at most five more minutes. The match is cancelled when no
+human player was on the field for 30 seconds. Afterwards everybody returns to where
+they were before. There is one field per game server, so only one match at a time.
 
 ### Switching PvP
 

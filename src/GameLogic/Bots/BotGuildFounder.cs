@@ -64,6 +64,27 @@ internal sealed class BotGuildFounder
     }
 
     /// <summary>
+    /// Finds a guild by its name, also when none of its members is in the game.
+    /// </summary>
+    /// <param name="guildServer">The guild server.</param>
+    /// <param name="name">The name of the guild.</param>
+    /// <returns>The identifier of the guild, or <c>null</c> if it doesn't exist.</returns>
+    public static async ValueTask<uint?> FindGuildIdAsync(IGuildServer guildServer, string name)
+    {
+        if (await guildServer.GetGuildIdByNameAsync(name).ConfigureAwait(false) is var loadedGuildId and not 0)
+        {
+            return loadedGuildId;
+        }
+
+        if (await guildServer.GetPersistentGuildIdByNameAsync(name).ConfigureAwait(false) is not { } persistentId)
+        {
+            return null;
+        }
+
+        return await guildServer.GetGuildIdAsync(persistentId).ConfigureAwait(false);
+    }
+
+    /// <summary>
     /// Finds the existing guilds of the camps, founds the missing ones and assigns the bots without a guild.
     /// </summary>
     /// <param name="serverIndex">The zero-based position of this game server among all of them.</param>
@@ -81,7 +102,7 @@ internal sealed class BotGuildFounder
             var names = this._configuration.GetGuildNames(camp).Where((_, index) => index % serverCount == serverIndex);
             foreach (var name in names)
             {
-                if (await this.FindGuildIdAsync(name).ConfigureAwait(false) is not { } guildId)
+                if (await FindGuildIdAsync(this.GuildServer, name).ConfigureAwait(false) is not { } guildId)
                 {
                     freeNames[camp].Enqueue(name);
                 }
@@ -182,21 +203,6 @@ internal sealed class BotGuildFounder
         }
 
         await this.GuildServer.CreateGuildMemberAsync(guild.Id, character.Id, character.Name, GuildPosition.NormalMember, this._gameContext.Id).ConfigureAwait(false);
-    }
-
-    private async ValueTask<uint?> FindGuildIdAsync(string name)
-    {
-        if (await this.GuildServer.GetGuildIdByNameAsync(name).ConfigureAwait(false) is var loadedGuildId and not 0)
-        {
-            return loadedGuildId;
-        }
-
-        if (await this.GuildServer.GetPersistentGuildIdByNameAsync(name).ConfigureAwait(false) is not { } persistentId)
-        {
-            return null;
-        }
-
-        return await this.GuildServer.GetGuildIdAsync(persistentId).ConfigureAwait(false);
     }
 
     /// <summary>

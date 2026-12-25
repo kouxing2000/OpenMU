@@ -1301,10 +1301,10 @@ Extensiones de inventario: {18}</value>
     <value>Todavía no hay guilds de bots en este servidor.</value>
   </data>
   <data name="BotGuildAllyFormat" xml:space="preserve">
-    <value>{0} (aliada) - maestro {1}, {2} miembros en el juego, nivel medio {3}</value>
+    <value>{0} (Alianza de la Justicia) - maestro {1}, {2} miembros en el juego, nivel medio {3}</value>
   </data>
   <data name="BotGuildEnemyFormat" xml:space="preserve">
-    <value>{0} (enemiga) - maestro {1}, {2} miembros en el juego, nivel medio {3}</value>
+    <value>{0} (Alianza del Mal) - maestro {1}, {2} miembros en el juego, nivel medio {3}</value>
   </data>
   <data name="BotGuildCommandNeedsGuildMaster" xml:space="preserve">
     <value>Solo un maestro de guild puede hacer esto.</value>
@@ -1313,7 +1313,7 @@ Extensiones de inventario: {18}</value>
     <value>No hay ninguna guild de bots llamada {0}. Usa /guilds para ver la lista.</value>
   </data>
   <data name="BotGuildIsEnemyFormat" xml:space="preserve">
-    <value>La guild {0} pertenece al bando enemigo y no será tu aliada. Usa /war {0} para luchar contra ella.</value>
+    <value>La guild {0} pertenece a la Alianza del Mal y no será tu aliada. Usa /war {0} para luchar contra ella.</value>
   </data>
   <data name="BotGuildMasterOfflineFormat" xml:space="preserve">
     <value>El maestro de la guild {0} no está en el juego en este momento.</value>
@@ -1325,7 +1325,7 @@ Extensiones de inventario: {18}</value>
     <value>Ninguna otra guild se une a tu alianza.</value>
   </data>
   <data name="BotCampFollowsOtherGuild" xml:space="preserve">
-    <value>Los bots aliados ya siguen a la guild de otro jugador.</value>
+    <value>La Alianza de la Justicia ya sigue a la guild de otro jugador.</value>
   </data>
   <data name="BotRecruitedFormat" xml:space="preserve">
     <value>{0} ahora es miembro de tu guild.</value>
@@ -1334,10 +1334,10 @@ Extensiones de inventario: {18}</value>
     <value>No queda ningún bot adecuado para tu guild.</value>
   </data>
   <data name="BotRecruitNotFoundFormat" xml:space="preserve">
-    <value>No hay ningún bot llamado {0} en las guilds aliadas.</value>
+    <value>No hay ningún bot llamado {0} en la Alianza de la Justicia.</value>
   </data>
   <data name="BotRecruitEnemyFormat" xml:space="preserve">
-    <value>{0} pertenece al bando enemigo.</value>
+    <value>{0} pertenece a la Alianza del Mal.</value>
   </data>
   <data name="BotRecruitGuildMasterFormat" xml:space="preserve">
     <value>{0} es maestro de guild y no abandona su propia guild.</value>
@@ -1347,6 +1347,66 @@ Extensiones de inventario: {18}</value>
   </data>
   <data name="BotRecruitAtWarFormat" xml:space="preserve">
     <value>{0} está luchando en una guerra de guilds en este momento.</value>
+  </data>
+  <data name="BotLeaderAppointedFormat" xml:space="preserve">
+    <value>{0} es ahora el líder de la Alianza de la Justicia, como maestro de la guild {1}.</value>
+  </data>
+  <data name="BotLeaderAlreadyFormat" xml:space="preserve">
+    <value>{0} ya es el líder de la Alianza de la Justicia.</value>
+  </data>
+  <data name="BotLeaderOtherGuildFormat" xml:space="preserve">
+    <value>Este personaje es el maestro de la guild {0}. Disuélvela primero y vuelve a usar /leader.</value>
+  </data>
+  <data name="BotLeaderAtWar" xml:space="preserve">
+    <value>El líder no puede cambiar durante una guerra de guilds o un partido de fútbol. Inténtalo después.</value>
+  </data>
+  <data name="BotLeaderNotAvailable" xml:space="preserve">
+    <value>En este servidor no se puede cambiar el líder de la Alianza de la Justicia.</value>
+  </data>
+  <data name="BotLeaderFailed" xml:space="preserve">
+    <value>No se pudo cambiar el líder. Inténtalo de nuevo en un momento.</value>
+  </data>
+  <data name="BotLeaderGuildFormat" xml:space="preserve">
+    <value>La Alianza de la Justicia está dirigida por {1}, maestro de la guild {0} con {2} miembros.</value>
+  </data>
+  <data name="BotLeaderNone" xml:space="preserve">
+    <value>La Alianza de la Justicia aún no tiene líder. Usa /leader para dirigirla con este personaje.</value>
+  </data>
+  <data name="SoccerStartedFormat" xml:space="preserve">
+    <value>Partido de fútbol: {0} por equipo, {1} (rojo) contra {2} (azul). Gana el primero en marcar 5 goles, o el mejor tras {3} minutos.</value>
+  </data>
+  <data name="SoccerHowToPlay" xml:space="preserve">
+    <value>Ataca el balón para patearlo: sale en dirección contraria a ti. /soccer off termina el partido.</value>
+  </data>
+  <data name="SoccerGoalFormat" xml:space="preserve">
+    <value>¡Gol de {0}! {1} : {2}</value>
+  </data>
+  <data name="SoccerWonFormat" xml:space="preserve">
+    <value>¡Victoria! Tu equipo ganó el partido por {0} : {1}.</value>
+  </data>
+  <data name="SoccerLostFormat" xml:space="preserve">
+    <value>¡Derrota! Tu equipo perdió el partido por {0} : {1}.</value>
+  </data>
+  <data name="SoccerCancelledFormat" xml:space="preserve">
+    <value>El partido terminó sin ganador, con {0} : {1}.</value>
+  </data>
+  <data name="SoccerUsageFormat" xml:space="preserve">
+    <value>Usa /soccer para 5 jugadores por equipo, /soccer 1 a /soccer {0} para otro número, o /soccer off para terminar el partido.</value>
+  </data>
+  <data name="SoccerNoField" xml:space="preserve">
+    <value>Este servidor no tiene campo de fútbol.</value>
+  </data>
+  <data name="SoccerFieldIsTaken" xml:space="preserve">
+    <value>Ya hay un partido en el campo de fútbol. Usa /soccer off para terminarlo.</value>
+  </data>
+  <data name="SoccerPlayerIsBusy" xml:space="preserve">
+    <value>No puedes jugar al fútbol durante una guerra de guilds, un duelo o un evento.</value>
+  </data>
+  <data name="SoccerNoOpponents" xml:space="preserve">
+    <value>En este momento no hay bots libres contra los que jugar.</value>
+  </data>
+  <data name="SoccerNoMatch" xml:space="preserve">
+    <value>En este momento no hay ningún partido de fútbol.</value>
   </data>
   <data name="BotsGatheringFormat" xml:space="preserve">
     <value>{0} bots vienen hacia ti.</value>

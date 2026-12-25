@@ -9660,6 +9660,12 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         /// <summary>Gets the localized BotGuildConfiguration_EnemyGuildNames_Description text.</summary>
         public static string BotGuildConfiguration_EnemyGuildNames_Description => ResourceManager.GetString("BotGuildConfiguration_EnemyGuildNames_Description", resourceCulture)!;
 
+        /// <summary>Gets the localized BotGuildConfiguration_PlayerGuildName_Name text.</summary>
+        public static string BotGuildConfiguration_PlayerGuildName_Name => ResourceManager.GetString("BotGuildConfiguration_PlayerGuildName_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized BotGuildConfiguration_PlayerGuildName_Description text.</summary>
+        public static string BotGuildConfiguration_PlayerGuildName_Description => ResourceManager.GetString("BotGuildConfiguration_PlayerGuildName_Description", resourceCulture)!;
+
         /// <summary>Gets the localized BotGuildConfiguration_JoinPlayerAlliance_Name text.</summary>
         public static string BotGuildConfiguration_JoinPlayerAlliance_Name => ResourceManager.GetString("BotGuildConfiguration_JoinPlayerAlliance_Name", resourceCulture)!;
 
@@ -9758,6 +9764,18 @@ namespace MUnique.OpenMU.GameLogic.Properties {
 
         /// <summary>Gets the localized BotFollowMode_Everyone text.</summary>
         public static string BotFollowMode_Everyone => ResourceManager.GetString("BotFollowMode_Everyone", resourceCulture)!;
+
+        /// <summary>Gets the localized LeaderChatCommandPlugIn_Name text.</summary>
+        public static string LeaderChatCommandPlugIn_Name => ResourceManager.GetString("LeaderChatCommandPlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized LeaderChatCommandPlugIn_Description text.</summary>
+        public static string LeaderChatCommandPlugIn_Description => ResourceManager.GetString("LeaderChatCommandPlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized SoccerChatCommandPlugIn_Name text.</summary>
+        public static string SoccerChatCommandPlugIn_Name => ResourceManager.GetString("SoccerChatCommandPlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized SoccerChatCommandPlugIn_Description text.</summary>
+        public static string SoccerChatCommandPlugIn_Description => ResourceManager.GetString("SoccerChatCommandPlugIn_Description", resourceCulture)!;
 
         /// <summary>Gets the localized GatherChatCommandPlugIn_Name text.</summary>
         public static string GatherChatCommandPlugIn_Name => ResourceManager.GetString("GatherChatCommandPlugIn_Name", resourceCulture)!;

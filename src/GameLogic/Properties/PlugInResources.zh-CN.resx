@@ -2122,6 +2122,12 @@
   <data name="BotGuildConfiguration_EnemyGuildNames_Description" xml:space="preserve">
     <value>与玩家为敌的电脑战盟的名字，用逗号分隔，每个最多 8 个字符。战盟属于哪个阵营由名字决定，所以请在第一次启用之前定好名字。</value>
   </data>
+  <data name="BotGuildConfiguration_PlayerGuildName_Name" xml:space="preserve">
+    <value>玩家战盟名</value>
+  </data>
+  <data name="BotGuildConfiguration_PlayerGuildName_Description" xml:space="preserve">
+    <value>领导正义联盟（友方阵营）的战盟。任何玩家都可以用 /leader 成为它的盟主；战盟不存在时会自动创建。最多 8 个字符。留空则不能使用该命令。</value>
+  </data>
   <data name="BotGuildConfiguration_JoinPlayerAlliance_Name" xml:space="preserve">
     <value>友方战盟自动加入玩家联盟</value>
   </data>
@@ -2220,6 +2226,18 @@
   </data>
   <data name="BotFollowMode_Everyone" xml:space="preserve">
     <value>所有电脑玩家（不限等级、装备和金钱）</value>
+  </data>
+  <data name="LeaderChatCommandPlugIn_Name" xml:space="preserve">
+    <value>盟主聊天命令</value>
+  </data>
+  <data name="LeaderChatCommandPlugIn_Description" xml:space="preserve">
+    <value>处理聊天命令 /leader：让当前角色成为正义联盟的盟主。</value>
+  </data>
+  <data name="SoccerChatCommandPlugIn_Name" xml:space="preserve">
+    <value>足球聊天命令</value>
+  </data>
+  <data name="SoccerChatCommandPlugIn_Description" xml:space="preserve">
+    <value>处理聊天命令 /soccer [每队人数]：挑选等级相近的电脑玩家组成两队，在足球场开始比赛。/soccer off 结束比赛。</value>
   </data>
   <data name="GatherChatCommandPlugIn_Name" xml:space="preserve">
     <value>集合聊天命令</value>

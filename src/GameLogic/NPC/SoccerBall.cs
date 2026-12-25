@@ -97,27 +97,51 @@ public sealed class SoccerBall : NonPlayerCharacter, IAttackable, IMovable
         }
     }
 
-    private async ValueTask MoveToDirectionAsync(Direction direction, bool withSkill)
+    /// <summary>
+    /// Gets the position to which a ball moves when it's kicked. It bounces off the walls: without that, a
+    /// ball at a wall could only be moved along it into a corner, and nobody could get it out of there,
+    /// because it always moves away from the player who kicks it.
+    /// </summary>
+    /// <param name="grid">The grid of the terrain, see <see cref="GameMapTerrain.AIgrid"/>.</param>
+    /// <param name="position">The position of the ball.</param>
+    /// <param name="direction">The direction of the kick.</param>
+    /// <param name="withSkill">Whether the ball is hit by a skill, so that it flies further.</param>
+    /// <returns>The new position.</returns>
+    internal static Point GetKickTarget(byte[,] grid, Point position, Direction direction, bool withSkill)
     {
-        var terrain = this.CurrentMap.Terrain;
-        var range = withSkill ? 3 : 2;
-        var finalTarget = this.Position;
-        for (int i = 0; i < range; i++)
+        var origin = new Point(100, 100);
+        var next = origin.CalculateTargetPoint(direction);
+        var stepX = next.X - origin.X;
+        var stepY = next.Y - origin.Y;
+        for (var i = 0; i < (withSkill ? 3 : 2); i++)
         {
-            var target = finalTarget.CalculateTargetPoint(direction);
-            if (terrain.AIgrid[target.X, target.Y] == 1)
+            if (!IsFree(position.X + stepX, position.Y + stepY))
             {
-                finalTarget = target;
+                var isBlockedX = !IsFree(position.X + stepX, position.Y);
+                var isBlockedY = !IsFree(position.X, position.Y + stepY);
+                var isCorner = isBlockedX == isBlockedY;
+                stepX = isBlockedX || isCorner ? -stepX : stepX;
+                stepY = isBlockedY || isCorner ? -stepY : stepY;
+                if (!IsFree(position.X + stepX, position.Y + stepY))
+                {
+                    break;
+                }
             }
-            else
-            {
-                break;
-            }
+
+            position = new Point((byte)(position.X + stepX), (byte)(position.Y + stepY));
         }
 
-        if (finalTarget != this.Position)
+        return position;
+
+        bool IsFree(int x, int y) => x is >= 0 and <= byte.MaxValue && y is >= 0 and <= byte.MaxValue && grid[x, y] == 1;
+    }
+
+    private async ValueTask MoveToDirectionAsync(Direction direction, bool withSkill)
+    {
+        var target = GetKickTarget(this.CurrentMap.Terrain.AIgrid, this.Position, direction, withSkill);
+        if (target != this.Position)
         {
-            await this.MoveAsync(finalTarget).ConfigureAwait(false);
+            await this.MoveAsync(target).ConfigureAwait(false);
         }
     }
 }
