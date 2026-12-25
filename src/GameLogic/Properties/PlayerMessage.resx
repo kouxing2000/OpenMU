@@ -1408,6 +1408,33 @@ Inventory Extensions: {18}</value>
   <data name="SoccerNoMatch" xml:space="preserve">
     <value>There is no soccer match at the moment.</value>
   </data>
+  <data name="TeamFormedFormat" xml:space="preserve">
+    <value>Your team: {0}.</value>
+  </data>
+  <data name="TeamHowTo" xml:space="preserve">
+    <value>They follow you everywhere, also into events. /team off sends them away.</value>
+  </data>
+  <data name="TeamDismissed" xml:space="preserve">
+    <value>Your team is on its own way again.</value>
+  </data>
+  <data name="TeamNone" xml:space="preserve">
+    <value>There are no bots in your team.</value>
+  </data>
+  <data name="TeamUsageFormat" xml:space="preserve">
+    <value>Use /team to fill your party with bots, /team 1 to /team {0} for a certain number, or /team off to send them away.</value>
+  </data>
+  <data name="TeamPlayerIsBusy" xml:space="preserve">
+    <value>You can't form a team during an event or while you're dead.</value>
+  </data>
+  <data name="TeamNotPartyMaster" xml:space="preserve">
+    <value>Only the leader of the party can call bots into it.</value>
+  </data>
+  <data name="TeamPartyIsFull" xml:space="preserve">
+    <value>Your party is full.</value>
+  </data>
+  <data name="TeamNobodyIsFree" xml:space="preserve">
+    <value>There are no free bots at the moment.</value>
+  </data>
   <data name="BotsGatheringFormat" xml:space="preserve">
     <value>{0} bots come to you.</value>
   </data>

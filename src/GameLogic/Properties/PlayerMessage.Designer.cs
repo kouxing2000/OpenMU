@@ -3854,6 +3854,87 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Your team: {0}..
+        /// </summary>
+        public static string TeamFormedFormat {
+            get {
+                return ResourceManager.GetString("TeamFormedFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to They follow you everywhere, also into events. /team off sends them away..
+        /// </summary>
+        public static string TeamHowTo {
+            get {
+                return ResourceManager.GetString("TeamHowTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your team is on its own way again..
+        /// </summary>
+        public static string TeamDismissed {
+            get {
+                return ResourceManager.GetString("TeamDismissed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to There are no bots in your team..
+        /// </summary>
+        public static string TeamNone {
+            get {
+                return ResourceManager.GetString("TeamNone", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Use /team to fill your party with bots, /team 1 to /team {0} for a certain number, or /team off to send them away..
+        /// </summary>
+        public static string TeamUsageFormat {
+            get {
+                return ResourceManager.GetString("TeamUsageFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You can't form a team during an event or while you're dead..
+        /// </summary>
+        public static string TeamPlayerIsBusy {
+            get {
+                return ResourceManager.GetString("TeamPlayerIsBusy", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only the leader of the party can call bots into it..
+        /// </summary>
+        public static string TeamNotPartyMaster {
+            get {
+                return ResourceManager.GetString("TeamNotPartyMaster", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your party is full..
+        /// </summary>
+        public static string TeamPartyIsFull {
+            get {
+                return ResourceManager.GetString("TeamPartyIsFull", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to There are no free bots at the moment..
+        /// </summary>
+        public static string TeamNobodyIsFree {
+            get {
+                return ResourceManager.GetString("TeamNobodyIsFree", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to {0} bots come to you..
         /// </summary>
         public static string BotsGatheringFormat {

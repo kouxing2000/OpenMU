@@ -1647,7 +1647,7 @@ internal sealed partial class BotNavigator : AsyncDisposable
         // A follower which can't pay the fare to its leader stays in the party and hunts where it
         // stands, like a bot without a party - but without warps of its own, which would spend what
         // it is saving - until it can afford the trip.
-        var isSavingForFollowFare = leaderToFollow is not null && this.IsSavingForFollowFare(map, leaderToFollow);
+        var isSavingForFollowFare = leaderToFollow is not null && !this._player.IsTeamMember && this.IsSavingForFollowFare(map, leaderToFollow);
         if (isSavingForFollowFare)
         {
             leaderToFollow = null;
@@ -1704,6 +1704,12 @@ internal sealed partial class BotNavigator : AsyncDisposable
         // The battle of a guild war replaces the whole routine below. A bot in the party of a player
         // keeps following its leader, and one behind its own store or at a meeting point stays there.
         if (await this.TryFightBattleAsync(map, inSafezone, stuck, cancellationToken).ConfigureAwait(false))
+        {
+            return;
+        }
+
+        // A member of the team of a player follows its leader everywhere.
+        if (await this.TryFollowTeamLeaderAsync(map, inSafezone, stuck, cancellationToken).ConfigureAwait(false))
         {
             return;
         }

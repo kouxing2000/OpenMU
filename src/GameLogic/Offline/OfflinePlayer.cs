@@ -199,6 +199,13 @@ public class OfflinePlayer : Player
     internal Bots.BotSoccerMatch? SoccerMatch { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the bot belongs to the team of the player who leads its party,
+    /// set by <see cref="Bots.BotTeamHandler"/>. It follows the player everywhere then, see
+    /// <see cref="Bots.BotNavigator"/>.
+    /// </summary>
+    internal bool IsTeamMember { get; set; }
+
+    /// <summary>
     /// Gets or sets the order to stay around a player, given by <see cref="Bots.BotGatheringHandler"/>
     /// and carried out by <see cref="Bots.BotNavigator"/>.
     /// </summary>

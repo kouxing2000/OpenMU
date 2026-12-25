@@ -1408,6 +1408,33 @@ Extensiones de inventario: {18}</value>
   <data name="SoccerNoMatch" xml:space="preserve">
     <value>En este momento no hay ningún partido de fútbol.</value>
   </data>
+  <data name="TeamFormedFormat" xml:space="preserve">
+    <value>Tu equipo: {0}.</value>
+  </data>
+  <data name="TeamHowTo" xml:space="preserve">
+    <value>Te siguen a todas partes, también a los eventos. /team off los despide.</value>
+  </data>
+  <data name="TeamDismissed" xml:space="preserve">
+    <value>Tu equipo vuelve a ir por su cuenta.</value>
+  </data>
+  <data name="TeamNone" xml:space="preserve">
+    <value>No hay bots en tu equipo.</value>
+  </data>
+  <data name="TeamUsageFormat" xml:space="preserve">
+    <value>Usa /team para llenar tu grupo con bots, /team 1 a /team {0} para un número determinado, o /team off para despedirlos.</value>
+  </data>
+  <data name="TeamPlayerIsBusy" xml:space="preserve">
+    <value>No puedes formar un equipo durante un evento o mientras estás muerto.</value>
+  </data>
+  <data name="TeamNotPartyMaster" xml:space="preserve">
+    <value>Solo el líder del grupo puede llamar bots.</value>
+  </data>
+  <data name="TeamPartyIsFull" xml:space="preserve">
+    <value>Tu grupo está completo.</value>
+  </data>
+  <data name="TeamNobodyIsFree" xml:space="preserve">
+    <value>No hay bots libres en este momento.</value>
+  </data>
   <data name="BotsGatheringFormat" xml:space="preserve">
     <value>{0} bots vienen hacia ti.</value>
   </data>

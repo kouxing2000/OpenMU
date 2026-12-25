@@ -425,6 +425,30 @@ morning, most in the evening, and never more than one at a time, so the
 population ebbs and flows instead of appearing and vanishing in blocks. The
 master of a guild and the fighters of a guild war always stay.
 
+### A team at once
+
+Inviting bots one by one takes a while. With a chat command, every player can fill
+the own party with them:
+
+- **`/team`** fills the party (five players by default). `/team 1` to `/team 4` choose
+  the number of bots. A second call fills it up again.
+- **`/team off`** sends them away.
+
+The bots come from the ally camp, have a similar level (in steps of 30), and among
+those the closest ones are taken. The team gets an elf who heals and different
+classes, as far as there are some within two more of these steps.
+
+Unlike a bot which was just invited, a member of the team goes wherever the player
+goes: three seconds after the player arrived on another map, it stands next to the
+player, without a fare and no matter how strong the map is. The same applies when the
+player warps on the same map. It does no errands meanwhile, and the presence rotation
+leaves it in the game. It enters Blood Castle, Devil Square and the other events
+together with the player, regardless of its level, its class and a ticket; only the
+player needs those. Chaos Castle allows no parties, so the team ends there.
+
+The team ends when the player leaves the party. After a lost connection, the bots
+keep their places for ten minutes.
+
 ### Coming to the player
 
 On a big world a small population is hard to find. Every player can bring it to

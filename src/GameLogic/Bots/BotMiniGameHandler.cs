@@ -18,7 +18,8 @@ using MUnique.OpenMU.GameLogic.PlayerActions.MiniGames;
 /// Each bot is checked against the same entry rules a player faces (the event level bracket,
 /// the master class requirement, the player killer restriction); a bot which does not qualify
 /// says goodbye and leaves the party to go back to its own hunting life, like a player who cannot
-/// join the run. Inside, the bot's routine switches to the event mode of the
+/// join the run. The team which a player called with '/team' is the exception: it goes wherever the
+/// player goes, so neither its level nor its class matters. Inside, the bot's routine switches to the event mode of the
 /// <see cref="BotNavigator"/>; death and the event's end need no special handling, because the
 /// engine respawns a dead bot at the map's safezone (exactly like a player, which removes it from
 /// the event) and the event itself warps the remaining participants out when it ends.
@@ -68,7 +69,8 @@ internal static class BotMiniGameHandler
     /// <summary>
     /// Determines whether the bot passes the same entry restrictions <c>EnterMiniGameAction</c>
     /// checks for a player: the event's character level bracket, the master class requirement and
-    /// the player killer restriction. Pure decision logic - exposed for unit tests.
+    /// the player killer restriction. For the team of a player, only the last one counts.
+    /// Pure decision logic - exposed for unit tests.
     /// </summary>
     /// <param name="bot">The bot which wants to follow its leader in.</param>
     /// <param name="definition">The mini game definition.</param>
@@ -85,13 +87,15 @@ internal static class BotMiniGameHandler
         var minimumLevel = isSpecialCharacter ? definition.MinimumSpecialCharacterLevel : definition.MinimumCharacterLevel;
         var maximumLevel = isSpecialCharacter ? definition.MaximumSpecialCharacterLevel : definition.MaximumCharacterLevel;
 
-        if (level < minimumLevel)
+        // The team of a player goes wherever the player goes, see BotTeamHandler.
+        var isTeamMember = bot is OfflinePlayer { IsTeamMember: true };
+        if (level < minimumLevel && !isTeamMember)
         {
             reason = $"level {level} is below the minimum of {minimumLevel}";
             return false;
         }
 
-        if (level > maximumLevel)
+        if (level > maximumLevel && !isTeamMember)
         {
             reason = $"level {level} is above the maximum of {maximumLevel}";
             return false;
@@ -103,7 +107,7 @@ internal static class BotMiniGameHandler
             return false;
         }
 
-        if (definition.RequiresMasterClass && bot.SelectedCharacter?.CharacterClass?.IsMasterClass is not true)
+        if (definition.RequiresMasterClass && !isTeamMember && bot.SelectedCharacter?.CharacterClass?.IsMasterClass is not true)
         {
             reason = "it has not evolved into a master class yet";
             return false;

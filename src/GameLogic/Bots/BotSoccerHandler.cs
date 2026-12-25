@@ -327,10 +327,7 @@ internal sealed class BotSoccerHandler
     {
         var partyMembers = host.Party?.PartyList.OfType<Player>().Where(member => !ReferenceEquals(member, host) && IsFree(member)).ToList() ?? [];
         var bots = (await BotGuildFounder.GetBotsAsync(this._gameContext).ConfigureAwait(false))
-            .Where(bot => IsFree(bot)
-                          && bot.MarketShift is null
-                          && bot.EventMeeting is null
-                          && !BotPartyHandler.HasHumanCompanion(bot))
+            .Where(BotPartyHandler.IsAvailable)
             .ToList();
         return BotSoccerTeamPicker.Pick(host, partyMembers, bots, BotCamps.Get(this._gameContext), Math.Clamp(teamSize, 1, MaximumTeamSize));
     }

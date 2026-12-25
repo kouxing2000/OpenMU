@@ -2780,6 +2780,12 @@
   <data name="SoccerChatCommandPlugIn_Description" xml:space="preserve">
     <value>Handles the chat command '/soccer [players per team]'. Puts together two teams of bots with a similar level, and starts a match on the soccer field. '/soccer off' ends it.</value>
   </data>
+  <data name="TeamChatCommandPlugIn_Name" xml:space="preserve">
+    <value>Team chat command</value>
+  </data>
+  <data name="TeamChatCommandPlugIn_Description" xml:space="preserve">
+    <value>Handles the chat command '/team [bots]'. Fills the party of the player with bots of a similar level, which follow the player everywhere, also into events. '/team off' sends them away.</value>
+  </data>
   <data name="GatherChatCommandPlugIn_Name" xml:space="preserve">
     <value>Gather chat command</value>
   </data>

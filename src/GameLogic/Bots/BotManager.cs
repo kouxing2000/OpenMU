@@ -137,9 +137,10 @@ public sealed class BotManager
     /// <returns>The name of the stopped bot's character, or null if no bot was active.</returns>
     public async ValueTask<string?> StopRandomBotAsync()
     {
-        // A guild master has to stay reachable for the requests of the players, and a fighter for its war.
+        // A guild master has to stay reachable for the requests of the players, a fighter for its war, and a
+        // member of a team for its leader.
         var key = this._bots
-            .Where(entry => entry.Value.GuildStatus?.Position != GuildPosition.GuildMaster && entry.Value.GuildWarContext is null)
+            .Where(entry => entry.Value.GuildStatus?.Position != GuildPosition.GuildMaster && entry.Value is { GuildWarContext: null, IsTeamMember: false })
             .Select(entry => entry.Key)
             .ToList()
             .SelectRandom();

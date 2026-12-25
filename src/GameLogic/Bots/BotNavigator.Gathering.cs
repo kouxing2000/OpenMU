@@ -89,7 +89,7 @@ internal sealed partial class BotNavigator
         var center = order.Position;
         if (this.HasToArrive(map, order, center))
         {
-            await this.ArriveAsync(order, center).ConfigureAwait(false);
+            await this.ArriveAsync(order.Map, order.Player, MinimumGatheringDistance, MaximumGatheringDistance, center).ConfigureAwait(false);
             return true;
         }
 
@@ -128,7 +128,7 @@ internal sealed partial class BotNavigator
         }
         else if (isTooFar || Rand.NextRandomBool(40))
         {
-            this.StartStroll(this.FindGatheringPlace(map, center), now);
+            this.StartStroll(this.FindPlaceNearby(map, center, MinimumGatheringDistance, MaximumGatheringDistance), now);
         }
         else
         {
@@ -136,6 +136,23 @@ internal sealed partial class BotNavigator
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Determines whether the bot has to warp to get to a player, because the player is on another map, far
+    /// away, or on a part of the map which can't be reached by walking.
+    /// </summary>
+    private static bool IsOutOfReach(GameMap map, Point position, GameMap playerMap, Point playerPosition)
+    {
+        if (!ReferenceEquals(map, playerMap) || position.EuclideanDistanceTo(playerPosition) > MaximumGatheringWalk)
+        {
+            return true;
+        }
+
+        var regions = BotMapRegions.Get(map.Definition);
+        var ownRegion = regions.GetRegion(position);
+        var playerRegion = regions.GetRegion(playerPosition);
+        return ownRegion != 0 && playerRegion != 0 && ownRegion != playerRegion;
     }
 
     private void StartStroll(Point? target, DateTime now)
@@ -162,46 +179,41 @@ internal sealed partial class BotNavigator
             return false;
         }
 
-        if (!ReferenceEquals(map, order.Map) || this._player.GetDistanceTo(center) > MaximumGatheringWalk)
-        {
-            return true;
-        }
-
-        var regions = BotMapRegions.Get(map.Definition);
-        var ownRegion = regions.GetRegion(this._player.Position);
-        var playerRegion = regions.GetRegion(center);
-        return ownRegion != 0 && playerRegion != 0 && ownRegion != playerRegion;
+        return IsOutOfReach(map, this._player.Position, order.Map, center);
     }
 
-    private async ValueTask ArriveAsync(BotGathering order, Point center)
+    /// <summary>
+    /// Brings the bot to a player by a warp which costs nothing.
+    /// </summary>
+    private async ValueTask ArriveAsync(GameMap playerMap, Player player, int minimumDistance, int maximumDistance, Point center)
     {
         var now = this._timeProvider.GetUtcNow();
-        if (now - this._lastWarpUtc < ArrivalCooldown && ReferenceEquals(this._player.CurrentMap, order.Map))
+        if (now - this._lastWarpUtc < ArrivalCooldown && ReferenceEquals(this._player.CurrentMap, playerMap))
         {
             return;
         }
 
-        var place = this.FindGatheringPlace(order.Map, center) ?? center;
+        var place = this.FindPlaceNearby(playerMap, center, minimumDistance, maximumDistance) ?? center;
         this._lastWarpUtc = now;
         this._strollTarget = null;
         this._hasDestination = false;
         this._travelPath = null;
-        this._player.Logger.LogDebug("Bot '{Name}' comes to '{Player}' on map {Map}.", this._player.Name, order.Player.Name, order.Map.Definition.Name);
-        await this._player.WarpToAsync(new ExitGate { Map = order.Map.Definition, X1 = place.X, X2 = place.X, Y1 = place.Y, Y2 = place.Y }).ConfigureAwait(false);
-        await this.TryPersistCurrentMapAsync(this._player.CurrentMap?.Definition ?? order.Map.Definition).ConfigureAwait(false);
+        this._player.Logger.LogDebug("Bot '{Name}' comes to '{Player}' on map {Map}.", this._player.Name, player.Name, playerMap.Definition.Name);
+        await this._player.WarpToAsync(new ExitGate { Map = playerMap.Definition, X1 = place.X, X2 = place.X, Y1 = place.Y, Y2 = place.Y }).ConfigureAwait(false);
+        await this.TryPersistCurrentMapAsync(this._player.CurrentMap?.Definition ?? playerMap.Definition).ConfigureAwait(false);
     }
 
     /// <summary>
     /// Finds a place around the player at which no other player or bot stands. In a safezone only when
     /// the player is in one, too.
     /// </summary>
-    private Point? FindGatheringPlace(GameMap map, Point center)
+    private Point? FindPlaceNearby(GameMap map, Point center, int minimumDistance, int maximumDistance)
     {
-        var takenPlaces = map.GetAttackablesInRange(center, MaximumGatheringDistance)
+        var takenPlaces = map.GetAttackablesInRange(center, maximumDistance)
             .OfType<Player>()
             .Where(player => !ReferenceEquals(player, this._player))
             .Select(player => player.Position)
             .ToList();
-        return BotStandingPlace.TryFind(map, center, MinimumGatheringDistance, MaximumGatheringDistance, map.Terrain.SafezoneMap[center.X, center.Y], takenPlaces);
+        return BotStandingPlace.TryFind(map, center, minimumDistance, maximumDistance, map.Terrain.SafezoneMap[center.X, center.Y], takenPlaces);
     }
 }

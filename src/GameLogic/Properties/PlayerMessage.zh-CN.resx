@@ -189,6 +189,33 @@
   <data name="SoccerNoMatch" xml:space="preserve">
     <value>目前没有足球赛。</value>
   </data>
+  <data name="TeamFormedFormat" xml:space="preserve">
+    <value>小队集合：{0}。</value>
+  </data>
+  <data name="TeamHowTo" xml:space="preserve">
+    <value>他们会一直跟着你，也会跟你进活动。/team off 让他们离开。</value>
+  </data>
+  <data name="TeamDismissed" xml:space="preserve">
+    <value>小队解散了，电脑队友已经离开。</value>
+  </data>
+  <data name="TeamNone" xml:space="preserve">
+    <value>你的队伍里没有用 /team 叫来的电脑队友。</value>
+  </data>
+  <data name="TeamUsageFormat" xml:space="preserve">
+    <value>输入 /team 叫满一队，/team 1 到 /team {0} 指定人数，/team off 让他们离开。</value>
+  </data>
+  <data name="TeamPlayerIsBusy" xml:space="preserve">
+    <value>活动中或死亡时不能组小队。</value>
+  </data>
+  <data name="TeamNotPartyMaster" xml:space="preserve">
+    <value>只有队长才能叫电脑队友。</value>
+  </data>
+  <data name="TeamPartyIsFull" xml:space="preserve">
+    <value>你的队伍已经满了。</value>
+  </data>
+  <data name="TeamNobodyIsFree" xml:space="preserve">
+    <value>目前没有空闲的电脑玩家。</value>
+  </data>
   <data name="BotsGatheringFormat" xml:space="preserve">
     <value>{0} 名电脑玩家正赶来你身边。</value>
   </data>

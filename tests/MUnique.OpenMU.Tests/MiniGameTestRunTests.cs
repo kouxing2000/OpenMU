@@ -5,11 +5,13 @@
 namespace MUnique.OpenMU.Tests;
 
 using System.Runtime.InteropServices;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.MiniGames;
+using MUnique.OpenMU.GameLogic.Offline;
 using MUnique.OpenMU.GameLogic.PlayerActions.MiniGames;
 using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
@@ -177,6 +179,50 @@ public class MiniGameTestRunTests
         Assert.That(player.CurrentMiniGame, Is.SameAs(game));
     }
 
+    /// <summary>
+    /// Tests that the team of bots enters the test run together with the game master, no matter if their
+    /// levels fit, and that the event starts with all of them.
+    /// </summary>
+    [Test]
+    public async Task TeamEntersTestRunWithGameMasterAsync()
+    {
+        var player = await CreateGameMasterAsync(150).ConfigureAwait(false);
+        await player.PlayerState.TryAdvanceToAsync(PlayerState.EnteredWorld).ConfigureAwait(false);
+        var party = new PartyManager(5, NullLogger<Party>.Instance).CreateParty();
+        await party.AddAsync(player).ConfigureAwait(false);
+        var bots = new List<OfflinePlayer>();
+        foreach (var level in new[] { 50, 150, 300 })
+        {
+            var bot = await PlayerTestHelper.CreateOfflineLevelingPlayerAsync(player.GameContext).ConfigureAwait(false);
+            await bot.PlayerState.TryAdvanceToAsync(PlayerState.EnteredWorld).ConfigureAwait(false);
+            bot.SelectedCharacter!.Name = $"Bot{level}";
+            bot.Attributes![Stats.Level] = level;
+            bot.Account!.IsBot = true;
+            bot.IsAlive = true;
+            bot.IsTeamMember = true;
+            await party.AddAsync(bot).ConfigureAwait(false);
+            bots.Add(bot);
+        }
+
+        Assert.That(await new StartMiniGameTestRunAction().TryStartAsync(player, MiniGameType.DevilSquare, null, TimeSpan.FromMinutes(2)).ConfigureAwait(false), Is.True);
+        var game = player.CurrentMiniGame!;
+        this._gamesToDispose.Add(game);
+        await player.ClientReadyAfterMapChangeAsync().ConfigureAwait(false);
+        foreach (var bot in bots)
+        {
+            await bot.DrainPendingBotActionsAsync().ConfigureAwait(false);
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(bots.Select(bot => bot.CurrentMiniGame), Is.All.SameAs(game));
+            Assert.That(bots.Select(bot => bot.CurrentMap), Is.All.SameAs(game.Map));
+            Assert.That(bots.Select(bot => bot.Party), Is.All.SameAs(party));
+        });
+        await SkipUntilPlayingAsync(game).ConfigureAwait(false);
+        Assert.That(game.PlayerCount, Is.EqualTo(4));
+    }
+
     private static async ValueTask<Player> CreateGameMasterAsync(int level)
     {
         var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
@@ -212,6 +258,7 @@ public class MiniGameTestRunTests
         definition.ExitDuration = TimeSpan.FromMinutes(1);
         definition.MaximumPlayerCount = 10;
         definition.MinimumPlayerCount = 2;
+        definition.AllowParty = true;
         definition.MinimumCharacterLevel = minimumLevel;
         definition.MaximumCharacterLevel = maximumLevel;
         definition.MinimumSpecialCharacterLevel = minimumLevel;

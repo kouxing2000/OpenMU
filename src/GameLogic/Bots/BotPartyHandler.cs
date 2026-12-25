@@ -154,6 +154,24 @@ internal static class BotPartyHandler
     }
 
     /// <summary>
+    /// Determines whether a player can take the bot along: it's in the game and alive, and neither in an event,
+    /// a fight, a match, on the market nor in the party of another player.
+    /// </summary>
+    /// <param name="bot">The bot.</param>
+    /// <returns><c>true</c>, if the bot is available; otherwise, <c>false</c>.</returns>
+    internal static bool IsAvailable(OfflinePlayer bot)
+        => bot.PlayerState.CurrentState == PlayerState.EnteredWorld
+           && bot.IsAlive
+           && bot.CurrentMap is not null
+           && bot.CurrentMiniGame is null
+           && bot.GuildWarContext is null
+           && bot.DuelRoom is null
+           && bot.SoccerMatch is null
+           && bot.MarketShift is null
+           && bot.EventMeeting is null
+           && !HasHumanCompanion(bot);
+
+    /// <summary>
     /// Lets the bot leave the bot-only party it hunts in, so it can join the player who invited it: a
     /// living player takes precedence over the bot's own company. When the bot LEADS that party, the
     /// group is broken up instead - the engine does not hand the mastership over to another member when

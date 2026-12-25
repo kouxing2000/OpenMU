@@ -9777,6 +9777,12 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         /// <summary>Gets the localized SoccerChatCommandPlugIn_Description text.</summary>
         public static string SoccerChatCommandPlugIn_Description => ResourceManager.GetString("SoccerChatCommandPlugIn_Description", resourceCulture)!;
 
+        /// <summary>Gets the localized TeamChatCommandPlugIn_Name text.</summary>
+        public static string TeamChatCommandPlugIn_Name => ResourceManager.GetString("TeamChatCommandPlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized TeamChatCommandPlugIn_Description text.</summary>
+        public static string TeamChatCommandPlugIn_Description => ResourceManager.GetString("TeamChatCommandPlugIn_Description", resourceCulture)!;
+
         /// <summary>Gets the localized GatherChatCommandPlugIn_Name text.</summary>
         public static string GatherChatCommandPlugIn_Name => ResourceManager.GetString("GatherChatCommandPlugIn_Name", resourceCulture)!;
 
