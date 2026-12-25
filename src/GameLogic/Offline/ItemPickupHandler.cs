@@ -5,6 +5,7 @@
 namespace MUnique.OpenMU.GameLogic.Offline;
 
 using MUnique.OpenMU.DataModel.Entities;
+using MUnique.OpenMU.GameLogic.MiniGames;
 using MUnique.OpenMU.GameLogic.MuHelper;
 using MUnique.OpenMU.GameLogic.PlayerActions.Items;
 
@@ -134,6 +135,12 @@ public sealed class ItemPickupHandler
 
     private bool ShouldPickUpDrop(IIdentifiable drop)
     {
+        if (this._player.Account?.IsBot == true && drop is DroppedItem { Item: { } questItem } && questItem.IsArchangelQuestItem())
+        {
+            // Only a player can win the Blood Castle by handing it over to the archangel.
+            return false;
+        }
+
         if (drop is DroppedMoney money && !this.CanTakeMoney(money))
         {
             return false;

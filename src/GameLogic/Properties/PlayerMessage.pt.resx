@@ -1412,7 +1412,7 @@ Extensões de inventário: {18}</value>
     <value>A sua equipa: {0}.</value>
   </data>
   <data name="TeamHowTo" xml:space="preserve">
-    <value>Eles seguem-no por todo o lado, também nos eventos. /team off dispensa-os.</value>
+    <value>Eles seguem-no por todo o lado. /bc leva-os ao Blood Castle, /ds ao Devil Square, /team off dispensa-os.</value>
   </data>
   <data name="TeamDismissed" xml:space="preserve">
     <value>A sua equipa segue novamente o seu caminho.</value>
@@ -1434,6 +1434,18 @@ Extensões de inventário: {18}</value>
   </data>
   <data name="TeamNobodyIsFree" xml:space="preserve">
     <value>Não há bots livres neste momento.</value>
+  </data>
+  <data name="PrivateEventNotPossibleNow" xml:space="preserve">
+    <value>Não pode entrar num evento agora. Tem de estar vivo e não estar num evento, numa guerra de guildas nem num jogo.</value>
+  </data>
+  <data name="PrivateEventNoMatchingLevelFormat" xml:space="preserve">
+    <value>Nenhum nível de {0} corresponde ao seu nível {1}. Adicione o nível ao comando, p. ex. {2} 1.</value>
+  </data>
+  <data name="PrivateEventStillRunningFormat" xml:space="preserve">
+    <value>O seu {0} anterior ainda não terminou. Tente novamente quando acabar.</value>
+  </data>
+  <data name="PrivateEventEnteredFormat" xml:space="preserve">
+    <value>{0} só para o seu grupo, níveis {1}-{2}. Começa em {3} min.</value>
   </data>
   <data name="BotsGatheringFormat" xml:space="preserve">
     <value>{0} bots estão vindo até você.</value>

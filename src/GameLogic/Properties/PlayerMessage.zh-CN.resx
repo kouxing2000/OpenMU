@@ -193,7 +193,7 @@
     <value>小队集合：{0}。</value>
   </data>
   <data name="TeamHowTo" xml:space="preserve">
-    <value>他们会一直跟着你，也会跟你进活动。/team off 让他们离开。</value>
+    <value>他们会一直跟着你。/bc 带他们进血色城堡，/ds 进恶魔广场，/team off 让他们离开。</value>
   </data>
   <data name="TeamDismissed" xml:space="preserve">
     <value>小队解散了，电脑队友已经离开。</value>
@@ -215,6 +215,18 @@
   </data>
   <data name="TeamNobodyIsFree" xml:space="preserve">
     <value>目前没有空闲的电脑玩家。</value>
+  </data>
+  <data name="PrivateEventNotPossibleNow" xml:space="preserve">
+    <value>现在不能进活动。死亡时、盟战中、足球赛中或已经在活动里时都不行。</value>
+  </data>
+  <data name="PrivateEventNoMatchingLevelFormat" xml:space="preserve">
+    <value>{0} 没有适合你等级（{1}）的层。可以自己指定，例如 {2} 1。</value>
+  </data>
+  <data name="PrivateEventStillRunningFormat" xml:space="preserve">
+    <value>你上一场 {0} 还没有结束，请结束后再试。</value>
+  </data>
+  <data name="PrivateEventEnteredFormat" xml:space="preserve">
+    <value>{0}：等级范围 {1}-{2}，只有你和你的队伍，{3} 分钟后开始。</value>
   </data>
   <data name="BotsGatheringFormat" xml:space="preserve">
     <value>{0} 名电脑玩家正赶来你身边。</value>

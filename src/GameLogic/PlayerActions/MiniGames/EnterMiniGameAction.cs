@@ -130,10 +130,10 @@ public class EnterMiniGameAction
     }
 
     /// <summary>
-    /// Enters a game master into a game of the event without the entry requirements of a
-    /// player: no ticket, no entrance fee, no level bracket, no master class, no map entry
-    /// requirements, no player killer state and no open entrance time window. It's meant to
-    /// test an event with the own character at any time. A successful entry does the same
+    /// Enters a player into a private run of the event without the usual entry requirements:
+    /// no ticket, no entrance fee, no level bracket, no master class, no map entry
+    /// requirements, no player killer state and no open entrance time window. See
+    /// <see cref="StartMiniGameTestRunAction"/>. A successful entry does the same
     /// as for a player.
     /// </summary>
     /// <param name="player">The game master's player.</param>

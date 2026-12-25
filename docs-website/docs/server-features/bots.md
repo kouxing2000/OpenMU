@@ -446,6 +446,20 @@ leaves it in the game. It enters Blood Castle, Devil Square and the other events
 together with the player, regardless of its level, its class and a ticket; only the
 player needs those. Chaos Castle allows no parties, so the team ends there.
 
+Players don't have to wait for the schedule of the events:
+
+- **`/bc [level]`** brings the player and the bots of the party into a private Blood
+  Castle, **`/ds [level]`** into a private Devil Square. That's possible at any time,
+  without a ticket. The level is the one which matches the character, unless another one
+  is given. The event starts after a minute, and doesn't count for the ranking.
+
+These two commands bypass the tickets, so a public server may want to deactivate their
+plugins (`BloodCastleChatCommandPlugIn`, `DevilSquareChatCommandPlugIn`).
+
+In the Blood Castle, bots also attack the gate and the statue when no monsters are
+around. They leave the weapon of the archangel to the players. When the player leaves an
+event, the team follows after three seconds.
+
 The team ends when the player leaves the party. After a lost connection, the bots
 keep their places for ten minutes.
 

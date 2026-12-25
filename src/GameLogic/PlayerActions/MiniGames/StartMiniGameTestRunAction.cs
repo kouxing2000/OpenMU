@@ -10,11 +10,12 @@ using MUnique.OpenMU.GameLogic.GuildWar;
 using MUnique.OpenMU.GameLogic.MiniGames;
 
 /// <summary>
-/// Action which brings a game master into a private test run of a mini game event:
-/// the game master is moved into an own instance of the event level at once, without
+/// Action which brings a player into a private run of a mini game event:
+/// the player is moved into an own instance of the event level at once, without
 /// ticket, entrance fee or level requirements, and the event starts at the requested time.
-/// It's meant to try out how hard an event is with the own character and equipment,
-/// without waiting for the schedule.
+/// Game masters try out how hard an event is with the own character and equipment, see
+/// <see cref="TryStartAsync"/>. Players enter with their party without waiting for the
+/// schedule, see <see cref="TryStartForPlayerAsync"/>.
 /// </summary>
 /// <remarks>
 /// The test run is the event level as configured (same monsters, waves and rewards), with
@@ -29,6 +30,11 @@ public class StartMiniGameTestRunAction
     /// </summary>
     public static readonly TimeSpan MaximumTimeUntilStart = TimeSpan.FromHours(1);
 
+    /// <summary>
+    /// The time until the event of a player starts. It can't be shorter, see <see cref="GetEnterDuration"/>.
+    /// </summary>
+    private static readonly TimeSpan TimeUntilStartForPlayer = TimeSpan.FromMinutes(1);
+
     private readonly EnterMiniGameAction _enterAction = new();
 
     /// <summary>
@@ -40,70 +46,27 @@ public class StartMiniGameTestRunAction
     /// <param name="gameLevel">The event level to test; <c>null</c> to take the level which matches the character.</param>
     /// <param name="timeUntilStart">The time until the event starts. The event needs at least one minute to start.</param>
     /// <returns><c>true</c> if the game master entered the test run; otherwise, <c>false</c>.</returns>
-    public async ValueTask<bool> TryStartAsync(Player player, MiniGameType miniGameType, byte? gameLevel, TimeSpan timeUntilStart)
+    public ValueTask<bool> TryStartAsync(Player player, MiniGameType miniGameType, byte? gameLevel, TimeSpan timeUntilStart)
+        => this.StartAsync(player, miniGameType, gameLevel, timeUntilStart, null);
+
+    /// <summary>
+    /// Tries to start a private run of the event for a player and to move them into it. The bots of the
+    /// party follow. The run starts after a minute.
+    /// </summary>
+    /// <param name="player">The player.</param>
+    /// <param name="miniGameType">The type of the event.</param>
+    /// <param name="gameLevel">The event level; <c>null</c> to take the level which matches the character.</param>
+    /// <param name="command">The chat command of the player, to explain how to choose another level.</param>
+    /// <returns><c>true</c> if the player entered the event; otherwise, <c>false</c>.</returns>
+    public async ValueTask<bool> TryStartForPlayerAsync(Player player, MiniGameType miniGameType, byte? gameLevel, string command)
     {
-        if (player.SelectedCharacter?.CharacterClass is null)
+        if (!player.IsAlive || player.DuelRoom is not null || player.PlayerState.CurrentState != PlayerState.EnteredWorld)
         {
+            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.PrivateEventNotPossibleNow)).ConfigureAwait(false);
             return false;
         }
 
-        if (player.CurrentMiniGame is not null
-            || player.GuildWarContext is { State: GuildWarState.Started or GuildWarState.Requested })
-        {
-            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TestRunNotPossibleNow)).ConfigureAwait(false);
-            return false;
-        }
-
-        var source = SelectDefinition(player, miniGameType, gameLevel);
-        if (source is null)
-        {
-            var eventName = GetEventName(miniGameType);
-            if (gameLevel is { } level)
-            {
-                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TestRunLevelNotFoundFormat), eventName, level).ConfigureAwait(false);
-            }
-            else
-            {
-                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TestRunNoMatchingLevelFormat), eventName, player.Level).ConfigureAwait(false);
-            }
-
-            return false;
-        }
-
-        var definition = new GameMasterTestRunDefinition(source, GetEnterDuration(timeUntilStart));
-        var sourceName = GetName(player, source);
-        if (player.GameContext.MiniGames.TryGetRunningMiniGame(definition, player) is { } previousGame
-            && !IsJoinableTestRun(previousGame))
-        {
-            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TestRunStillRunningFormat), sourceName).ConfigureAwait(false);
-            return false;
-        }
-
-        var miniGame = await player.GameContext.MiniGames.GetOrCreateAsync(definition, player).ConfigureAwait(false);
-        if (!IsJoinableTestRun(miniGame))
-        {
-            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TestRunStillRunningFormat), sourceName).ConfigureAwait(false);
-            return false;
-        }
-
-        var enterResult = await this._enterAction.EnterWithoutRequirementsAsync(player, miniGame.Definition, miniGame).ConfigureAwait(false);
-        if (enterResult != EnterResult.Success)
-        {
-            player.Logger.LogInformation("Game master {player} couldn't enter the test run of {event}: {result}", player, source.Name.ValueInNeutralLanguage, enterResult);
-            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.MiniGameEnterFailed)).ConfigureAwait(false);
-            return false;
-        }
-
-        var (minimumLevel, maximumLevel) = GetLevelRange(player, source);
-        var startsIn = (miniGame.EnterEndsAtUtc + MiniGameContext.CountdownMessageDuration - DateTime.UtcNow).AtLeast(TimeSpan.Zero);
-        player.Logger.LogInformation("Game master {player} entered a test run of {event}, which starts in {startsIn}.", player, source.Name.ValueInNeutralLanguage, startsIn);
-        await player.ShowLocalizedBlueMessageAsync(
-            source.RequiresMasterClass ? nameof(PlayerMessage.TestRunEnteredMasterClassFormat) : nameof(PlayerMessage.TestRunEnteredFormat),
-            sourceName,
-            minimumLevel,
-            maximumLevel,
-            FormatDuration(startsIn)).ConfigureAwait(false);
-        return true;
+        return await this.StartAsync(player, miniGameType, gameLevel, TimeUntilStartForPlayer, command).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -165,14 +128,85 @@ public class StartMiniGameTestRunAction
         return string.Create(CultureInfo.InvariantCulture, $"{totalSeconds / 60}:{totalSeconds % 60:00}");
     }
 
-    private static string GetEventName(MiniGameType miniGameType)
+    private static string GetEventName(Player player, MiniGameType miniGameType)
     {
-        // The configured names include the level (e.g. "Devil Square 1"), so the type is shown instead.
-        return Regex.Replace(miniGameType.ToString(), "(?<=[a-z])(?=[A-Z])", " ", RegexOptions.None, TimeSpan.FromSeconds(1));
+        // The configured names include the level (e.g. "Devil Square 1"), which isn't of interest here.
+        var definition = player.GameContext.Configuration.MiniGameDefinitions.FirstOrDefault(def => def.Type == miniGameType);
+        return definition?.Name.GetTranslation(player.Culture)?.TrimEnd(' ', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9')
+            ?? Regex.Replace(miniGameType.ToString(), "(?<=[a-z])(?=[A-Z])", " ", RegexOptions.None, TimeSpan.FromSeconds(1));
     }
 
     private static string GetName(Player player, MiniGameDefinition definition)
     {
         return definition.Name.GetTranslation(player.Culture) ?? definition.Type.ToString();
+    }
+
+    private async ValueTask<bool> StartAsync(Player player, MiniGameType miniGameType, byte? gameLevel, TimeSpan timeUntilStart, string? playerCommand)
+    {
+        if (player.SelectedCharacter?.CharacterClass is null)
+        {
+            return false;
+        }
+
+        var isForPlayer = playerCommand is not null;
+        if (player.CurrentMiniGame is not null
+            || player.GuildWarContext is { State: GuildWarState.Started or GuildWarState.Requested })
+        {
+            await player.ShowLocalizedBlueMessageAsync(isForPlayer ? nameof(PlayerMessage.PrivateEventNotPossibleNow) : nameof(PlayerMessage.TestRunNotPossibleNow)).ConfigureAwait(false);
+            return false;
+        }
+
+        var source = SelectDefinition(player, miniGameType, gameLevel);
+        if (source is null)
+        {
+            var eventName = GetEventName(player, miniGameType);
+            if (gameLevel is { } level)
+            {
+                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TestRunLevelNotFoundFormat), eventName, level).ConfigureAwait(false);
+            }
+            else
+            {
+                await player.ShowLocalizedBlueMessageAsync(isForPlayer ? nameof(PlayerMessage.PrivateEventNoMatchingLevelFormat) : nameof(PlayerMessage.TestRunNoMatchingLevelFormat), eventName, player.Level, playerCommand).ConfigureAwait(false);
+            }
+
+            return false;
+        }
+
+        var definition = new GameMasterTestRunDefinition(source, GetEnterDuration(timeUntilStart));
+        var sourceName = GetName(player, source);
+        var stillRunning = isForPlayer ? nameof(PlayerMessage.PrivateEventStillRunningFormat) : nameof(PlayerMessage.TestRunStillRunningFormat);
+        if (player.GameContext.MiniGames.TryGetRunningMiniGame(definition, player) is { } previousGame
+            && !IsJoinableTestRun(previousGame))
+        {
+            await player.ShowLocalizedBlueMessageAsync(stillRunning, sourceName).ConfigureAwait(false);
+            return false;
+        }
+
+        var miniGame = await player.GameContext.MiniGames.GetOrCreateAsync(definition, player).ConfigureAwait(false);
+        if (!IsJoinableTestRun(miniGame))
+        {
+            await player.ShowLocalizedBlueMessageAsync(stillRunning, sourceName).ConfigureAwait(false);
+            return false;
+        }
+
+        var enterResult = await this._enterAction.EnterWithoutRequirementsAsync(player, miniGame.Definition, miniGame).ConfigureAwait(false);
+        if (enterResult != EnterResult.Success)
+        {
+            player.Logger.LogInformation("{player} couldn't enter the private run of {event}: {result}", player, source.Name.ValueInNeutralLanguage, enterResult);
+            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.MiniGameEnterFailed)).ConfigureAwait(false);
+            return false;
+        }
+
+        var (minimumLevel, maximumLevel) = GetLevelRange(player, source);
+        var startsIn = (miniGame.EnterEndsAtUtc + MiniGameContext.CountdownMessageDuration - DateTime.UtcNow).AtLeast(TimeSpan.Zero);
+        player.Logger.LogInformation("{player} entered a private run of {event}, which starts in {startsIn}.", player, source.Name.ValueInNeutralLanguage, startsIn);
+        var entered = source.RequiresMasterClass ? nameof(PlayerMessage.TestRunEnteredMasterClassFormat) : nameof(PlayerMessage.TestRunEnteredFormat);
+        await player.ShowLocalizedBlueMessageAsync(
+            isForPlayer ? nameof(PlayerMessage.PrivateEventEnteredFormat) : entered,
+            sourceName,
+            minimumLevel,
+            maximumLevel,
+            FormatDuration(startsIn)).ConfigureAwait(false);
+        return true;
     }
 }

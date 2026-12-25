@@ -7,16 +7,20 @@ namespace MUnique.OpenMU.Tests;
 using System.Runtime.InteropServices;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.Attributes;
+using MUnique.OpenMU.GameLogic.Bots;
 using MUnique.OpenMU.GameLogic.MiniGames;
+using MUnique.OpenMU.GameLogic.NPC;
 using MUnique.OpenMU.GameLogic.Offline;
 using MUnique.OpenMU.GameLogic.PlayerActions.MiniGames;
 using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
 using MUnique.OpenMU.GameLogic.PlugIns.PeriodicTasks;
 using MUnique.OpenMU.GameLogic.Views;
+using MUnique.OpenMU.GameServer.RemoteView.MuHelper;
 using MUnique.OpenMU.Interfaces;
 
 /// <summary>
@@ -180,13 +184,158 @@ public class MiniGameTestRunTests
     }
 
     /// <summary>
-    /// Tests that the team of bots enters the test run together with the game master, no matter if their
-    /// levels fit, and that the event starts with all of them.
+    /// Tests that a player enters a private event together with the team of bots at any time and without a
+    /// ticket, no matter if their levels fit, and that the event starts with all of them.
     /// </summary>
     [Test]
-    public async Task TeamEntersTestRunWithGameMasterAsync()
+    public async Task PlayerEntersPrivateEventWithTeamAsync()
+    {
+        var (player, bots) = await CreatePlayerWithTeamAsync().ConfigureAwait(false);
+
+        var game = await this.EnterPrivateEventAsync(player, bots, "/ds").ConfigureAwait(false);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(game.Definition.GameLevel, Is.EqualTo(2));
+            Assert.That(game.EnterEndsAtUtc - DateTime.UtcNow, Is.InRange(TimeSpan.FromSeconds(20), TimeSpan.FromSeconds(30)));
+            Assert.That(bots.Select(bot => bot.CurrentMiniGame), Is.All.SameAs(game));
+            Assert.That(bots.Select(bot => bot.CurrentMap), Is.All.SameAs(game.Map));
+            Assert.That(bots.Select(bot => bot.Party), Is.All.SameAs(player.Party));
+        });
+        await SkipUntilPlayingAsync(game).ConfigureAwait(false);
+        Assert.That(game.PlayerCount, Is.EqualTo(4));
+    }
+
+    /// <summary>
+    /// Tests that the player can choose another level of the event.
+    /// </summary>
+    [Test]
+    public async Task PlayerChoosesLevelOfPrivateEventAsync()
+    {
+        var (player, bots) = await CreatePlayerWithTeamAsync().ConfigureAwait(false);
+
+        var game = await this.EnterPrivateEventAsync(player, bots, "/ds 1").ConfigureAwait(false);
+
+        Assert.That(game.Definition.GameLevel, Is.EqualTo(1));
+    }
+
+    /// <summary>
+    /// Tests that a player is told how to choose the level when none matches, and that a dead player
+    /// can't enter.
+    /// </summary>
+    [Test]
+    public async Task PrivateEventIsRefusedAsync()
+    {
+        var (player, _) = await CreatePlayerWithTeamAsync().ConfigureAwait(false);
+        var messages = Mock.Get(player.ViewPlugIns.GetPlugIn<IShowMessagePlugIn>()!);
+        var command = new DevilSquareChatCommandPlugIn();
+
+        player.Attributes![Stats.Level] = 5;
+        await command.HandleCommandAsync(player, "/ds").ConfigureAwait(false);
+        messages.Verify(m => m.ShowMessageAsync(It.Is<string>(text => text.StartsWith("No level of Devil Square ") && text.Contains("/ds 1")), MessageType.BlueNormal), Times.Once);
+
+        player.IsAlive = false;
+        await command.HandleCommandAsync(player, "/ds 1").ConfigureAwait(false);
+        Assert.That(player.CurrentMiniGame, Is.Null);
+    }
+
+    /// <summary>
+    /// Tests that the team follows the player out of the event, so that the event ends and the player can
+    /// enter again.
+    /// </summary>
+    [Test]
+    public async Task TeamLeavesEventWithPlayerAsync()
+    {
+        var (player, bots) = await CreatePlayerWithTeamAsync().ConfigureAwait(false);
+        var outside = player.CurrentMap!;
+        var game = await this.EnterPrivateEventAsync(player, bots, "/ds").ConfigureAwait(false);
+        await SkipUntilPlayingAsync(game).ConfigureAwait(false);
+        var time = new TestTimeProvider();
+        await using var first = new BotNavigator(bots[0], time);
+        await using var second = new BotNavigator(bots[1], time);
+        await using var third = new BotNavigator(bots[2], time);
+        BotNavigator[] navigators = [first, second, third];
+        Assert.That(await first.TryLeaveEventWithTeamLeaderAsync().ConfigureAwait(false), Is.False, "The player is still there.");
+
+        await player.WarpToAsync(new ExitGate { Map = outside.Definition, X1 = 100, X2 = 100, Y1 = 100, Y2 = 100 }).ConfigureAwait(false);
+        await player.ClientReadyAfterMapChangeAsync().ConfigureAwait(false);
+        foreach (var navigator in navigators)
+        {
+            Assert.That(await navigator.TryLeaveEventWithTeamLeaderAsync().ConfigureAwait(false), Is.False);
+        }
+
+        time.Now += TimeSpan.FromSeconds(3);
+        foreach (var navigator in navigators)
+        {
+            Assert.That(await navigator.TryLeaveEventWithTeamLeaderAsync().ConfigureAwait(false), Is.True);
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(bots.Select(bot => bot.CurrentMiniGame), Is.All.Null);
+            Assert.That(bots.Select(bot => bot.CurrentMap), Is.All.SameAs(outside));
+            Assert.That(game.PlayerCount, Is.Zero);
+        });
+    }
+
+    /// <summary>
+    /// Tests that the bots attack the gate of the castle when there are no monsters around.
+    /// </summary>
+    [Test]
+    public async Task TeamDestroysObstaclesOfEventAsync()
+    {
+        var (player, bots) = await CreatePlayerWithTeamAsync().ConfigureAwait(false);
+        var game = await this.EnterPrivateEventAsync(player, bots, "/ds").ConfigureAwait(false);
+        await SkipUntilPlayingAsync(game).ConfigureAwait(false);
+        var bot = bots[2];
+        bot.HuntingOrigin = bot.Position;
+        bot.Attributes!.AddElement(new SimpleElement(100, AggregateType.AddRaw), Stats.MinimumPhysBaseDmg);
+        bot.Attributes.AddElement(new SimpleElement(100, AggregateType.AddRaw), Stats.MaximumPhysBaseDmg);
+        bot.Attributes.AddElement(new SimpleElement(1000, AggregateType.AddRaw), Stats.AttackRatePvm);
+        var gateDefinition = new Persistence.BasicModel.MonsterDefinition { Id = Guid.NewGuid(), Number = 131, ObjectKind = NpcObjectKind.Destructible };
+        gateDefinition.Attributes.Add(new Persistence.BasicModel.MonsterAttribute { AttributeDefinition = Stats.MaximumHealth, Value = 1000 });
+        var place = new Persistence.BasicModel.MonsterSpawnArea { MonsterDefinition = gateDefinition, GameMap = game.Map.Definition, X1 = (byte)(bot.Position.X + 1), X2 = (byte)(bot.Position.X + 1), Y1 = bot.Position.Y, Y2 = bot.Position.Y, Quantity = 1 };
+        var gate = new Destructible(place, gateDefinition, game.Map, null, NullDropGenerator.Instance, bot.GameContext.PlugInManager);
+        gate.Initialize();
+        await game.Map.AddAsync(gate).ConfigureAwait(false);
+        var settings = new MuHelperSettings { HuntingRange = 6, FallbackBasicAttack = true };
+        var combat = new CombatHandler(bot, settings, new MovementHandler(bot, settings));
+
+        var deadline = DateTime.UtcNow.Add(Timeout);
+        while (gate.Health >= 1000 && DateTime.UtcNow < deadline)
+        {
+            await combat.PerformAttackAsync().ConfigureAwait(false);
+            await Task.Delay(50).ConfigureAwait(false);
+        }
+
+        Assert.That(gate.Health, Is.LessThan(1000));
+    }
+
+    private static async ValueTask<Player> CreateGameMasterAsync(int level)
+    {
+        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        player.Attributes![Stats.Level] = level;
+        player.SelectedCharacter!.Name = "GameMaster";
+        player.IsAlive = true;
+        var configuration = player.GameContext.Configuration;
+        var map = new Persistence.BasicModel.GameMapDefinition { Id = Guid.NewGuid(), Number = 9, IsActive = true, TerrainData = new byte[(256 * 256) + 3] };
+        configuration.Maps.Add(map);
+        var definitions = new List<MiniGameDefinition>
+        {
+            CreateDefinition(map, 1, 15, 130),
+            CreateDefinition(map, 2, 131, 180),
+        };
+        Mock.Get(configuration).Setup(c => c.MiniGameDefinitions).Returns(definitions);
+        return player;
+    }
+
+    /// <summary>
+    /// Creates a player of level 150 with three bots of other levels in the party.
+    /// </summary>
+    private static async ValueTask<(Player Player, List<OfflinePlayer> Bots)> CreatePlayerWithTeamAsync()
     {
         var player = await CreateGameMasterAsync(150).ConfigureAwait(false);
+        player.SelectedCharacter!.Name = "Hero";
         await player.PlayerState.TryAdvanceToAsync(PlayerState.EnteredWorld).ConfigureAwait(false);
         var party = new PartyManager(5, NullLogger<Party>.Instance).CreateParty();
         await party.AddAsync(player).ConfigureAwait(false);
@@ -204,41 +353,7 @@ public class MiniGameTestRunTests
             bots.Add(bot);
         }
 
-        Assert.That(await new StartMiniGameTestRunAction().TryStartAsync(player, MiniGameType.DevilSquare, null, TimeSpan.FromMinutes(2)).ConfigureAwait(false), Is.True);
-        var game = player.CurrentMiniGame!;
-        this._gamesToDispose.Add(game);
-        await player.ClientReadyAfterMapChangeAsync().ConfigureAwait(false);
-        foreach (var bot in bots)
-        {
-            await bot.DrainPendingBotActionsAsync().ConfigureAwait(false);
-        }
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(bots.Select(bot => bot.CurrentMiniGame), Is.All.SameAs(game));
-            Assert.That(bots.Select(bot => bot.CurrentMap), Is.All.SameAs(game.Map));
-            Assert.That(bots.Select(bot => bot.Party), Is.All.SameAs(party));
-        });
-        await SkipUntilPlayingAsync(game).ConfigureAwait(false);
-        Assert.That(game.PlayerCount, Is.EqualTo(4));
-    }
-
-    private static async ValueTask<Player> CreateGameMasterAsync(int level)
-    {
-        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
-        player.Attributes![Stats.Level] = level;
-        player.SelectedCharacter!.Name = "GameMaster";
-        player.IsAlive = true;
-        var configuration = player.GameContext.Configuration;
-        var map = configuration.Maps.First(m => m.Number == 0);
-        map.IsActive = true;
-        var definitions = new List<MiniGameDefinition>
-        {
-            CreateDefinition(map, 1, 15, 130),
-            CreateDefinition(map, 2, 131, 180),
-        };
-        Mock.Get(configuration).Setup(c => c.MiniGameDefinitions).Returns(definitions);
-        return player;
+        return (player, bots);
     }
 
     private static MiniGameDefinition CreateDefinition(GameMapDefinition map, byte level, int minimumLevel, int maximumLevel)
@@ -276,6 +391,27 @@ public class MiniGameTestRunTests
         }
 
         Assert.That(game.State, Is.EqualTo(MiniGameState.Playing));
+    }
+
+    private async ValueTask<MiniGameContext> EnterPrivateEventAsync(Player player, IEnumerable<OfflinePlayer> bots, string command)
+    {
+        await new DevilSquareChatCommandPlugIn().HandleCommandAsync(player, command).ConfigureAwait(false);
+        var game = player.CurrentMiniGame!;
+        this._gamesToDispose.Add(game);
+        await player.ClientReadyAfterMapChangeAsync().ConfigureAwait(false);
+        foreach (var bot in bots)
+        {
+            await bot.DrainPendingBotActionsAsync().ConfigureAwait(false);
+        }
+
+        return game;
+    }
+
+    private sealed class TestTimeProvider : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = DateTimeOffset.UtcNow;
+
+        public override DateTimeOffset GetUtcNow() => this.Now;
     }
 
     /// <summary>

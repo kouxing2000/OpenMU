@@ -1412,7 +1412,7 @@ Inventory Extensions: {18}</value>
     <value>Your team: {0}.</value>
   </data>
   <data name="TeamHowTo" xml:space="preserve">
-    <value>They follow you everywhere, also into events. /team off sends them away.</value>
+    <value>They follow you everywhere. /bc takes them into Blood Castle, /ds into Devil Square, /team off sends them away.</value>
   </data>
   <data name="TeamDismissed" xml:space="preserve">
     <value>Your team is on its own way again.</value>
@@ -1434,6 +1434,18 @@ Inventory Extensions: {18}</value>
   </data>
   <data name="TeamNobodyIsFree" xml:space="preserve">
     <value>There are no free bots at the moment.</value>
+  </data>
+  <data name="PrivateEventNotPossibleNow" xml:space="preserve">
+    <value>You can't enter an event now. You must be alive, and neither in an event, a guild war nor a match.</value>
+  </data>
+  <data name="PrivateEventNoMatchingLevelFormat" xml:space="preserve">
+    <value>No level of {0} matches your character level {1}. Add the level to the command, e.g. {2} 1.</value>
+  </data>
+  <data name="PrivateEventStillRunningFormat" xml:space="preserve">
+    <value>Your previous {0} hasn't ended yet. Try again when it's over.</value>
+  </data>
+  <data name="PrivateEventEnteredFormat" xml:space="preserve">
+    <value>{0} for your party only, level range {1}-{2}. It starts in {3} min.</value>
   </data>
   <data name="BotsGatheringFormat" xml:space="preserve">
     <value>{0} bots come to you.</value>

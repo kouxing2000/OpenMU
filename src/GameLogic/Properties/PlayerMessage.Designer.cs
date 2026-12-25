@@ -3863,7 +3863,7 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to They follow you everywhere, also into events. /team off sends them away..
+        ///   Looks up a localized string similar to They follow you everywhere. /bc takes them into Blood Castle, /ds into Devil Square, /team off sends them away..
         /// </summary>
         public static string TeamHowTo {
             get {
@@ -3931,6 +3931,42 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         public static string TeamNobodyIsFree {
             get {
                 return ResourceManager.GetString("TeamNobodyIsFree", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to You can't enter an event now. You must be alive, and neither in an event, a guild war nor a match..
+        /// </summary>
+        public static string PrivateEventNotPossibleNow {
+            get {
+                return ResourceManager.GetString("PrivateEventNotPossibleNow", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to No level of {0} matches your character level {1}. Add the level to the command, e.g. {2} 1..
+        /// </summary>
+        public static string PrivateEventNoMatchingLevelFormat {
+            get {
+                return ResourceManager.GetString("PrivateEventNoMatchingLevelFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Your previous {0} hasn't ended yet. Try again when it's over..
+        /// </summary>
+        public static string PrivateEventStillRunningFormat {
+            get {
+                return ResourceManager.GetString("PrivateEventStillRunningFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to {0} for your party only, level range {1}-{2}. It starts in {3} min..
+        /// </summary>
+        public static string PrivateEventEnteredFormat {
+            get {
+                return ResourceManager.GetString("PrivateEventEnteredFormat", resourceCulture);
             }
         }
         

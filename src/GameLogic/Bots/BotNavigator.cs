@@ -1598,6 +1598,11 @@ internal sealed partial class BotNavigator : AsyncDisposable
         // (shopping, revenge, warping, ground picking) must not run.
         if (this._player.CurrentMiniGame is not null)
         {
+            if (await this.TryLeaveEventWithTeamLeaderAsync().ConfigureAwait(false))
+            {
+                return;
+            }
+
             await this.EvaluateInsideMiniGameAsync(map, cancellationToken).ConfigureAwait(false);
             return;
         }

@@ -2245,6 +2245,18 @@
   <data name="TeamChatCommandPlugIn_Description" xml:space="preserve">
     <value>处理聊天命令 /team [人数]：用等级相近的电脑玩家补满玩家的队伍，他们一直跟着玩家，也会跟进活动。/team off 让他们离开。</value>
   </data>
+  <data name="BloodCastleChatCommandPlugIn_Name" xml:space="preserve">
+    <value>血色城堡聊天命令</value>
+  </data>
+  <data name="BloodCastleChatCommandPlugIn_Description" xml:space="preserve">
+    <value>处理聊天命令“/bc [等级]”。随时把玩家和队伍里的电脑玩家带进单独的一场血色城堡，不用门票。</value>
+  </data>
+  <data name="DevilSquareChatCommandPlugIn_Name" xml:space="preserve">
+    <value>恶魔广场聊天命令</value>
+  </data>
+  <data name="DevilSquareChatCommandPlugIn_Description" xml:space="preserve">
+    <value>处理聊天命令“/ds [等级]”。随时把玩家和队伍里的电脑玩家带进单独的一场恶魔广场，不用门票。</value>
+  </data>
   <data name="GatherChatCommandPlugIn_Name" xml:space="preserve">
     <value>集合聊天命令</value>
   </data>

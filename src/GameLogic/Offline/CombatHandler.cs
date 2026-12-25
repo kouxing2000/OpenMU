@@ -585,6 +585,11 @@ public sealed class CombatHandler
         }
 
         var targets = this.GetAttackableTargetsInHuntingRange().ToList();
+        if (targets.Count == 0)
+        {
+            targets = this.GetObstaclesOfEventInHuntingRange().ToList();
+        }
+
         if (this._currentTarget is null)
         {
             // The competitor lookup is a second area-of-interest query, so it only runs when a new target
@@ -709,6 +714,24 @@ public sealed class CombatHandler
             });
     }
 
+    /// <summary>
+    /// The gate and the statue of the Blood Castle have to be destroyed to win the event. A bot helps with
+    /// that when there is no other opposition around.
+    /// </summary>
+    private IEnumerable<IAttackable> GetObstaclesOfEventInHuntingRange()
+    {
+        if (!this.IsBot
+            || this._player.CurrentMiniGame is not { IsEventRunning: true }
+            || this._player.CurrentMap is not { } map)
+        {
+            return [];
+        }
+
+        return map.GetAttackablesInRange(this.OriginPosition, this.HuntingRange)
+            .OfType<Destructible>()
+            .Where(obstacle => obstacle.IsAlive && !obstacle.IsAtSafezone());
+    }
+
     private bool IsEventRivalAttackable(Player target)
     {
         return !ReferenceEquals(target, this._player)
@@ -809,6 +832,11 @@ public sealed class CombatHandler
         foreach (var monster in monstersInRange)
         {
             await monster.AttackByAsync(this._player, skillEntry, isCombo).ConfigureAwait(false);
+        }
+
+        if (target is Destructible { IsAlive: true } obstacle)
+        {
+            await obstacle.AttackByAsync(this._player, skillEntry, isCombo).ConfigureAwait(false);
         }
 
         // A player target is hit by the area skill as well. Outside of free-for-all events ONLY the

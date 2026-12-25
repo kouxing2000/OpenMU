@@ -203,6 +203,27 @@ public class ItemPickupHandlerTests
         Assert.That(player.Inventory.Items.Contains(droppedItem), Is.True, "The rest goes to the inventory");
     }
 
+    /// <summary>
+    /// Tests that a bot leaves the weapon of the archangel to the players, because it can't hand it over.
+    /// </summary>
+    /// <param name="isBot">Whether it's a bot, and not the offline session of a player.</param>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async ValueTask BotLeavesArchangelWeaponToPlayersAsync(bool isBot)
+    {
+        var player = await this.CreateOfflinePlayerAsync().ConfigureAwait(false);
+        player.Account!.IsBot = isBot;
+        var map = player.CurrentMap!;
+        var config = new MuHelperSettings { PickAllItems = true, ObtainRange = 6 };
+        var handler = new ItemPickupHandler(player, config, new MovementHandler(player, config));
+        var dropPosition = new Point((byte)(player.Position.X + 5), player.Position.Y);
+        await map.AddAsync(new DroppedItem(this.CreateItem(13, 19), dropPosition, map, player)).ConfigureAwait(false);
+
+        await handler.PickupItemsAsync().ConfigureAwait(false);
+
+        Assert.That(player.IsWalking, Is.EqualTo(!isBot));
+    }
+
     private async ValueTask<OfflinePlayer> CreateOfflinePlayerAsync()
     {
         return await PlayerTestHelper.CreateOfflineLevelingPlayerAsync(this._gameContext).ConfigureAwait(false);

@@ -9783,6 +9783,18 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         /// <summary>Gets the localized TeamChatCommandPlugIn_Description text.</summary>
         public static string TeamChatCommandPlugIn_Description => ResourceManager.GetString("TeamChatCommandPlugIn_Description", resourceCulture)!;
 
+        /// <summary>Gets the localized BloodCastleChatCommandPlugIn_Name text.</summary>
+        public static string BloodCastleChatCommandPlugIn_Name => ResourceManager.GetString("BloodCastleChatCommandPlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized BloodCastleChatCommandPlugIn_Description text.</summary>
+        public static string BloodCastleChatCommandPlugIn_Description => ResourceManager.GetString("BloodCastleChatCommandPlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized DevilSquareChatCommandPlugIn_Name text.</summary>
+        public static string DevilSquareChatCommandPlugIn_Name => ResourceManager.GetString("DevilSquareChatCommandPlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized DevilSquareChatCommandPlugIn_Description text.</summary>
+        public static string DevilSquareChatCommandPlugIn_Description => ResourceManager.GetString("DevilSquareChatCommandPlugIn_Description", resourceCulture)!;
+
         /// <summary>Gets the localized GatherChatCommandPlugIn_Name text.</summary>
         public static string GatherChatCommandPlugIn_Name => ResourceManager.GetString("GatherChatCommandPlugIn_Name", resourceCulture)!;
 

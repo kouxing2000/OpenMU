@@ -1412,7 +1412,7 @@ Extensiones de inventario: {18}</value>
     <value>Tu equipo: {0}.</value>
   </data>
   <data name="TeamHowTo" xml:space="preserve">
-    <value>Te siguen a todas partes, también a los eventos. /team off los despide.</value>
+    <value>Te siguen a todas partes. /bc los lleva a Blood Castle, /ds a Devil Square, /team off los despide.</value>
   </data>
   <data name="TeamDismissed" xml:space="preserve">
     <value>Tu equipo vuelve a ir por su cuenta.</value>
@@ -1434,6 +1434,18 @@ Extensiones de inventario: {18}</value>
   </data>
   <data name="TeamNobodyIsFree" xml:space="preserve">
     <value>No hay bots libres en este momento.</value>
+  </data>
+  <data name="PrivateEventNotPossibleNow" xml:space="preserve">
+    <value>No puedes entrar en un evento ahora. Debes estar vivo y no estar en un evento, una guerra de clanes ni un partido.</value>
+  </data>
+  <data name="PrivateEventNoMatchingLevelFormat" xml:space="preserve">
+    <value>Ningún nivel de {0} corresponde a tu nivel {1}. Añade el nivel al comando, p. ej. {2} 1.</value>
+  </data>
+  <data name="PrivateEventStillRunningFormat" xml:space="preserve">
+    <value>Tu {0} anterior aún no ha terminado. Inténtalo de nuevo cuando acabe.</value>
+  </data>
+  <data name="PrivateEventEnteredFormat" xml:space="preserve">
+    <value>{0} solo para tu grupo, rango de nivel {1}-{2}. Empieza en {3} min.</value>
   </data>
   <data name="BotsGatheringFormat" xml:space="preserve">
     <value>{0} bots vienen hacia ti.</value>

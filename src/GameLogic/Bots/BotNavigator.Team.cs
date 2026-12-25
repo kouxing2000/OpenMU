@@ -106,6 +106,40 @@ internal sealed partial class BotNavigator
         return true;
     }
 
+    /// <summary>
+    /// Brings a member of the team out of an event when its leader left it, e.g. by dying there. Otherwise
+    /// the leader would have to wait until the bots finished the event.
+    /// </summary>
+    /// <returns><c>true</c>, if the leader is outside, so that the bot has no business in the event anymore.</returns>
+    internal async ValueTask<bool> TryLeaveEventWithTeamLeaderAsync()
+    {
+        if (!this._player.IsTeamMember
+            || this._player.Party?.PartyMaster is not Player leader
+            || leader is OfflinePlayer
+            || !leader.IsAlive
+            || leader.CurrentMap is not { } leaderMap
+            || !BotGatheringHandler.IsPlaceAllowed(leader))
+        {
+            this._teamMap = null;
+            return false;
+        }
+
+        var now = this._timeProvider.GetUtcNow();
+        if (!ReferenceEquals(this._teamMap, leaderMap))
+        {
+            this._teamMap = leaderMap;
+            this._teamMapSinceUtc = now;
+        }
+
+        if (now - this._teamMapSinceUtc < TeamSettleTime)
+        {
+            return false;
+        }
+
+        await this.ArriveAsync(leaderMap, leader, MinimumTeamDistance, MaximumTeamDistance, leader.Position).ConfigureAwait(false);
+        return true;
+    }
+
     private void AbandonErrandsOfTeamMember()
     {
         this._player.HuntingSpot = null;
