@@ -13,6 +13,8 @@ using MUnique.OpenMU.GameLogic.Bots;
 using MUnique.OpenMU.GameLogic.GuildWar;
 using MUnique.OpenMU.GameLogic.NPC;
 using MUnique.OpenMU.GameLogic.Offline;
+using MUnique.OpenMU.GameLogic.PlayerActions.Skills;
+using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.Interfaces;
 using MUnique.OpenMU.Pathfinding;
 using BasicModel = MUnique.OpenMU.Persistence.BasicModel;
@@ -54,8 +56,12 @@ internal class BotSoccerTest
     /// Tests that a single bot can bring the ball from every tile of the field into the goal of the
     /// opponents, for both directions, and never into the own one.
     /// </summary>
-    [Test]
-    public void TacticsScoreFromEverywhere()
+    /// <param name="range">The range of the kick.</param>
+    /// <param name="withSkill">Whether the bot uses a skill.</param>
+    [TestCase(2, false)]
+    [TestCase(2, true)]
+    [TestCase(6, true)]
+    public void TacticsScoreFromEverywhere(int range, bool withSkill)
     {
         var grid = CreateGrid();
         var random = new Random(1);
@@ -75,9 +81,9 @@ internal class BotSoccerTest
                     var kicks = 0;
                     while (!ball.IsWithinBoundsOf(targetGoal))
                     {
-                        var kick = BotSoccerTactics.FindKick(grid, ball, player, ownGoal, targetGoal, () => random.NextDouble() * 1.5);
+                        var kick = BotSoccerTactics.FindKick(grid, ball, player, ownGoal, targetGoal, range, withSkill, () => random.NextDouble() * 1.5);
                         Assert.That(kick, Is.Not.Null, $"No way to kick the ball at {ball}.");
-                        Assert.That(SoccerBall.GetKickTarget(grid, ball, kick!.StandingPlace.GetDirectionTo(ball), false), Is.EqualTo(kick.Target));
+                        Assert.That(SoccerBall.GetKickTarget(grid, ball, kick!.StandingPlace.GetDirectionTo(ball), withSkill), Is.EqualTo(kick.Target));
                         Assert.That(kick.Target.IsWithinBoundsOf(ownGoal), Is.False, $"Own goal from {ball}.");
                         player = kick.StandingPlace;
                         ball = kick.Target;
@@ -99,12 +105,86 @@ internal class BotSoccerTest
 
         Assert.Multiple(() =>
         {
-            Assert.That(BotSoccerTactics.IsGoodPlaceToKick(grid, ball, new Point(62, 159), LeftGoal, RightGoal), Is.True);
-            Assert.That(BotSoccerTactics.IsGoodPlaceToKick(grid, ball, new Point(62, 158), LeftGoal, RightGoal), Is.True);
-            Assert.That(BotSoccerTactics.IsGoodPlaceToKick(grid, ball, new Point(62, 161), LeftGoal, RightGoal), Is.False);
-            Assert.That(BotSoccerTactics.IsGoodPlaceToKick(grid, ball, new Point(61, 160), LeftGoal, RightGoal), Is.False);
-            Assert.That(BotSoccerTactics.IsGoodPlaceToKick(grid, ball, new Point(62, 157), LeftGoal, RightGoal), Is.False);
-            Assert.That(BotSoccerTactics.IsGoodPlaceToKick(grid, ball, ball, LeftGoal, RightGoal), Is.False);
+            Assert.That(BotSoccerTactics.IsGoodPlaceToKick(grid, ball, new Point(62, 159), LeftGoal, RightGoal, 2, false), Is.True);
+            Assert.That(BotSoccerTactics.IsGoodPlaceToKick(grid, ball, new Point(62, 158), LeftGoal, RightGoal, 2, false), Is.True);
+            Assert.That(BotSoccerTactics.IsGoodPlaceToKick(grid, ball, new Point(62, 161), LeftGoal, RightGoal, 2, false), Is.False);
+            Assert.That(BotSoccerTactics.IsGoodPlaceToKick(grid, ball, new Point(61, 160), LeftGoal, RightGoal, 2, false), Is.False);
+            Assert.That(BotSoccerTactics.IsGoodPlaceToKick(grid, ball, new Point(62, 157), LeftGoal, RightGoal, 2, false), Is.False);
+            Assert.That(BotSoccerTactics.IsGoodPlaceToKick(grid, ball, new Point(62, 154), LeftGoal, RightGoal, 6, true), Is.True);
+            Assert.That(BotSoccerTactics.IsGoodPlaceToKick(grid, ball, new Point(62, 166), LeftGoal, RightGoal, 6, true), Is.False);
+            Assert.That(BotSoccerTactics.IsGoodPlaceToKick(grid, ball, ball, LeftGoal, RightGoal, 2, false), Is.False);
+        });
+    }
+
+    /// <summary>
+    /// Tests the tactics in whole matches of five minutes: there should be goals, but not too many, for both
+    /// teams, and nearly every kick should bring the ball closer to the goal of the opponents.
+    /// </summary>
+    /// <param name="teamSize">The number of players per team.</param>
+    [TestCase(3)]
+    [TestCase(5)]
+    [TestCase(11)]
+    public void MatchesHaveGoals(int teamSize)
+    {
+        const int matches = 40;
+        var grid = CreateGrid();
+        var random = new Random(teamSize);
+        int redGoals = 0, blueGoals = 0, kicks = 0, forwardKicks = 0;
+        for (var match = 0; match < matches; match++)
+        {
+            var result = SimulateMatch(grid, teamSize, random);
+            redGoals += result.RedGoals;
+            blueGoals += result.BlueGoals;
+            kicks += result.Kicks;
+            forwardKicks += result.ForwardKicks;
+        }
+
+        TestContext.Out.WriteLine($"{teamSize} per team: {(double)redGoals / matches:f1} : {(double)blueGoals / matches:f1}, {(double)kicks / matches:f0} kicks, {100.0 * forwardKicks / kicks:f0} % forward");
+        Assert.Multiple(() =>
+        {
+            Assert.That((double)(redGoals + blueGoals) / matches, Is.InRange(1.0, 9.0));
+            Assert.That((double)redGoals / (redGoals + blueGoals), Is.InRange(0.25, 0.75));
+            Assert.That((double)forwardKicks / kicks, Is.GreaterThan(0.8));
+        });
+    }
+
+    /// <summary>
+    /// Tests which skills are suitable to kick the ball: aimed ones, shots in a line and those of the close
+    /// combat, but not the ones which hit everything in a wide area, because the direction isn't clear then.
+    /// </summary>
+    /// <param name="name">The name of the skill.</param>
+    /// <param name="number">The number of the skill.</param>
+    /// <param name="type">The type of the skill.</param>
+    /// <param name="range">The range of the skill.</param>
+    /// <param name="isLine">Whether it shoots in a line.</param>
+    /// <param name="expected">The expected result.</param>
+    [TestCase("Aqua Beam", 12, SkillType.AreaSkillAutomaticHits, 6, true, true)]
+    [TestCase("Triple Shot", 24, SkillType.AreaSkillAutomaticHits, 6, true, true)]
+    [TestCase("Multi-Shot", 235, SkillType.AreaSkillAutomaticHits, 6, true, true)]
+    [TestCase("Fire Ball", 4, SkillType.DirectHit, 6, false, true)]
+    [TestCase("Cyclone", 22, SkillType.DirectHit, 2, false, true)]
+    [TestCase("Twisting Slash", 41, SkillType.AreaSkillAutomaticHits, 2, false, true)]
+    [TestCase("Evil Spirit", 9, SkillType.AreaSkillAutomaticHits, 7, false, false)]
+    [TestCase("Ice Storm", 39, SkillType.AreaSkillAutomaticHits, 6, false, false)]
+    [TestCase("Heal", 26, SkillType.Regeneration, 6, false, false)]
+    public void OnlySkillsWithADirectionKickTheBall(string name, short number, SkillType type, short range, bool isLine, bool expected)
+    {
+        Assert.That(BotNavigator.IsKickSkill(CreateSkill(number, type, range, isLine)), Is.EqualTo(expected), name);
+    }
+
+    /// <summary>
+    /// Tests that a bot attacks an opponent who is after the ball or next to it, but nobody else.
+    /// </summary>
+    [Test]
+    public void OnlyOpponentsInTheWayAreAttacked()
+    {
+        var player = new Point(60, 150);
+        var ball = new Point(62, 160);
+        Assert.Multiple(() =>
+        {
+            Assert.That(BotSoccerTactics.IsWorthAttacking(player, new Point(62, 156), ball), Is.True, "after the ball");
+            Assert.That(BotSoccerTactics.IsWorthAttacking(player, new Point(62, 151), ball), Is.True, "next to the player");
+            Assert.That(BotSoccerTactics.IsWorthAttacking(player, new Point(63, 150), ball), Is.False, "far from both");
         });
     }
 
@@ -211,6 +291,7 @@ internal class BotSoccerTest
             var ball = match.Ball!;
             var striker = match.BlueTeam.OfType<OfflinePlayer>().First();
             var position = ball.Position;
+            striker.LastAttackUtc = DateTime.MinValue;
             await striker.MoveAsync(new Point(position.X, (byte)(position.Y + 1))).ConfigureAwait(false);
             await navigators[bots.IndexOf(striker)].TryPlaySoccerAsync(match.Map, CancellationToken.None).ConfigureAwait(false);
             Assert.That(ball.Position, Is.EqualTo(new Point(position.X, (byte)(position.Y - 2))));
@@ -222,6 +303,130 @@ internal class BotSoccerTest
                 await navigator.DisposeAsync().ConfigureAwait(false);
             }
         }
+    }
+
+    /// <summary>
+    /// Tests that a bot with a skill kicks the ball from a distance, and that it flies further that way.
+    /// </summary>
+    [Test]
+    public async ValueTask BotKicksWithSkillFromDistanceAsync()
+    {
+        var (_, _, player, handler) = await CreateAsync().ConfigureAwait(false);
+        await handler.StartAsync(player, 5, DateTime.UtcNow.AddMinutes(-1)).ConfigureAwait(false);
+        var match = handler.Match!;
+        var ball = match.Ball!;
+        var striker = match.BlueTeam.OfType<OfflinePlayer>().First();
+        await striker.SkillList!.AddLearnedSkillAsync(CreateSkill(9, SkillType.AreaSkillAutomaticHits, 7, false)).ConfigureAwait(false);
+        await striker.SkillList.AddLearnedSkillAsync(CreateSkill(12, SkillType.AreaSkillAutomaticHits, 6, true)).ConfigureAwait(false);
+        await using var navigator = new BotNavigator(striker);
+        await navigator.TryPlaySoccerAsync(striker.CurrentMap!, CancellationToken.None).ConfigureAwait(false);
+        Assert.That(striker.CurrentMap, Is.SameAs(match.Map));
+
+        var position = ball.Position;
+        striker.LastAttackUtc = DateTime.UtcNow;
+        await striker.MoveAsync(new Point(position.X, (byte)(position.Y + 6))).ConfigureAwait(false);
+        await navigator.TryPlaySoccerAsync(match.Map, CancellationToken.None).ConfigureAwait(false);
+        Assert.That(ball.Position, Is.EqualTo(position), "A bot which just attacked an opponent needs a moment.");
+
+        striker.LastAttackUtc = DateTime.MinValue;
+        await navigator.TryPlaySoccerAsync(match.Map, CancellationToken.None).ConfigureAwait(false);
+
+        Assert.That(ball.Position, Is.EqualTo(new Point(position.X, (byte)(position.Y - 3))));
+    }
+
+    /// <summary>
+    /// Tests that the skill of a human player kicks the ball as well, and that all arrows of one shot are one kick.
+    /// </summary>
+    /// <param name="number">The number of the skill.</param>
+    /// <param name="projectiles">The number of projectiles.</param>
+    /// <param name="endWidth">The width of the shot at its end.</param>
+    [TestCase(12, 1, 1.5f, Description = "Aqua Beam")]
+    [TestCase(24, 3, 4.5f, Description = "Triple Shot")]
+    public async ValueTask SkillOfHumanKicksTheBallOnceAsync(short number, int projectiles, float endWidth)
+    {
+        var (_, _, player, handler) = await CreateAsync().ConfigureAwait(false);
+        await handler.StartAsync(player, 1, DateTime.UtcNow).ConfigureAwait(false);
+        await player.ClientReadyAfterMapChangeAsync().ConfigureAwait(false);
+        var ball = handler.Match!.Ball!;
+        var position = ball.Position;
+        var skill = CreateSkill(number, SkillType.AreaSkillAutomaticHits, 6, true);
+        skill.AreaSkillSettings = new BasicModel.AreaSkillSettings
+        {
+            UseFrustumFilter = true,
+            FrustumStartWidth = 1.5f,
+            FrustumEndWidth = endWidth,
+            FrustumDistance = 8,
+            ProjectileCount = projectiles,
+            MinimumNumberOfHitsPerTarget = 1,
+            MaximumNumberOfHitsPerTarget = projectiles,
+            HitChancePerDistanceMultiplier = 1,
+        };
+        await player.SkillList!.AddLearnedSkillAsync(skill).ConfigureAwait(false);
+        await player.MoveAsync(new Point(position.X, (byte)(position.Y - 1))).ConfigureAwait(false);
+        var rotation = AreaSkillTargetSelector.ConvertAngleToRotation((float)player.Position.GetAngleDegreeTo(position));
+
+        await new AreaSkillAttackAction().AttackAsync(player, ball.Id, (ushort)number, position, rotation).ConfigureAwait(false);
+
+        Assert.That(ball.Position, Is.EqualTo(new Point(position.X, (byte)(position.Y + 3))));
+    }
+
+    /// <summary>
+    /// Tests that a bot attacks an opponent at the ball, but not before the kick-off, and not a comrade.
+    /// </summary>
+    [Test]
+    public async ValueTask BotFightsForTheBallAsync()
+    {
+        var (_, _, player, handler) = await CreateAsync().ConfigureAwait(false);
+        await handler.StartAsync(player, 5, DateTime.UtcNow.AddMinutes(-1)).ConfigureAwait(false);
+        var match = handler.Match!;
+        await player.ClientReadyAfterMapChangeAsync().ConfigureAwait(false);
+        var ball = match.Ball!.Position;
+        var opponent = match.BlueTeam.OfType<OfflinePlayer>().First();
+        var comrade = match.RedTeam.OfType<OfflinePlayer>().First();
+        foreach (var bot in new[] { opponent, comrade })
+        {
+            await using var navigator = new BotNavigator(bot);
+            await navigator.TryPlaySoccerAsync(bot.CurrentMap!, CancellationToken.None).ConfigureAwait(false);
+        }
+
+        await player.MoveAsync(new Point(ball.X, (byte)(ball.Y - 1))).ConfigureAwait(false);
+        await comrade.MoveAsync(new Point((byte)(ball.X + 1), (byte)(ball.Y - 1))).ConfigureAwait(false);
+        await opponent.MoveAsync(new Point(ball.X, (byte)(ball.Y - 20))).ConfigureAwait(false);
+        var settings = new BotMuHelperSettings();
+        var comradeCombat = new CombatHandler(comrade, settings, new MovementHandler(comrade, settings));
+        var opponentCombat = new CombatHandler(opponent, settings, new MovementHandler(opponent, settings));
+        var before = DateTime.UtcNow;
+
+        await comradeCombat.PerformSoccerAttackAsync(match).ConfigureAwait(false);
+        Assert.That(comrade.LastAttackUtc, Is.LessThan(before), "There is no opponent in range, only a comrade.");
+
+        await opponent.MoveAsync(new Point(ball.X, ball.Y)).ConfigureAwait(false);
+        await opponentCombat.PerformSoccerAttackAsync(match).ConfigureAwait(false);
+        Assert.That(opponent.LastAttackUtc, Is.GreaterThanOrEqualTo(before));
+
+        await match.Ball.MoveAsync(new Point(62, 181)).ConfigureAwait(false);
+        await comradeCombat.PerformSoccerAttackAsync(match).ConfigureAwait(false);
+        Assert.That(comrade.LastAttackUtc, Is.LessThan(before), "Everybody waits for the kick-off after a goal.");
+    }
+
+    /// <summary>
+    /// Tests that only goals count in a match against bots, although the players may defeat each other.
+    /// </summary>
+    [Test]
+    public async ValueTask DefeatedOpponentsDoNotCountAsync()
+    {
+        var (_, _, player, handler) = await CreateAsync().ConfigureAwait(false);
+        await handler.StartAsync(player, 3, DateTime.UtcNow).ConfigureAwait(false);
+        var match = handler.Match!;
+        var plugIn = new GuildWarKillScorePlugIn();
+
+        await plugIn.AttackableGotKilledAsync(match.BlueTeam[0], player).ConfigureAwait(false);
+        Assert.That(match.Score.FirstGuildScore, Is.Zero);
+
+        var usualScore = new GuildWarScore { MaximumScore = 20 };
+        player.GuildWarContext = new GuildWarContext(GuildWarType.Normal, usualScore, GuildWarTeam.First, null);
+        await plugIn.AttackableGotKilledAsync(match.BlueTeam[0], player).ConfigureAwait(false);
+        Assert.That(usualScore.FirstGuildScore, Is.GreaterThan(0));
     }
 
     /// <summary>
@@ -324,6 +529,116 @@ internal class BotSoccerTest
         Assert.That(await handler.StartAsync(other, 3, DateTime.UtcNow).ConfigureAwait(false), Is.EqualTo(BotSoccerStartResult.NoField));
     }
 
+    /// <summary>
+    /// Plays a match of five minutes with nothing but the tactics, in steps of a tenth of a second.
+    /// </summary>
+    private static (int RedGoals, int BlueGoals, int Kicks, int ForwardKicks) SimulateMatch(byte[,] grid, int teamSize, Random random)
+    {
+        var kickOffPosition = new Point(63, 160);
+        var ball = kickOffPosition;
+        int redGoals = 0, blueGoals = 0, kicks = 0, forwardKicks = 0;
+        var players = Enumerable.Range(0, teamSize * 2)
+            .Select(i => new SimulatedPlayer(i < teamSize, i % teamSize, teamSize > 2 && i % teamSize == teamSize - 1, random.Next(4) > 0))
+            .ToList();
+        TakePlaces(0);
+        for (var time = 0.0; time < 300; time += 0.1)
+        {
+            foreach (var player in players.Where(p => p.NextAction <= time).OrderBy(_ => random.Next()).ToList())
+            {
+                var (ownGoal, targetGoal) = player.IsRed ? (LeftGoal, RightGoal) : (RightGoal, LeftGoal);
+                if (GetPlaceWithoutBall(player, ownGoal, targetGoal) is { } place)
+                {
+                    Run(player, place, time);
+                    continue;
+                }
+
+                var range = player.HasSkill ? 6 : 2;
+                var kick = BotSoccerTactics.FindKick(grid, ball, player.Position, ownGoal, targetGoal, range, player.HasSkill, () => random.NextDouble() * 1.5);
+                if (kick?.StandingPlace != player.Position
+                    && !BotSoccerTactics.IsGoodPlaceToKick(grid, ball, player.Position, ownGoal, targetGoal, range, player.HasSkill))
+                {
+                    Run(player, kick?.StandingPlace ?? ball, time);
+                    continue;
+                }
+
+                player.NextAction = time + 0.5;
+                if (time < player.NextKick)
+                {
+                    continue;
+                }
+
+                player.NextKick = time + 0.9 + (random.NextDouble() * 0.6);
+                var target = SoccerBall.GetKickTarget(grid, ball, player.Position.GetDirectionTo(ball), player.HasSkill);
+                kicks++;
+                forwardKicks += BotSoccerTactics.GetDistanceToGoal(target, targetGoal) < BotSoccerTactics.GetDistanceToGoal(ball, targetGoal) ? 1 : 0;
+                ball = target;
+                Assert.That(ball.IsWithinBoundsOf(ownGoal), Is.False, "Own goal.");
+                if (ball.IsWithinBoundsOf(targetGoal))
+                {
+                    redGoals += player.IsRed ? 1 : 0;
+                    blueGoals += player.IsRed ? 0 : 1;
+                    ball = kickOffPosition;
+                    TakePlaces(time + BotSoccerMatch.KickOffDelay.TotalSeconds);
+                    break;
+                }
+            }
+        }
+
+        return (redGoals, blueGoals, kicks, forwardKicks);
+
+        void TakePlaces(double time)
+        {
+            foreach (var player in players)
+            {
+                player.Position = BotSoccerTactics.GetKickOffPlace(grid, player.IsRed ? LeftGoal : RightGoal, player.IsRed ? RightGoal : LeftGoal, player.Index, player.IsKeeper);
+                player.NextAction = time + (random.NextDouble() * 0.5);
+            }
+        }
+
+        Point? GetPlaceWithoutBall(SimulatedPlayer player, Rectangle ownGoal, Rectangle targetGoal)
+        {
+            if (player.IsKeeper)
+            {
+                return BotSoccerTactics.GetDistanceToGoal(ball, ownGoal) <= BotSoccerTactics.KeeperRange
+                    ? null
+                    : BotSoccerTactics.GetKeeperPlace(grid, ball, ownGoal, targetGoal);
+            }
+
+            var rank = players.Where(p => p.IsRed == player.IsRed && !p.IsKeeper).OrderBy(p => BotSoccerTactics.GetSteps(p.Position, ball)).ToList().IndexOf(player);
+            var chasers = BotSoccerTactics.GetChaserCount(teamSize);
+            return rank < chasers ? null : BotSoccerTactics.GetSupportPlace(grid, ball, ownGoal, targetGoal, rank - chasers);
+        }
+
+        void Run(SimulatedPlayer player, Point target, double time)
+        {
+            var steps = 0;
+            while (steps < 3 && player.Position != target)
+            {
+                var next = new Point((byte)(player.Position.X + Math.Sign(target.X - player.Position.X)), (byte)(player.Position.Y + Math.Sign(target.Y - player.Position.Y)));
+                if (grid[next.X, next.Y] != 1)
+                {
+                    break;
+                }
+
+                player.Position = next;
+                steps++;
+            }
+
+            player.NextAction = time + Math.Max(0.5, steps * 0.3);
+        }
+    }
+
+    private static Skill CreateSkill(short number, SkillType type, short range, bool isLine)
+        => new BasicModel.Skill
+        {
+            Number = number,
+            SkillType = type,
+            Range = range,
+            DamageType = DamageType.Wizardry,
+            AttackDamage = 80,
+            AreaSkillSettings = new BasicModel.AreaSkillSettings { UseFrustumFilter = isLine },
+        };
+
     private static async ValueTask<(BotGuildTestEnvironment Environment, List<OfflinePlayer> Bots, Player Player, BotSoccerHandler Handler)> CreateAsync(int minimumLevel = 100, int maximumLevel = 300)
     {
         var environment = BotGuildTestEnvironment.Create();
@@ -387,4 +702,21 @@ internal class BotSoccerTest
     }
 
     private static Rectangle CreateRectangle(byte x1, byte y1, byte x2, byte y2) => new BasicModel.Rectangle { X1 = x1, Y1 = y1, X2 = x2, Y2 = y2 };
+
+    private sealed class SimulatedPlayer(bool isRed, int index, bool isKeeper, bool hasSkill)
+    {
+        public bool IsRed { get; } = isRed;
+
+        public int Index { get; } = index;
+
+        public bool IsKeeper { get; } = isKeeper;
+
+        public bool HasSkill { get; } = hasSkill;
+
+        public Point Position { get; set; }
+
+        public double NextAction { get; set; }
+
+        public double NextKick { get; set; }
+    }
 }

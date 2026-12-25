@@ -36,7 +36,6 @@ public class GuildsChatCommandPlugIn : ChatCommandPlugInBase<EmptyChatCommandArg
             return;
         }
 
-        await ShowLeaderAsync(player, camps).ConfigureAwait(false);
         var membersByGuild = (await BotGuildFounder.GetBotsAsync(player.GameContext).ConfigureAwait(false))
             .ToLookup(bot => bot.GuildStatus?.GuildId ?? 0);
         foreach (var guild in camps.Guilds)
@@ -49,6 +48,9 @@ public class GuildsChatCommandPlugIn : ChatCommandPlugInBase<EmptyChatCommandArg
                 members.Count,
                 members.Count == 0 ? 0 : (int)Math.Round(members.Average(member => member.Level))).ConfigureAwait(false);
         }
+
+        // The chat only shows the last few lines, so the most important one is at the end.
+        await ShowLeaderAsync(player, camps).ConfigureAwait(false);
     }
 
     /// <summary>

@@ -16,7 +16,14 @@ using Nito.AsyncEx;
 /// </summary>
 public sealed class SoccerBall : NonPlayerCharacter, IAttackable, IMovable
 {
+    /// <summary>
+    /// How long one kick takes. Several hits of the same attacker within that time, like the arrows of a
+    /// Triple Shot, are one kick. Otherwise, the ball would fly across half of the field.
+    /// </summary>
+    private static readonly TimeSpan KickDuration = TimeSpan.FromMilliseconds(400);
+
     private readonly AsyncLock _moveLock = new();
+    private (IAttacker Attacker, DateTime AtUtc)? _lastKick;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SoccerBall"/> class.
@@ -68,6 +75,13 @@ public sealed class SoccerBall : NonPlayerCharacter, IAttackable, IMovable
     /// <inheritdoc />
     public async ValueTask<HitInfo?> AttackByAsync(IAttacker attacker, SkillEntry? skill, bool isCombo, double damageFactor = 1.0, bool? isFinalStreakHit = null)
     {
+        var now = DateTime.UtcNow;
+        if (this._lastKick is { } lastKick && ReferenceEquals(lastKick.Attacker, attacker) && now - lastKick.AtUtc < KickDuration)
+        {
+            return null;
+        }
+
+        this._lastKick = (attacker, now);
         var direction = attacker.GetDirectionTo(this);
         await this.MoveToDirectionAsync(direction, skill is { }).ConfigureAwait(false);
         return null;

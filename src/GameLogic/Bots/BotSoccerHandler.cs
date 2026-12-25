@@ -41,6 +41,11 @@ internal sealed class BotSoccerHandler
     private const string DefaultOpponentName = "Evil";
 
     /// <summary>
+    /// The duration of a match. It's shorter than the one between two guilds, as it's just a quick game.
+    /// </summary>
+    private static readonly TimeSpan MatchDuration = TimeSpan.FromMinutes(5);
+
+    /// <summary>
     /// How long a match goes on without a human player on the field.
     /// </summary>
     private static readonly TimeSpan AbandonedAfter = TimeSpan.FromSeconds(30);
@@ -48,7 +53,7 @@ internal sealed class BotSoccerHandler
     /// <summary>
     /// How long the next goal may take after the time ran out with a draw, before the match ends without a winner.
     /// </summary>
-    private static readonly TimeSpan MaximumSuddenDeath = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan MaximumSuddenDeath = TimeSpan.FromMinutes(2);
 
     /// <summary>
     /// How long to wait at most until the field is free again after a match.
@@ -111,19 +116,20 @@ internal sealed class BotSoccerHandler
             FirstGuildName = await this.GetGuildNameAsync(host).ConfigureAwait(false) ?? BotGuildConfiguration.DefaultPlayerGuildName,
             SecondGuildName = await this.GetGuildNameAsync(blueTeam[0]).ConfigureAwait(false) ?? DefaultOpponentName,
             MaximumScore = WinningScore,
+            AreKillsCounted = false,
         };
         var match = new BotSoccerMatch(host, map, redTeam, blueTeam, score, now);
         map.InitializeBattle();
         this.Match = match;
         await JoinAsync(match, redTeam, new GuildWarContext(GuildWarType.Soccer, score, GuildWarTeam.First, null) { State = GuildWarState.Started }).ConfigureAwait(false);
         await JoinAsync(match, blueTeam, new GuildWarContext(GuildWarType.Soccer, score, GuildWarTeam.Second, null) { State = GuildWarState.Started }).ConfigureAwait(false);
-        await map.StartBattleAsync(score).ConfigureAwait(false);
+        await map.StartBattleAsync(score, MatchDuration).ConfigureAwait(false);
         this._logger.LogInformation(
             "Soccer match of '{Player}': {RedTeam} against {BlueTeam}.",
             host.Name,
             string.Join(", ", redTeam.Select(player => $"{player.Name} ({player.Level})")),
             string.Join(", ", blueTeam.Select(player => $"{player.Name} ({player.Level})")));
-        await ShowToHumansAsync(match, nameof(PlayerMessage.SoccerStartedFormat), redTeam.Count, score.FirstGuildName, score.SecondGuildName, (int)map.MatchDuration.TotalMinutes).ConfigureAwait(false);
+        await ShowToHumansAsync(match, nameof(PlayerMessage.SoccerStartedFormat), redTeam.Count, score.FirstGuildName, score.SecondGuildName, (int)MatchDuration.TotalMinutes).ConfigureAwait(false);
         await ShowToHumansAsync(match, nameof(PlayerMessage.SoccerHowToPlay)).ConfigureAwait(false);
         return BotSoccerStartResult.Success;
     }

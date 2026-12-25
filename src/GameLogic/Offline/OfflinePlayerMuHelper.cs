@@ -193,10 +193,11 @@ public sealed class OfflinePlayerMuHelper : AsyncDisposable
         await this._repairHandler.PerformRepairsAsync().ConfigureAwait(false);
         await this._petHandler.CheckPetDurabilityAsync().ConfigureAwait(false);
 
-        if (this._player.SoccerMatch is not null)
+        if (this._player.SoccerMatch is { } soccerMatch)
         {
-            // The navigator plays the ball meanwhile; there is nothing to fight for on the field.
+            // The navigator plays the ball meanwhile. The bot only fights the opponents who are after the ball.
             await this._healingHandler.PerformHealthRecoveryAsync().ConfigureAwait(false);
+            await this._combatHandler.PerformSoccerAttackAsync(soccerMatch).ConfigureAwait(false);
             return;
         }
 

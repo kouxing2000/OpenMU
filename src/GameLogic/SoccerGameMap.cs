@@ -95,7 +95,8 @@ public class SoccerGameMap : GameMap
     /// Starts the battle.
     /// </summary>
     /// <param name="score">The score which will be updated.</param>
-    public async ValueTask StartBattleAsync(GuildWarScore score)
+    /// <param name="duration">The duration of the match; by default it's <see cref="MatchDuration"/>.</param>
+    public async ValueTask StartBattleAsync(GuildWarScore score, TimeSpan? duration = null)
     {
         this._score = score;
         this._score.PropertyChanged += this.OnScoreChanged;
@@ -108,7 +109,7 @@ public class SoccerGameMap : GameMap
 
         var clockCts = new CancellationTokenSource();
         this._clockCts = clockCts;
-        _ = Task.Run(() => this.RunClockAsync(score, clockCts.Token));
+        _ = Task.Run(() => this.RunClockAsync(score, duration ?? this.MatchDuration, clockCts.Token));
     }
 
     /// <summary>
@@ -139,10 +140,11 @@ public class SoccerGameMap : GameMap
     /// Counts down the match time, tells it everyone on the map and ends or cancels the match when it's due.
     /// </summary>
     /// <param name="score">The score of the match.</param>
+    /// <param name="duration">The duration of the match.</param>
     /// <param name="cancellationToken">The cancellation token, which is cancelled when the match is over.</param>
-    private async Task RunClockAsync(GuildWarScore score, CancellationToken cancellationToken)
+    private async Task RunClockAsync(GuildWarScore score, TimeSpan duration, CancellationToken cancellationToken)
     {
-        var endOfMatch = DateTime.UtcNow + this.MatchDuration;
+        var endOfMatch = DateTime.UtcNow + duration;
         var lastSeenParticipant = DateTime.UtcNow;
         try
         {

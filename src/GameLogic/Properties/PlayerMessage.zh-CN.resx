@@ -157,7 +157,7 @@
     <value>足球赛开始：每队 {0} 人，{1}（红队，你们）对 {2}（蓝队）。先进 5 球获胜；踢满 {3} 分钟则进球多者获胜。</value>
   </data>
   <data name="SoccerHowToPlay" xml:space="preserve">
-    <value>攻击足球就能踢球，球会朝远离你的方向飞。输入 /soccer off 结束比赛。</value>
+    <value>攻击足球就能踢球，用技能飞得更远。你们朝右上方进攻。/soccer off 结束比赛。</value>
   </data>
   <data name="SoccerGoalFormat" xml:space="preserve">
     <value>{0} 进球！比分 {1} : {2}</value>

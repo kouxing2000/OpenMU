@@ -15,25 +15,34 @@ using MUnique.OpenMU.Pathfinding;
 internal static class BotSoccerTactics
 {
     /// <summary>
-    /// The highest distance to the ball from which a bot kicks it.
+    /// The highest distance to the ball from which a bot kicks it without a skill.
     /// </summary>
     internal const int KickRange = 2;
 
     /// <summary>
+    /// The highest distance to the ball from which a bot kicks it with a skill, even if the skill reaches further.
+    /// </summary>
+    internal const int MaximumKickRange = 6;
+
+    /// <summary>
     /// The distance of the ball to the own goal at which the goalkeeper leaves the goal line.
     /// </summary>
-    internal const int KeeperRange = 7;
+    internal const int KeeperRange = 5;
+
+    /// <summary>
+    /// The distance to the ball at which an opponent gets attacked.
+    /// </summary>
+    private const int FightRangeAroundBall = 4;
+
+    /// <summary>
+    /// The distance to a player at which an opponent gets attacked, no matter where the ball is.
+    /// </summary>
+    private const int FightRangeAroundPlayer = 2;
 
     /// <summary>
     /// How much a tile of the way to the ball counts, compared to a tile by which the ball gets closer to the goal.
     /// </summary>
     private const double WayWeight = 0.6;
-
-    private static readonly Direction[] Directions =
-    [
-        Direction.West, Direction.SouthWest, Direction.South, Direction.SouthEast,
-        Direction.East, Direction.NorthEast, Direction.North, Direction.NorthWest,
-    ];
 
     /// <summary>
     /// The places across the field of the players who don't have the ball, relative to its middle.
@@ -49,37 +58,43 @@ internal static class BotSoccerTactics
     /// <param name="player">The position of the player.</param>
     /// <param name="ownGoal">The own goal.</param>
     /// <param name="targetGoal">The goal of the opponents.</param>
+    /// <param name="range">The highest distance from which the player kicks the ball.</param>
+    /// <param name="withSkill">Whether the player kicks the ball with a skill, so that it flies further.</param>
     /// <param name="getInaccuracy">Gets a small number which is added to the value of a kick, so that
     /// not all bots do the same.</param>
     /// <returns>The kick, or <c>null</c> if the ball can't be reached.</returns>
-    public static BotSoccerKick? FindKick(byte[,] grid, Point ball, Point player, Rectangle ownGoal, Rectangle targetGoal, Func<double>? getInaccuracy = null)
+    public static BotSoccerKick? FindKick(byte[,] grid, Point ball, Point player, Rectangle ownGoal, Rectangle targetGoal, int range, bool withSkill, Func<double>? getInaccuracy = null)
     {
+        // The value of a kick without the way to its place, for each of the directions.
+        var kicks = new Dictionary<Direction, (Point Target, double Value)?>();
         BotSoccerKick? best = null;
         var bestValue = double.MaxValue;
-        foreach (var direction in Directions)
+        for (var x = ball.X - range; x <= ball.X + range; x++)
         {
-            var target = SoccerBall.GetKickTarget(grid, ball, direction, false);
-            if (target == ball || target.IsWithinBoundsOf(ownGoal))
+            for (var y = ball.Y - range; y <= ball.Y + range; y++)
             {
-                continue;
-            }
-
-            var next = ball.CalculateTargetPoint(direction);
-            for (var distance = 1; distance <= KickRange; distance++)
-            {
-                var x = ball.X - (distance * (next.X - ball.X));
-                var y = ball.Y - (distance * (next.Y - ball.Y));
                 if (!IsFree(grid, x, y))
                 {
-                    break;
+                    continue;
                 }
 
                 var place = new Point((byte)x, (byte)y);
-                var value = GetDistanceToGoal(target, targetGoal) + (WayWeight * GetSteps(player, place)) + (getInaccuracy?.Invoke() ?? 0);
-                if (value < bestValue)
+                var direction = place.GetDirectionTo(ball);
+                if (!kicks.TryGetValue(direction, out var kick))
+                {
+                    var target = SoccerBall.GetKickTarget(grid, ball, direction, withSkill);
+                    kick = target == ball || target.IsWithinBoundsOf(ownGoal)
+                        ? null
+                        : (target, GetDistanceToGoal(target, targetGoal) + (getInaccuracy?.Invoke() ?? 0));
+                    kicks.Add(direction, kick);
+                }
+
+                if (kick is { } possibleKick
+                    && possibleKick.Value + (WayWeight * GetSteps(player, place)) is var value
+                    && value < bestValue)
                 {
                     bestValue = value;
-                    best = new BotSoccerKick(place, target);
+                    best = new BotSoccerKick(place, possibleKick.Target);
                 }
             }
         }
@@ -95,18 +110,30 @@ internal static class BotSoccerTactics
     /// <param name="player">The position of the player.</param>
     /// <param name="ownGoal">The own goal.</param>
     /// <param name="targetGoal">The goal of the opponents.</param>
+    /// <param name="range">The highest distance from which the player kicks the ball.</param>
+    /// <param name="withSkill">Whether the player kicks the ball with a skill, so that it flies further.</param>
     /// <returns><c>true</c>, if the ball gets clearly closer to the goal of the opponents that way; otherwise, <c>false</c>.</returns>
-    public static bool IsGoodPlaceToKick(byte[,] grid, Point ball, Point player, Rectangle ownGoal, Rectangle targetGoal)
+    public static bool IsGoodPlaceToKick(byte[,] grid, Point ball, Point player, Rectangle ownGoal, Rectangle targetGoal, int range, bool withSkill)
     {
-        if (player == ball || GetSteps(player, ball) > KickRange)
+        if (player == ball || GetSteps(player, ball) > range)
         {
             return false;
         }
 
-        var target = SoccerBall.GetKickTarget(grid, ball, player.GetDirectionTo(ball), false);
+        var target = SoccerBall.GetKickTarget(grid, ball, player.GetDirectionTo(ball), withSkill);
         return !target.IsWithinBoundsOf(ownGoal)
                && GetDistanceToGoal(ball, targetGoal) - GetDistanceToGoal(target, targetGoal) >= 1;
     }
+
+    /// <summary>
+    /// Determines whether an opponent is worth an attack: when they are after the ball, or right next to the player.
+    /// </summary>
+    /// <param name="player">The position of the player.</param>
+    /// <param name="opponent">The position of the opponent.</param>
+    /// <param name="ball">The position of the ball.</param>
+    /// <returns><c>true</c>, if the opponent is worth an attack; otherwise, <c>false</c>.</returns>
+    public static bool IsWorthAttacking(Point player, Point opponent, Point ball)
+        => GetSteps(opponent, ball) <= FightRangeAroundBall || GetSteps(player, opponent) <= FightRangeAroundPlayer;
 
     /// <summary>
     /// Gets the place of a player for the kick-off, in the own half of the field.

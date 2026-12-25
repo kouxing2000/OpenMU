@@ -57,6 +57,12 @@ public class GuildWarScore : INotifyPropertyChanged
     public byte MaximumScore { get; set; }
 
     /// <summary>
+    /// Gets a value indicating whether a killed opponent counts for the score. In a soccer match against
+    /// bots, only the goals do.
+    /// </summary>
+    public bool AreKillsCounted { get; init; } = true;
+
+    /// <summary>
     /// Gets the winners of the guild war. It's <c>null</c> when the war ended without winners, see <see cref="Cancel"/>.
     /// </summary>
     public GuildWarTeam? Winners { get; private set; }

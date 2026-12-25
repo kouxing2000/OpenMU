@@ -1376,7 +1376,7 @@ Inventory Extensions: {18}</value>
     <value>Soccer match: {0} per team, {1} (red) against {2} (blue). The first team with 5 goals wins, or the better one after {3} minutes.</value>
   </data>
   <data name="SoccerHowToPlay" xml:space="preserve">
-    <value>Attack the ball to kick it: it flies away from you. /soccer off ends the match.</value>
+    <value>Attack the ball to kick it, skills make it fly further. Your goal is at the upper right. /soccer off ends the match.</value>
   </data>
   <data name="SoccerGoalFormat" xml:space="preserve">
     <value>Goal for {0}! {1} : {2}</value>

@@ -557,10 +557,20 @@ The ball flies two tiles away from the player who attacks it, three with a skill
 bounces off the walls. The player's team is the red one and shoots at the right goal,
 the one with the higher y coordinates. The bots go for the ball with one to three
 players per team, the others support them, and from three players on, one bot guards
-the goal. They don't fight during the match.
+the goal.
 
-The first team with five goals wins, or the better one after ten minutes. On a draw
-the next goal decides, for at most five more minutes. The match is cancelled when no
+The bots kick with a skill if they have a suitable one, from up to six tiles away. It
+has to have a clear direction: a skill which is aimed at one target, shoots in a line
+(like Aqua Beam, Triple Shot or Penetration), or belongs to the close combat (like
+Twisting Slash). Evil Spirit and others which hit everything in a wide area aren't
+used, because nobody knows where the ball ends up.
+
+Both teams are opponents like in a guild war, so they may attack each other. The bots
+do that now and then, every two to four seconds, when an opponent is close to the ball
+or right next to them. Defeated players respawn on the field, and only goals count.
+
+The first team with five goals wins, or the better one after five minutes. On a draw
+the next goal decides, for at most two more minutes. The match is cancelled when no
 human player was on the field for 30 seconds. Afterwards everybody returns to where
 they were before. There is one field per game server, so only one match at a time.
 

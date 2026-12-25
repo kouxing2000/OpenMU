@@ -103,6 +103,16 @@ public sealed class CombatHandler
     /// <summary>The distance around the current target within which monsters count as one pack.</summary>
     private const int AreaSkillClusterRange = 3;
 
+    /// <summary>
+    /// The least time in milliseconds between two attacks of a bot during a soccer match.
+    /// </summary>
+    private const int MinimumSoccerAttackPause = 2000;
+
+    /// <summary>
+    /// The highest time in milliseconds between two attacks of a bot during a soccer match.
+    /// </summary>
+    private const int MaximumSoccerAttackPause = 4000;
+
     private const short DrainLifeBaseSkillId = 214;
     private const short DrainLifeStrengthenerSkillId = 458;
     private const short DrainLifeMasterySkillId = 462;
@@ -357,6 +367,42 @@ public sealed class CombatHandler
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// Attacks an opponent of a soccer match who is after the ball or too close to the bot. The ball is more
+    /// important, so it happens only now and then, and the bot doesn't leave its place for it.
+    /// </summary>
+    /// <param name="match">The match.</param>
+    internal async ValueTask PerformSoccerAttackAsync(BotSoccerMatch match)
+    {
+        var now = DateTime.UtcNow;
+        if (this._player.IsWalking
+            || now < this._engageAtUtc
+            || now < match.KickOffUtc
+            || !match.IsActive
+            || match.Ball is not { } ball)
+        {
+            return;
+        }
+
+        this._tickBestSkill = null;
+        this._tickBestSkillComputed = false;
+        this._targetsAroundCurrent = 1;
+        var attackRange = this.GetEffectiveAttackRange();
+        var opponents = match.Players
+            .Where(player => ReferenceEquals(player.CurrentMap, this._player.CurrentMap)
+                             && BotWarRules.IsAttackableOpponent(this._player, player)
+                             && this.IsTargetInAttackRange(player, attackRange)
+                             && BotSoccerTactics.IsWorthAttacking(this._player.Position, player.Position, ball.Position))
+            .ToList();
+        if (opponents.Count == 0)
+        {
+            return;
+        }
+
+        this._engageAtUtc = now.AddMilliseconds(Rand.NextInt(MinimumSoccerAttackPause, MaximumSoccerAttackPause));
+        await this.ExecuteAttackAsync(opponents[Rand.NextInt(0, opponents.Count)]).ConfigureAwait(false);
     }
 
     private static (int Level, float AverageDamage, float Defense, float Health, float AttackRate) GetMonsterCombatStats(MonsterDefinition monster)
