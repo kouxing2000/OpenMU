@@ -6,6 +6,7 @@ namespace MUnique.OpenMU.GameLogic.PlugIns;
 
 using System;
 using System.Runtime.InteropServices;
+using MUnique.OpenMU.GameLogic.GuildWar;
 using MUnique.OpenMU.GameLogic.NPC;
 using MUnique.OpenMU.PlugIns;
 
@@ -64,6 +65,12 @@ public class SelfDefensePlugIn : IPeriodicTaskPlugIn, IAttackableGotHitPlugIn, I
         if (attackerPlayer.CurrentMiniGame?.AllowPlayerKilling is true)
         {
             // e.g. during chaos castle
+            return ValueTask.CompletedTask;
+        }
+
+        if (attackerPlayer.IsGuildWarOpponent(defender))
+        {
+            // Kills in a guild war have no consequences, and the right to strike back must not outlast the war.
             return ValueTask.CompletedTask;
         }
 

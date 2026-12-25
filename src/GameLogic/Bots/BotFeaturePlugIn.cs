@@ -121,6 +121,16 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
 
         if (state.StartupState == (int)StartupPhase.Done)
         {
+            try
+            {
+                await state.GetGatheringHandler(gameContext).UpdateAsync(configuration.FollowMode, DateTime.UtcNow).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                // The maintenance has to run anyway.
+                gameContext.LoggerFactory.CreateLogger<BotFeaturePlugIn>().LogError(ex, "The bots which are called to a player couldn't be updated.");
+            }
+
             await this.RunMaintenanceAsync(gameContext, state).ConfigureAwait(false);
             return;
         }
@@ -159,6 +169,38 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
     {
         return CreateDefaultConfiguration();
     }
+
+    /// <summary>
+    /// Gets the handler which brings the bots of the game server to the players.
+    /// </summary>
+    /// <param name="gameContext">The game context.</param>
+    /// <returns>The handler, or <c>null</c> if the game server has no bots.</returns>
+    internal static BotGatheringHandler? GetGatheringHandler(IGameContext gameContext)
+        => gameContext.FeaturePlugIns.GetPlugIn<BotFeaturePlugIn>() is { Configuration.Enabled: true } plugIn
+            ? plugIn._states.GetOrAdd(gameContext, _ => new ServerState()).GetGatheringHandler(gameContext)
+            : null;
+
+    /// <summary>
+    /// Determines whether the bots of the game server were spawned, so that a decision about all of them
+    /// can be made.
+    /// </summary>
+    /// <param name="gameContext">The game context.</param>
+    /// <returns><c>true</c>, if the bots were spawned; otherwise, <c>false</c>.</returns>
+    internal static bool IsPopulationReady(IGameContext gameContext)
+        => gameContext.FeaturePlugIns.GetPlugIn<BotFeaturePlugIn>() is { } plugIn
+           && plugIn._states.TryGetValue(gameContext, out var state)
+           && state.StartupState == (int)StartupPhase.Done;
+
+    /// <summary>
+    /// Determines whether the hosting server is shutting down (or already gone), in which case no bot
+    /// must be spawned, restarted or stopped here: the shutdown disconnects and saves every bot itself,
+    /// and anything spawned now would miss its disconnect snapshot, while stopping would race the
+    /// shutdown's disconnect loop on the same player instances (save vs. dispose).
+    /// </summary>
+    /// <param name="gameContext">The game context.</param>
+    /// <returns><c>true</c> when the server is shutting down or gone.</returns>
+    internal static bool IsServerShuttingDown(GameContext gameContext)
+        => gameContext.IsDisposed || gameContext.IsDisposing || gameContext.ArePeriodicTasksStopped;
 
     /// <summary>
     /// Determines whether a requested reset (<see cref="BotConfiguration.ResetBots"/>) is still pending
@@ -201,17 +243,6 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
     {
         return new BotConfiguration();
     }
-
-    /// <summary>
-    /// Determines whether the hosting server is shutting down (or already gone), in which case no bot
-    /// must be spawned, restarted or stopped here: the shutdown disconnects and saves every bot itself,
-    /// and anything spawned now would miss its disconnect snapshot, while stopping would race the
-    /// shutdown's disconnect loop on the same player instances (save vs. dispose).
-    /// </summary>
-    /// <param name="gameContext">The game context.</param>
-    /// <returns><c>true</c> when the server is shutting down or gone.</returns>
-    private static bool IsServerShuttingDown(GameContext gameContext)
-        => gameContext.IsDisposed || gameContext.IsDisposing || gameContext.ArePeriodicTasksStopped;
 
     /// <summary>
     /// Logs that this server waits for a reset: when the wait starts, and as a warning when it takes
@@ -332,7 +363,7 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
             configuration.Enabled = false;
             configuration.PurgeBots = false;
             configuration.ResetBots = false;
-            await this.PersistConfigurationAsync(gameContext, configuration, logger).ConfigureAwait(false);
+            await PlugInConfigurationPersistence.TryPersistAsync(gameContext, typeof(BotFeaturePlugIn), configuration, logger).ConfigureAwait(false);
 
             logger.LogInformation("Purge requested: deleted {Deleted} bot account(s) and switched the bot feature off.", deleted);
         }
@@ -393,7 +424,7 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
 
                 // Clear the flag (in memory and persisted) so the next restart does not purge again.
                 configuration.ResetBots = false;
-                await this.PersistConfigurationAsync(gameContext, configuration, logger).ConfigureAwait(false);
+                await PlugInConfigurationPersistence.TryPersistAsync(gameContext, typeof(BotFeaturePlugIn), configuration, logger).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -614,9 +645,11 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
     {
         foreach (var bot in state.Manager.Bots)
         {
-            // Not while it hunts with a human (the restart would desert the group), sits in an NPC
-            // dialog or lies dead - like a due reset, the evolution simply happens on a later pass.
+            // Not while it hunts with a human (the restart would desert the group), fights in a guild
+            // war, sits in an NPC dialog or lies dead - like a due reset, the evolution simply happens
+            // on a later pass.
             if (BotPartyHandler.HasHumanCompanion(bot)
+                || bot.GuildWarContext is not null
                 || bot.PlayerState.CurrentState != PlayerState.EnteredWorld
                 || !bot.IsAlive)
             {
@@ -758,35 +791,6 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
     }
 
     /// <summary>
-    /// Persists the current configuration back to its <see cref="PlugInConfiguration"/> row, so a
-    /// programmatic change (e.g. clearing the reset flag) survives a restart.
-    /// </summary>
-    private async ValueTask PersistConfigurationAsync(GameContext gameContext, BotConfiguration configuration, ILogger logger)
-    {
-        try
-        {
-            // Load the configuration through a fresh context so the PlugInConfiguration entity is tracked
-            // and the change is actually persisted - the in-memory cached config graph is not tracked.
-            using var context = gameContext.PersistenceContextProvider.CreateNewContext();
-            var typeId = typeof(BotFeaturePlugIn).GUID;
-            var gameConfiguration = (await context.GetAsync<GameConfiguration>().ConfigureAwait(false)).FirstOrDefault();
-            var entity = gameConfiguration?.PlugInConfigurations.FirstOrDefault(c => c.TypeId == typeId);
-            if (entity is null)
-            {
-                logger.LogWarning("Could not find the bot plugin configuration row to persist.");
-                return;
-            }
-
-            entity.SetConfiguration(configuration, gameContext.PlugInManager.CustomConfigReferenceHandler);
-            await context.SaveChangesAsync().ConfigureAwait(false);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to persist the bot plugin configuration.");
-        }
-    }
-
-    /// <summary>
     /// The bot feature's state of ONE game server: its own share of the population, its own bots, and
     /// its own startup and maintenance schedule (see <see cref="_states"/>).
     /// </summary>
@@ -804,6 +808,8 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
         /// parallel. Interlocked-updated, hence a field.
         /// </summary>
         private int _maintenanceRunning;
+
+        private BotGatheringHandler? _gatheringHandler;
 
         /// <summary>
         /// Gets the bots this server animates.
@@ -857,5 +863,13 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
         /// Gets a reference to the maintenance flag, for the interlocked guard of the maintenance pass.
         /// </summary>
         public ref int MaintenanceRunning => ref this._maintenanceRunning;
+
+        /// <summary>
+        /// Gets the handler which brings the bots to the players. It's created with its first use.
+        /// </summary>
+        /// <param name="gameContext">The game context.</param>
+        /// <returns>The handler.</returns>
+        public BotGatheringHandler GetGatheringHandler(IGameContext gameContext)
+            => LazyInitializer.EnsureInitialized(ref this._gatheringHandler, () => new BotGatheringHandler(gameContext));
     }
 }

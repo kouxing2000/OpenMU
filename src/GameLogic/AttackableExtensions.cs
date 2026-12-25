@@ -692,9 +692,7 @@ public static class AttackableExtensions
 
         // Guild-war opponents can be hit, mirroring the handling of skills
         // like Fire Scream / Chain Lightning / Dragon Roar.
-        if (targetPlayer.GuildWarContext is { State: GuildWarState.Started } targetGuildWarContext
-            && attacker.GuildWarContext is { State: GuildWarState.Started } attackerGuildWarContext
-            && targetGuildWarContext == attackerGuildWarContext)
+        if (attacker.IsGuildWarOpponent(targetPlayer))
         {
             return true;
         }

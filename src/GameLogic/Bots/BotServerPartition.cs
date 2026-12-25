@@ -96,6 +96,37 @@ internal sealed class BotServerPartition
     }
 
     /// <summary>
+    /// Determines the position of the game server among all game servers, so that each of them can take
+    /// its own share of something without any coordination.
+    /// </summary>
+    /// <param name="gameContext">The context of the game server which asks.</param>
+    /// <param name="logger">The logger.</param>
+    /// <returns>The zero-based position and the number of servers; the only server, if it can't be determined.</returns>
+    public static async ValueTask<(int Index, int Count)> GetServerPositionAsync(IGameContext gameContext, ILogger logger)
+    {
+        if (gameContext is not IGameServerContext serverContext)
+        {
+            return (0, 1);
+        }
+
+        try
+        {
+            using var context = gameContext.PersistenceContextProvider.CreateNewConfigurationContext();
+            var serverIds = (await context.GetAsync<GameServerDefinition>().ConfigureAwait(false))
+                .Select(definition => definition.ServerID)
+                .Order()
+                .ToList();
+            var index = serverIds.IndexOf(serverContext.Id);
+            return index < 0 ? (0, 1) : (index, serverIds.Count);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Could not read the game server definitions; this server is treated as the only one.");
+            return (0, 1);
+        }
+    }
+
+    /// <summary>
     /// Determines whether this server animates the bot account with the given one-based index.
     /// </summary>
     /// <param name="accountIndex">The one-based bot account index.</param>

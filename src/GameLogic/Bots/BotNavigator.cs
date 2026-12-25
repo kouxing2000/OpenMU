@@ -24,7 +24,7 @@ using MUnique.OpenMU.Persistence;
 /// at it. The existing offline movement handler then walks the bot there (using the server pathfinder)
 /// and the combat handler hunts locally - so a bot which spawns in town finds its own way to the monsters.
 /// </summary>
-internal sealed class BotNavigator : AsyncDisposable
+internal sealed partial class BotNavigator : AsyncDisposable
 {
     /// <summary>
     /// A bot only warps to another map if it offers safe monsters at least this many levels stronger.
@@ -909,8 +909,9 @@ internal sealed class BotNavigator : AsyncDisposable
     /// </summary>
     /// <param name="map">The map to search on.</param>
     /// <param name="ground">The position of the chosen monster.</param>
+    /// <param name="center">The position of the player around whom the bot has to stay, if there is one.</param>
     /// <returns>True, if a safe monster was found.</returns>
-    internal bool TryFindNearestMonsterGround(GameMap map, out Point ground)
+    internal bool TryFindNearestMonsterGround(GameMap map, out Point ground, Point? center = null)
     {
         ground = default;
         var position = this._player.Position;
@@ -922,6 +923,11 @@ internal sealed class BotNavigator : AsyncDisposable
             if (attackable is not Monster { SummonedBy: null } monster
                 || !monster.IsAlive
                 || monster.IsAtSafezone())
+            {
+                continue;
+            }
+
+            if (center is { } centerPosition && monster.GetDistanceTo(centerPosition) > GatheringRange)
             {
                 continue;
             }
@@ -1584,6 +1590,9 @@ internal sealed class BotNavigator : AsyncDisposable
             return;
         }
 
+        // A guild master owes an answer to those who asked for it, wherever it is.
+        await BotGuildAnswerHandler.ProcessAsync(this._player).ConfigureAwait(false);
+
         // Inside a mini-game event the whole normal routine below is suspended - the event
         // dictates the pace, and every branch that could move the bot off the event map
         // (shopping, revenge, warping, ground picking) must not run.
@@ -1685,6 +1694,20 @@ internal sealed class BotNavigator : AsyncDisposable
         // frozen well beyond that, something is wedged (e.g. a monster in range that cannot be reached).
         var stuckTimeout = monstersNearby > 0 ? StuckWithMonstersTimeout : StuckTimeout;
         var stuck = DateTime.UtcNow - this._lastMoveUtc > stuckTimeout;
+
+        // The battle of a guild war replaces the whole routine below. A bot in the party of a player
+        // keeps following its leader, and one behind its own store or at a meeting point stays there.
+        if (await this.TryFightBattleAsync(map, inSafezone, stuck, cancellationToken).ConfigureAwait(false))
+        {
+            return;
+        }
+
+        // A bot which was called by a player, or follows the players, stays around them.
+        if (await this.TryGatherAsync(map, inSafezone, stuck, cancellationToken).ConfigureAwait(false))
+        {
+            return;
+        }
+
         if (stuck)
         {
             // Break free: pick a fresh hunting ground and walk to it now. Issuing the walk resets the wedged
@@ -1724,11 +1747,15 @@ internal sealed class BotNavigator : AsyncDisposable
             return;
         }
 
+        // Errands, resets and revenge have to wait for the end of a war, also for the bots which take
+        // part in it by following a player.
+        var isAtWar = BotWarRules.IsAtWar(this._player);
+
         // On servers with the reset feature, a due character reset outranks the whole routine below:
         // the bot has reached the required level, so hunting on only gains it nothing until it resets.
         // It keeps fighting normally through the random grace delay, then resets and starts its next
         // cycle (see BotResetHandler).
-        if (await this.TryResetCharacterAsync().ConfigureAwait(false))
+        if (!isAtWar && await this.TryResetCharacterAsync().ConfigureAwait(false))
         {
             return;
         }
@@ -1745,7 +1772,7 @@ internal sealed class BotNavigator : AsyncDisposable
         // A shopping trip (selling junk loot, restocking potions with Zen) runs before everything else,
         // so it completes even for party members - the follow logic below would otherwise pull them
         // back to the leader mid-trade.
-        if (await this.TryShoppingAsync(map, inSafezone, cancellationToken).ConfigureAwait(false))
+        if (!isAtWar && await this.TryShoppingAsync(map, inSafezone, cancellationToken).ConfigureAwait(false))
         {
             return;
         }
@@ -1753,14 +1780,14 @@ internal sealed class BotNavigator : AsyncDisposable
         // A buff trip (claiming the free defense/damage buff a dialog NPC like the Elf Soldier offers)
         // is an errand like shopping - it also completes even for party members, and does not mix with
         // the follow logic below pulling the bot back to the leader mid-visit.
-        if (await this.TryBuffTripAsync(map, inSafezone, cancellationToken).ConfigureAwait(false))
+        if (!isAtWar && await this.TryBuffTripAsync(map, inSafezone, cancellationToken).ConfigureAwait(false))
         {
             return;
         }
 
         // A chaos machine trip (upgrading a lucky +9..+14 piece at the goblin) is an errand like the
         // others: it completes even for party members.
-        if (await this.TryChaosMachineTripAsync(map, inSafezone, cancellationToken).ConfigureAwait(false))
+        if (!isAtWar && await this.TryChaosMachineTripAsync(map, inSafezone, cancellationToken).ConfigureAwait(false))
         {
             return;
         }
@@ -1770,7 +1797,7 @@ internal sealed class BotNavigator : AsyncDisposable
         // the place of its death. A leader on a revenge march still drags its followers along - the
         // posse a wronged player would bring. Once the revenge is spent or times out, the bot falls
         // back into the routine (and a follower rejoins its group).
-        if (await this.TryRevengeMarchAsync(map, cancellationToken).ConfigureAwait(false))
+        if (!isAtWar && await this.TryRevengeMarchAsync(map, cancellationToken).ConfigureAwait(false))
         {
             return;
         }
@@ -2526,7 +2553,8 @@ internal sealed class BotNavigator : AsyncDisposable
             || ReferenceEquals(leader, this._player)
             || !leader.IsAlive
             || leader.CurrentMap is null
-            || !ReferenceEquals(leader.CurrentMiniGame, this._player.CurrentMiniGame))
+            || !ReferenceEquals(leader.CurrentMiniGame, this._player.CurrentMiniGame)
+            || this.IsGathering)
         {
             return null;
         }
@@ -3196,6 +3224,11 @@ internal sealed class BotNavigator : AsyncDisposable
             && map.GetObject(death.KillerId) is Monster { SummonedBy: null })
         {
             this.RegisterMonsterDeath(map.Definition, this._player.Position);
+            if (this._player.Gathering is { } gathering)
+            {
+                gathering.RegisterMonsterDeath(map, DateTime.UtcNow);
+                gathering.ArriveAtUtc = DateTime.UtcNow + TimeSpan.FromSeconds(Rand.NextInt(10, 30));
+            }
         }
     }
 

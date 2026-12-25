@@ -98,13 +98,8 @@ internal static class SkillExplosion
             return true;
         }
 
-        if (attackable is Player { GuildWarContext.State: GuildWarState.Started } guildWarTarget
-            && attacker is Player { GuildWarContext.State: GuildWarState.Started } guildWarAttacker
-            && guildWarTarget.GuildWarContext == guildWarAttacker.GuildWarContext)
-        {
-            return true;
-        }
-
-        return false;
+        return attackable is Player guildWarTarget
+               && attacker is Player guildWarAttacker
+               && guildWarAttacker.IsGuildWarOpponent(guildWarTarget);
     }
 }

@@ -58,6 +58,12 @@ internal static class BotPartyHandler
             return false;
         }
 
+        if (BotWarRules.IsAtWar(bot) && !ReferenceEquals(bot.GuildWarContext, requester.GuildWarContext))
+        {
+            // At war, only the comrades matter - an opponent could take the bot out of the battle otherwise.
+            return false;
+        }
+
         if (!IsRequesterEligible(requester))
         {
             return false;
@@ -147,6 +153,36 @@ internal static class BotPartyHandler
             && party.PartyList.OfType<Player>().Any(member => member is not OfflinePlayer);
     }
 
+    /// <summary>
+    /// Lets the bot leave the bot-only party it hunts in, so it can join the player who invited it: a
+    /// living player takes precedence over the bot's own company. When the bot LEADS that party, the
+    /// group is broken up instead - the engine does not hand the mastership over to another member when
+    /// the master leaves (it only removes them from the member list), which would leave the remaining
+    /// bots following a leader who is not in their party anymore. Their next hourly re-formation groups
+    /// them again (see <see cref="BotManager"/>).
+    /// </summary>
+    /// <param name="bot">The bot. It must not be in a party with a player.</param>
+    internal static async ValueTask LeaveBotPartyAsync(OfflinePlayer bot)
+    {
+        if (bot.Party is not { } party)
+        {
+            return;
+        }
+
+        if (Equals(party.PartyMaster, bot))
+        {
+            bot.Logger.LogDebug("Bot '{Name}' breaks up its bot party to join a player.", bot.Name);
+            foreach (var member in party.PartyList.ToList())
+            {
+                await party.KickMySelfAsync(member).ConfigureAwait(false);
+            }
+
+            return;
+        }
+
+        await party.KickMySelfAsync(bot).ConfigureAwait(false);
+    }
+
     private static async ValueTask AcceptInvitationAsync(OfflinePlayer bot, Player requester)
     {
         // Re-validate: between the invitation and this answer, the bot may have joined a human's party
@@ -189,35 +225,6 @@ internal static class BotPartyHandler
             bot.Logger.LogDebug("Bot '{Name}' joined the party of '{Requester}'.", bot.Name, requester.Name);
             bot.GameContext.PlugInManager.GetPlugInPoint<IBotPartyJoinedPlugIn>()?.BotJoinedParty(bot, requester);
         }
-    }
-
-    /// <summary>
-    /// Lets the bot leave the bot-only party it hunts in, so it can join the player who invited it: a
-    /// living player takes precedence over the bot's own company. When the bot LEADS that party, the
-    /// group is broken up instead - the engine does not hand the mastership over to another member when
-    /// the master leaves (it only removes them from the member list), which would leave the remaining
-    /// bots following a leader who is not in their party anymore. Their next hourly re-formation groups
-    /// them again (see <see cref="BotManager"/>).
-    /// </summary>
-    private static async ValueTask LeaveBotPartyAsync(OfflinePlayer bot)
-    {
-        if (bot.Party is not { } party)
-        {
-            return;
-        }
-
-        if (Equals(party.PartyMaster, bot))
-        {
-            bot.Logger.LogDebug("Bot '{Name}' breaks up its bot party to join a player.", bot.Name);
-            foreach (var member in party.PartyList.ToList())
-            {
-                await party.KickMySelfAsync(member).ConfigureAwait(false);
-            }
-
-            return;
-        }
-
-        await party.KickMySelfAsync(bot).ConfigureAwait(false);
     }
 
     private static bool IsRequesterEligible(Player requester)

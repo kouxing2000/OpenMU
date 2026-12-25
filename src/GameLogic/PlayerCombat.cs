@@ -142,6 +142,11 @@ internal sealed class PlayerCombat
     /// <returns>A task representing the asynchronous operation.</returns>
     public async ValueTask ApplyPoisonDamageAsync(IAttacker initialAttacker, uint damage)
     {
+        if (this.IsAttackPreventedByPlugIns(initialAttacker))
+        {
+            return;
+        }
+
         var hitInfo = initialAttacker is Player
             ? new HitInfo(0, damage, DamageAttributes.Poison)
             : new HitInfo(damage, 0, DamageAttributes.Poison);
@@ -158,6 +163,12 @@ internal sealed class PlayerCombat
     /// <returns>A task representing the asynchronous operation.</returns>
     public async ValueTask ApplyDamageAsync(IAttacker attacker, uint damage, DamageAttributes damageAttributes = DamageAttributes.Undefined)
     {
+        if (this.IsAttackPreventedByPlugIns(attacker))
+        {
+            // This damage follows from an attack, e.g. when it's reflected, so it's prevented like one.
+            return;
+        }
+
         await this.HitAsync(new HitContext(this._player.GetHitInfo(damage, damageAttributes, attacker), attacker)).ConfigureAwait(false);
     }
 
@@ -463,14 +474,14 @@ internal sealed class PlayerCombat
     }
 
     /// <summary>
-    /// Determines whether a plugin prevents the attacking player, or the owner of the attacking pet,
-    /// from damaging this player.
+    /// Determines whether a plugin prevents the attacking player, or the owner of the attacking pet
+    /// or summoned monster, from damaging this player.
     /// </summary>
     /// <param name="attacker">The attacker.</param>
     /// <returns><c>true</c>, if the attack is prevented; otherwise, <c>false</c>.</returns>
     private bool IsAttackPreventedByPlugIns(IAttacker attacker)
     {
-        if ((attacker as Player ?? (attacker as IPlayerSurrogate)?.Owner) is not { } attackerPlayer
+        if (attacker.GetResponsiblePlayer() is not { } attackerPlayer
             || attackerPlayer == this._player
             || this._player.GameContext.PlugInManager.GetPlugInPoint<IPlayerAttackRestrictionPlugIn>() is not { } plugInPoint)
         {

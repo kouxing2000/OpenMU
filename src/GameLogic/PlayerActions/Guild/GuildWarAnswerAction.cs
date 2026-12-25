@@ -85,18 +85,12 @@ public class GuildWarAnswerAction
 
         foreach (var guildPlayer in playerTeam)
         {
-            guildPlayer.GuildWarContext = guildWarContext;
-            await guildPlayer.InvokeViewPlugInAsync<IShowGuildWarDeclaredPlugIn>(p => p.ShowDeclaredAsync()).ConfigureAwait(false);
-            await guildPlayer.InvokeViewPlugInAsync<IGuildWarScoreUpdatePlugIn>(p => p.UpdateScoreAsync()).ConfigureAwait(false);
-            RegisterScoreChangedEventWeakly(guildPlayer, score, soccerMap);
+            await JoinWarAsync(guildPlayer, guildWarContext, soccerMap).ConfigureAwait(false);
         }
 
         foreach (var guildPlayer in requesterTeam)
         {
-            guildPlayer.GuildWarContext = requesterGuildWarContext;
-            await guildPlayer.InvokeViewPlugInAsync<IShowGuildWarDeclaredPlugIn>(p => p.ShowDeclaredAsync()).ConfigureAwait(false);
-            await guildPlayer.InvokeViewPlugInAsync<IGuildWarScoreUpdatePlugIn>(p => p.UpdateScoreAsync()).ConfigureAwait(false);
-            RegisterScoreChangedEventWeakly(guildPlayer, score, soccerMap);
+            await JoinWarAsync(guildPlayer, requesterGuildWarContext, soccerMap).ConfigureAwait(false);
         }
 
         if (guildWarContext.WarType == GuildWarType.Soccer && soccerMap is { })
@@ -104,6 +98,26 @@ public class GuildWarAnswerAction
             await this.MovePartyToArenaAsync(player.GuildWarContext.Team, playerTeam, soccerMap).ConfigureAwait(false);
             await this.MovePartyToArenaAsync(requester.GuildWarContext.Team, requesterTeam, soccerMap).ConfigureAwait(false);
             await soccerMap.StartBattleAsync(score).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// Lets the player join one of the teams of a started guild war.
+    /// </summary>
+    /// <param name="player">The player who joins.</param>
+    /// <param name="guildWarContext">The context of the team which the player joins.</param>
+    /// <param name="soccerMap">The battle soccer map, if the war is a soccer match.</param>
+    internal static async ValueTask JoinWarAsync(Player player, GuildWarContext guildWarContext, SoccerGameMap? soccerMap = null)
+    {
+        player.GuildWarContext = guildWarContext;
+        await player.InvokeViewPlugInAsync<IShowGuildWarDeclaredPlugIn>(p => p.ShowDeclaredAsync()).ConfigureAwait(false);
+        await player.InvokeViewPlugInAsync<IGuildWarScoreUpdatePlugIn>(p => p.UpdateScoreAsync()).ConfigureAwait(false);
+        RegisterScoreChangedEventWeakly(player, guildWarContext.Score, soccerMap);
+
+        if (guildWarContext.Score.HasEnded && ReferenceEquals(player.GuildWarContext, guildWarContext))
+        {
+            // The war ended while the player joined, so the event which clears the context may already be over.
+            player.GuildWarContext = null;
         }
     }
 

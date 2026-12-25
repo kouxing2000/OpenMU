@@ -147,28 +147,32 @@ internal class AreaSkillTargetSelectorTest
 
     /// <summary>
     /// Tests that when <see cref="GameConfiguration.AreaSkillHitsPlayer"/> is <c>false</c>,
-    /// area skills can hit the active guild-war opponent, but not bystanders.
+    /// area skills can hit the opponents of a started guild war, but neither the own team nor bystanders.
+    /// Like in the game, each team has its own <see cref="GuildWarContext"/>, and both share the score.
     /// </summary>
     [Test]
     public async Task WhereAttackableByDefault_AreaSkillHitsPlayerFalse_AllowsGuildWarOpponentOnlyAsync()
     {
         var attacker = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
         var gameContext = attacker.GameContext;
+        var teamMate = await PlayerTestHelper.CreatePlayerAsync(gameContext).ConfigureAwait(false);
         var guildWarOpponent = await PlayerTestHelper.CreatePlayerAsync(gameContext).ConfigureAwait(false);
+        var fighterOfOtherWar = await PlayerTestHelper.CreatePlayerAsync(gameContext).ConfigureAwait(false);
         var bystander = await PlayerTestHelper.CreatePlayerAsync(gameContext).ConfigureAwait(false);
 
         gameContext.Configuration.AreaSkillHitsPlayer = false;
 
-        var guildWarContext = new GuildWarContext(GuildWarType.Normal, new GuildWarScore(), GuildWarTeam.First, attacker)
-        {
-            State = GuildWarState.Started,
-        };
-        attacker.GuildWarContext = guildWarContext;
-        guildWarOpponent.GuildWarContext = guildWarContext;
+        var score = new GuildWarScore { MaximumScore = 20 };
+        var attackerContext = new GuildWarContext(GuildWarType.Normal, score, GuildWarTeam.Second, null) { State = GuildWarState.Started };
+        var opponentContext = new GuildWarContext(GuildWarType.Normal, score, GuildWarTeam.First, attacker) { State = GuildWarState.Started };
+        attacker.GuildWarContext = attackerContext;
+        teamMate.GuildWarContext = attackerContext;
+        guildWarOpponent.GuildWarContext = opponentContext;
+        fighterOfOtherWar.GuildWarContext = new GuildWarContext(GuildWarType.Normal, new GuildWarScore { MaximumScore = 20 }, GuildWarTeam.First, null) { State = GuildWarState.Started };
 
         var skill = new Skill { SkillType = SkillType.AreaSkillAutomaticHits };
         var targets = AreaSkillTargetSelector.WhereAttackableByDefault(
-            [attacker, guildWarOpponent, bystander],
+            [attacker, teamMate, guildWarOpponent, fighterOfOtherWar, bystander],
             attacker,
             skill).ToList();
 

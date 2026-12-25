@@ -527,6 +527,7 @@ internal sealed class BotGenerator
                 return BotAccountDeleteOutcome.NotFound;
             }
 
+            await this.LeaveGuildsAsync(account).ConfigureAwait(false);
             var deleteQueued = await context.DeleteAsync(account).ConfigureAwait(false);
 
             // Save per account, so a single failure does not roll back the accounts already deleted.
@@ -553,6 +554,29 @@ internal sealed class BotGenerator
             }
 
             return BotAccountDeleteOutcome.Failed;
+        }
+    }
+
+    /// <summary>
+    /// Removes the characters of a bot account from their guilds. The memberships would vanish with the
+    /// characters, but a guild would stay behind without its master - and occupy its name. The guild
+    /// server deletes a guild when its master is removed, like the game does when a master disbands it.
+    /// </summary>
+    private async ValueTask LeaveGuildsAsync(Account account)
+    {
+        if (this._gameContext is not IGameServerContext { GuildServer: { } guildServer })
+        {
+            return;
+        }
+
+        using var guildContext = this._gameContext.PersistenceContextProvider.CreateNewGuildContext();
+        foreach (var character in account.Characters)
+        {
+            if (await guildContext.GetGuildMembershipAsync(character.Name).ConfigureAwait(false) is { } membership
+                && await guildServer.GetGuildIdAsync(membership.GuildId).ConfigureAwait(false) is var guildId and not 0)
+            {
+                await guildServer.KickMemberAsync(guildId, character.Name).ConfigureAwait(false);
+            }
         }
     }
 

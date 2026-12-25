@@ -64,6 +64,11 @@ public class OfflinePlayer : Player
     private volatile Aggression? _aggression;
 
     /// <summary>
+    /// The last hit of a player against this bot, see <see cref="WasHitRecentlyBy"/>.
+    /// </summary>
+    private volatile Aggression? _lastPlayerHit;
+
+    /// <summary>
     /// The pending (not yet armed, <see cref="RevengeState.ExpiresAtUtc"/> is null) or armed revenge.
     /// The state object is immutable and the field is written atomically, so the death plugin and the
     /// AI ticks can access it without a lock.
@@ -182,6 +187,23 @@ public class OfflinePlayer : Player
     internal Bots.BotMarketShift? MarketShift { get; set; }
 
     /// <summary>
+    /// Gets or sets the battle of a guild war in which the bot fights, set by
+    /// <see cref="Bots.BotGuildWarHandler"/> and carried out by <see cref="Bots.BotNavigator"/>.
+    /// </summary>
+    internal Bots.BotBattle? Battle { get; set; }
+
+    /// <summary>
+    /// Gets or sets the order to stay around a player, given by <see cref="Bots.BotGatheringHandler"/>
+    /// and carried out by <see cref="Bots.BotNavigator"/>.
+    /// </summary>
+    internal Bots.BotGathering? Gathering { get; set; }
+
+    /// <summary>
+    /// Gets the answers which the bot is going to give as a guild master, see <see cref="Bots.BotGuildAnswerHandler"/>.
+    /// </summary>
+    internal System.Collections.Concurrent.ConcurrentQueue<Bots.PendingGuildAnswer> PendingGuildAnswers { get; } = new();
+
+    /// <summary>
     /// Gets or sets the earliest time at which the bot may start its next market shift.
     /// </summary>
     internal DateTime NextMarketShiftUtc { get; set; }
@@ -269,7 +291,19 @@ public class OfflinePlayer : Player
     internal void RegisterAggressor(Player aggressor)
     {
         this._aggression = new Aggression(aggressor, DateTime.UtcNow);
+        this._lastPlayerHit = this._aggression;
     }
+
+    /// <summary>
+    /// Determines whether the player hit this bot within the given time. Unlike the
+    /// <see cref="RecentAggressor"/>, a pending revenge doesn't count: the bot has the right to defend
+    /// itself, but not to start the next fight.
+    /// </summary>
+    /// <param name="player">The player.</param>
+    /// <param name="period">The time.</param>
+    /// <returns><c>true</c>, if the player hit this bot recently; otherwise, <c>false</c>.</returns>
+    internal bool WasHitRecentlyBy(Player player, TimeSpan period)
+        => this._lastPlayerHit is { } hit && ReferenceEquals(hit.Aggressor, player) && DateTime.UtcNow - hit.AtUtc <= period;
 
     /// <summary>
     /// Gets how often the player killed this bot recently (within the memory of the revenge logic).
@@ -341,7 +375,7 @@ public class OfflinePlayer : Player
         }
 
         this._revenge = revenge with { ExpiresAtUtc = DateTime.UtcNow + RevengeDuration };
-        this.RegisterAggressor(revenge.Killer);
+        this._aggression = new Aggression(revenge.Killer, DateTime.UtcNow);
         this.Logger.LogInformation("Bot '{Name}' returns to avenge its death against '{Killer}'.", this.Name, revenge.Killer.Name);
     }
 

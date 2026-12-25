@@ -9635,5 +9635,152 @@ namespace MUnique.OpenMU.GameLogic.Properties {
 
         /// <summary>Gets the localized InitialItem_Duration_Description text.</summary>
         public static string InitialItem_Duration_Description => ResourceManager.GetString("InitialItem_Duration_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized BotGuildPlugIn_Name text.</summary>
+        public static string BotGuildPlugIn_Name => ResourceManager.GetString("BotGuildPlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized BotGuildPlugIn_Description text.</summary>
+        public static string BotGuildPlugIn_Description => ResourceManager.GetString("BotGuildPlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized BotGuildConfiguration_GuildsPerCamp_Name text.</summary>
+        public static string BotGuildConfiguration_GuildsPerCamp_Name => ResourceManager.GetString("BotGuildConfiguration_GuildsPerCamp_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized BotGuildConfiguration_GuildsPerCamp_Description text.</summary>
+        public static string BotGuildConfiguration_GuildsPerCamp_Description => ResourceManager.GetString("BotGuildConfiguration_GuildsPerCamp_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized BotGuildConfiguration_AllyGuildNames_Name text.</summary>
+        public static string BotGuildConfiguration_AllyGuildNames_Name => ResourceManager.GetString("BotGuildConfiguration_AllyGuildNames_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized BotGuildConfiguration_AllyGuildNames_Description text.</summary>
+        public static string BotGuildConfiguration_AllyGuildNames_Description => ResourceManager.GetString("BotGuildConfiguration_AllyGuildNames_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized BotGuildConfiguration_EnemyGuildNames_Name text.</summary>
+        public static string BotGuildConfiguration_EnemyGuildNames_Name => ResourceManager.GetString("BotGuildConfiguration_EnemyGuildNames_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized BotGuildConfiguration_EnemyGuildNames_Description text.</summary>
+        public static string BotGuildConfiguration_EnemyGuildNames_Description => ResourceManager.GetString("BotGuildConfiguration_EnemyGuildNames_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized BotGuildConfiguration_JoinPlayerAlliance_Name text.</summary>
+        public static string BotGuildConfiguration_JoinPlayerAlliance_Name => ResourceManager.GetString("BotGuildConfiguration_JoinPlayerAlliance_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized BotGuildConfiguration_JoinPlayerAlliance_Description text.</summary>
+        public static string BotGuildConfiguration_JoinPlayerAlliance_Description => ResourceManager.GetString("BotGuildConfiguration_JoinPlayerAlliance_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized BotGuildConfiguration_AreCampsHostile_Name text.</summary>
+        public static string BotGuildConfiguration_AreCampsHostile_Name => ResourceManager.GetString("BotGuildConfiguration_AreCampsHostile_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized BotGuildConfiguration_AreCampsHostile_Description text.</summary>
+        public static string BotGuildConfiguration_AreCampsHostile_Description => ResourceManager.GetString("BotGuildConfiguration_AreCampsHostile_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized BotGuildConfiguration_AcceptWars_Name text.</summary>
+        public static string BotGuildConfiguration_AcceptWars_Name => ResourceManager.GetString("BotGuildConfiguration_AcceptWars_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized BotGuildConfiguration_AcceptWars_Description text.</summary>
+        public static string BotGuildConfiguration_AcceptWars_Description => ResourceManager.GetString("BotGuildConfiguration_AcceptWars_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized BotGuildConfiguration_AcceptAlliances_Name text.</summary>
+        public static string BotGuildConfiguration_AcceptAlliances_Name => ResourceManager.GetString("BotGuildConfiguration_AcceptAlliances_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized BotGuildConfiguration_AcceptAlliances_Description text.</summary>
+        public static string BotGuildConfiguration_AcceptAlliances_Description => ResourceManager.GetString("BotGuildConfiguration_AcceptAlliances_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized BotGuildConfiguration_AcceptJoinRequests_Name text.</summary>
+        public static string BotGuildConfiguration_AcceptJoinRequests_Name => ResourceManager.GetString("BotGuildConfiguration_AcceptJoinRequests_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized BotGuildConfiguration_AcceptJoinRequests_Description text.</summary>
+        public static string BotGuildConfiguration_AcceptJoinRequests_Description => ResourceManager.GetString("BotGuildConfiguration_AcceptJoinRequests_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized BotGuildConfiguration_MinimumWarFighters_Name text.</summary>
+        public static string BotGuildConfiguration_MinimumWarFighters_Name => ResourceManager.GetString("BotGuildConfiguration_MinimumWarFighters_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized BotGuildConfiguration_MinimumWarFighters_Description text.</summary>
+        public static string BotGuildConfiguration_MinimumWarFighters_Description => ResourceManager.GetString("BotGuildConfiguration_MinimumWarFighters_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized BotGuildConfiguration_MaximumWarFighters_Name text.</summary>
+        public static string BotGuildConfiguration_MaximumWarFighters_Name => ResourceManager.GetString("BotGuildConfiguration_MaximumWarFighters_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized BotGuildConfiguration_MaximumWarFighters_Description text.</summary>
+        public static string BotGuildConfiguration_MaximumWarFighters_Description => ResourceManager.GetString("BotGuildConfiguration_MaximumWarFighters_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized BotGuildConfiguration_MaximumWarMinutes_Name text.</summary>
+        public static string BotGuildConfiguration_MaximumWarMinutes_Name => ResourceManager.GetString("BotGuildConfiguration_MaximumWarMinutes_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized BotGuildConfiguration_MaximumWarMinutes_Description text.</summary>
+        public static string BotGuildConfiguration_MaximumWarMinutes_Description => ResourceManager.GetString("BotGuildConfiguration_MaximumWarMinutes_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized BotGuildConfiguration_MinimumWarScore_Name text.</summary>
+        public static string BotGuildConfiguration_MinimumWarScore_Name => ResourceManager.GetString("BotGuildConfiguration_MinimumWarScore_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized BotGuildConfiguration_MinimumWarScore_Description text.</summary>
+        public static string BotGuildConfiguration_MinimumWarScore_Description => ResourceManager.GetString("BotGuildConfiguration_MinimumWarScore_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized BotGuildConfiguration_WarScorePerFighter_Name text.</summary>
+        public static string BotGuildConfiguration_WarScorePerFighter_Name => ResourceManager.GetString("BotGuildConfiguration_WarScorePerFighter_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized BotGuildConfiguration_WarScorePerFighter_Description text.</summary>
+        public static string BotGuildConfiguration_WarScorePerFighter_Description => ResourceManager.GetString("BotGuildConfiguration_WarScorePerFighter_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized BotGuildConfiguration_MaximumWarScore_Name text.</summary>
+        public static string BotGuildConfiguration_MaximumWarScore_Name => ResourceManager.GetString("BotGuildConfiguration_MaximumWarScore_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized BotGuildConfiguration_MaximumWarScore_Description text.</summary>
+        public static string BotGuildConfiguration_MaximumWarScore_Description => ResourceManager.GetString("BotGuildConfiguration_MaximumWarScore_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized GuildsChatCommandPlugIn_Name text.</summary>
+        public static string GuildsChatCommandPlugIn_Name => ResourceManager.GetString("GuildsChatCommandPlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized GuildsChatCommandPlugIn_Description text.</summary>
+        public static string GuildsChatCommandPlugIn_Description => ResourceManager.GetString("GuildsChatCommandPlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized RecruitChatCommandPlugIn_Name text.</summary>
+        public static string RecruitChatCommandPlugIn_Name => ResourceManager.GetString("RecruitChatCommandPlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized RecruitChatCommandPlugIn_Description text.</summary>
+        public static string RecruitChatCommandPlugIn_Description => ResourceManager.GetString("RecruitChatCommandPlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized AllyChatCommandPlugIn_Name text.</summary>
+        public static string AllyChatCommandPlugIn_Name => ResourceManager.GetString("AllyChatCommandPlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized AllyChatCommandPlugIn_Description text.</summary>
+        public static string AllyChatCommandPlugIn_Description => ResourceManager.GetString("AllyChatCommandPlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized BotConfiguration_FollowMode_Name text.</summary>
+        public static string BotConfiguration_FollowMode_Name => ResourceManager.GetString("BotConfiguration_FollowMode_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized BotConfiguration_FollowMode_Description text.</summary>
+        public static string BotConfiguration_FollowMode_Description => ResourceManager.GetString("BotConfiguration_FollowMode_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized BotFollowMode_Off text.</summary>
+        public static string BotFollowMode_Off => ResourceManager.GetString("BotFollowMode_Off", resourceCulture)!;
+
+        /// <summary>Gets the localized BotFollowMode_StrongEnough text.</summary>
+        public static string BotFollowMode_StrongEnough => ResourceManager.GetString("BotFollowMode_StrongEnough", resourceCulture)!;
+
+        /// <summary>Gets the localized BotFollowMode_Everyone text.</summary>
+        public static string BotFollowMode_Everyone => ResourceManager.GetString("BotFollowMode_Everyone", resourceCulture)!;
+
+        /// <summary>Gets the localized GatherChatCommandPlugIn_Name text.</summary>
+        public static string GatherChatCommandPlugIn_Name => ResourceManager.GetString("GatherChatCommandPlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized GatherChatCommandPlugIn_Description text.</summary>
+        public static string GatherChatCommandPlugIn_Description => ResourceManager.GetString("GatherChatCommandPlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized PvpSwitchPlugIn_Name text.</summary>
+        public static string PvpSwitchPlugIn_Name => ResourceManager.GetString("PvpSwitchPlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized PvpSwitchPlugIn_Description text.</summary>
+        public static string PvpSwitchPlugIn_Description => ResourceManager.GetString("PvpSwitchPlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized PvpSwitchConfiguration_IsPvpEnabled_Name text.</summary>
+        public static string PvpSwitchConfiguration_IsPvpEnabled_Name => ResourceManager.GetString("PvpSwitchConfiguration_IsPvpEnabled_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized PvpSwitchConfiguration_IsPvpEnabled_Description text.</summary>
+        public static string PvpSwitchConfiguration_IsPvpEnabled_Description => ResourceManager.GetString("PvpSwitchConfiguration_IsPvpEnabled_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized PvpChatCommandPlugIn_Name text.</summary>
+        public static string PvpChatCommandPlugIn_Name => ResourceManager.GetString("PvpChatCommandPlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized PvpChatCommandPlugIn_Description text.</summary>
+        public static string PvpChatCommandPlugIn_Description => ResourceManager.GetString("PvpChatCommandPlugIn_Description", resourceCulture)!;
     }
 }

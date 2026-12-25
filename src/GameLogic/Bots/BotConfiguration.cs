@@ -66,6 +66,14 @@ public class BotConfiguration
     public int MinOnlineSharePercent { get; set; } = 60;
 
     /// <summary>
+    /// Gets or sets which bots come on their own to the map on which a player stays, so that a player
+    /// who is alone on the server always has company. Off by default. Applied without a restart. A
+    /// player can always call the bots with the chat command '/gather', too.
+    /// </summary>
+    [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_FollowMode_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_FollowMode_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]
+    public BotFollowMode FollowMode { get; set; }
+
+    /// <summary>
     /// Gets or sets the number of bot accounts. Together with <see cref="MaxCharactersPerAccount"/>
     /// this defines the generated bot population, e.g. 10 accounts × 5 characters = 50 bot characters.
     /// </summary>

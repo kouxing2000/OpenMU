@@ -60,4 +60,94 @@
   <data name="MossMerchantRareReward" xml:space="preserve">
     <value>{0} 在赌徒莫斯处赢得了稀有物品！</value>
   </data>
+  <data name="BotGuildsJoinedAllianceFormat" xml:space="preserve">
+    <value>以下战盟加入了你的联盟：{0}。</value>
+  </data>
+  <data name="BotGuildDeclinedWarFormat" xml:space="preserve">
+    <value>战盟 {0} 拒绝了盟战。</value>
+  </data>
+  <data name="BotGuildWarStartedFormat" xml:space="preserve">
+    <value>盟战开始：{0} 人对 {1} 人，先得 {2} 分者获胜。</value>
+  </data>
+  <data name="BotGuildsNone" xml:space="preserve">
+    <value>这个服务器上还没有电脑战盟。</value>
+  </data>
+  <data name="BotGuildAllyFormat" xml:space="preserve">
+    <value>{0}（盟友）- 盟主 {1}，在线 {2} 人，平均等级 {3}</value>
+  </data>
+  <data name="BotGuildEnemyFormat" xml:space="preserve">
+    <value>{0}（敌方）- 盟主 {1}，在线 {2} 人，平均等级 {3}</value>
+  </data>
+  <data name="BotGuildCommandNeedsGuildMaster" xml:space="preserve">
+    <value>只有盟主才能这样做。</value>
+  </data>
+  <data name="BotGuildUnknownFormat" xml:space="preserve">
+    <value>没有名为 {0} 的电脑战盟。输入 /guilds 查看列表。</value>
+  </data>
+  <data name="BotGuildIsEnemyFormat" xml:space="preserve">
+    <value>战盟 {0} 属于敌方阵营，不会成为盟友。输入 /war {0} 与其开战。</value>
+  </data>
+  <data name="BotGuildMasterOfflineFormat" xml:space="preserve">
+    <value>战盟 {0} 的盟主目前不在线。</value>
+  </data>
+  <data name="BotGuildAskedFormat" xml:space="preserve">
+    <value>战盟 {0} 的盟主正在考虑你的请求。</value>
+  </data>
+  <data name="BotGuildsNoneJoinedAlliance" xml:space="preserve">
+    <value>没有其他战盟加入你的联盟。</value>
+  </data>
+  <data name="BotCampFollowsOtherGuild" xml:space="preserve">
+    <value>盟友阵营已经追随了另一位玩家的战盟。</value>
+  </data>
+  <data name="BotRecruitedFormat" xml:space="preserve">
+    <value>{0} 已加入你的战盟。</value>
+  </data>
+  <data name="BotRecruitNobodyLeft" xml:space="preserve">
+    <value>没有适合加入你战盟的电脑玩家了。</value>
+  </data>
+  <data name="BotRecruitNotFoundFormat" xml:space="preserve">
+    <value>盟友战盟中没有名为 {0} 的电脑玩家。</value>
+  </data>
+  <data name="BotRecruitEnemyFormat" xml:space="preserve">
+    <value>{0} 属于敌方阵营。</value>
+  </data>
+  <data name="BotRecruitGuildMasterFormat" xml:space="preserve">
+    <value>{0} 是盟主，不会离开自己的战盟。</value>
+  </data>
+  <data name="BotRecruitIsMemberFormat" xml:space="preserve">
+    <value>{0} 已经是你的战盟成员。</value>
+  </data>
+  <data name="BotRecruitAtWarFormat" xml:space="preserve">
+    <value>{0} 正在参加盟战。</value>
+  </data>
+  <data name="BotsGatheringFormat" xml:space="preserve">
+    <value>{0} 名电脑玩家正赶来你身边。</value>
+  </data>
+  <data name="BotsStayBehindFormat" xml:space="preserve">
+    <value>{0} 名电脑玩家暂不前来：{1} 名正在盟战，{2} 名与玩家组队，{3} 名在活动或摆摊中。</value>
+  </data>
+  <data name="BotsNoneToGather" xml:space="preserve">
+    <value>这个服务器上目前没有电脑玩家。</value>
+  </data>
+  <data name="BotsCannotGatherHere" xml:space="preserve">
+    <value>电脑玩家无法来到这里，请在普通地图上再试。</value>
+  </data>
+  <data name="BotsReleased" xml:space="preserve">
+    <value>电脑玩家各自散去了。</value>
+  </data>
+  <data name="BotsReleasedButFollow" xml:space="preserve">
+    <value>召集已结束，但电脑玩家仍会自动跟随玩家。可在管理后台更改此设置。</value>
+  </data>
+  <data name="BotsWereNotCalled" xml:space="preserve">
+    <value>目前没有召集电脑玩家。</value>
+  </data>
+  <data name="PvpIsOn" xml:space="preserve">
+    <value>PvP 已开启：玩家和电脑玩家可以互相攻击。</value>
+  </data>
+  <data name="PvpIsOff" xml:space="preserve">
+    <value>PvP 已关闭：玩家和电脑玩家无法互相伤害。盟战、决斗和活动不受影响。</value>
+  </data>
+  <data name="PvpSwitchNotAvailable" xml:space="preserve">
+    <value>此服务器不支持切换 PvP。</value>
+  </data>
 </root>

@@ -98,6 +98,10 @@ The *Bots* feature plugin, in the "Feature Plugins" section of the
 - **`Potion stock charges`** — how many charges of healing and of mana potions a
   bot restocks to at a merchant. Depends on what the shops sell: a server whose
   potions come in stacks of 255 fills the target in a single purchase.
+- **`Bots follow players`** — which bots come on their own to the map on which a
+  player stays: none (the default), the ones which are strong enough for the
+  map, or all of them. See [Coming to the player](#coming-to-the-player). Applied
+  without a restart.
 - **`Reset bots`** — deletes the whole population and generates it again, then
   clears itself. With the number of accounts set to zero it deletes without
   generating anything.
@@ -418,7 +422,126 @@ one.
 
 Over the day, the presence rotation logs bots in and out: fewest in the early
 morning, most in the evening, and never more than one at a time, so the
-population ebbs and flows instead of appearing and vanishing in blocks.
+population ebbs and flows instead of appearing and vanishing in blocks. The
+master of a guild and the fighters of a guild war always stay.
+
+### Coming to the player
+
+On a big world a small population is hard to find. Every player can bring it to
+the own map with a chat command:
+
+- **`/gather`** calls all bots of the game server to the map of the player,
+  regardless of their level, equipment and money. They arrive one after the other
+  within about 30 seconds, 12 to 25 tiles away from the player, and the answer
+  says how many come and why others don't.
+- **`/gather off`** sends them back to their own routine.
+
+Around the player a bot hunts what it can hunt safely; one which finds nothing
+like that stays near the player and strolls about. It doesn't go shopping or
+back to its favourite map meanwhile, and a due reset waits. A bot which monsters
+killed three times within ten minutes on that map gives up and goes its own way.
+
+The call is bound to the map: two minutes after the player left it, the bots
+return to their routine. When several players call, the latest call counts. It's
+refused in mini games, on their maps, on the castle siege map during a battle and
+on the `Maps forbidden for bots`. A bot in a guild war or in a party with a
+player stays where it is.
+
+With the setting `Bots follow players`, they come without being called, ten
+seconds after a player arrived on a map, and follow to the next one. Several
+players share the bots evenly. *Only bots which are strong enough* takes the ones
+which may enter the map and can hunt its monsters. A called bot stays with the
+player who called it. Two minutes after the last player left the game, all of
+them return to their routine.
+
+### Guilds and wars
+
+The separate feature plugin *Bot guilds* splits the whole population into two
+camps, half and half and balanced by level. It's disabled by default.
+
+**The camps.** Each camp consists of up to four guilds per game server. The bots
+of level 100 or higher found them, like players would, and the rest of the bots
+is spread over them; a camp with fewer suitable masters has fewer and bigger
+guilds, and the other one the same number. The guilds are ordinary guilds: they
+are stored, listed and ranked like the ones of players, and found once.
+
+- The guilds of the **enemy camp** form one alliance.
+- The guilds of the **ally camp** join the alliance of a player's guild as soon
+  as its guild master is in the game. This guild has to be the master of its
+  alliance or have none. An alliance has at most five guilds, so the guild of the
+  player and four bot guilds fill it. When there are several guilds of players,
+  the first one gets the camp, and keeps it until it leaves the alliance or is
+  disbanded.
+- The two alliances are **hostile** to each other. Their members can be attacked
+  at any time without becoming a player killer. The bots never start such a fight
+  outside of a war, but they defend themselves.
+
+**Guild wars.** A guild master declares war with the game's own command
+`/war <guild>` to any guild of the enemy camp. Its master accepts after a few
+seconds, unless it's in a mini game or in a party with a player. The war is
+fought by both camps: the bots of the ally camp are called to the side of the
+player, and the enemy camp sends the same number, at least two and at most 50 per
+side. The members of the player's guild join as the game defines it, when they are
+in the party of the guild master. The bots come to the map of the player as far
+as their level, their money and the map allow it, wait for opponents outside of
+the safezone, and return to the fight after they died. Fighters who left the game
+are replaced. Without allies, a player who comes alone meets two opponents.
+
+A kill counts one point, a killed guild master two. The points which are needed
+to win rise with the number of fighters, from 20 up to 200. After 30 minutes the
+side with more points wins; on a draw the next kill decides, and after five more
+minutes the war ends without a winner. It also ends when the player who declared
+it leaves the game. Kills in a war never lead to a grudge or to the player killer
+state. Wars between two guilds of players are not changed.
+
+**Chat commands**, for every player:
+
+- **`/guilds`** lists the bot guilds with their camp, master, members and average
+  level.
+- **`/recruit [name]`** takes a bot of the ally camp into the guild of the guild
+  master who typed it. Without a name, it's a bot of the own party, otherwise the
+  closest one. Guild masters and the enemy camp can't be recruited.
+- **`/ally`** brings the ally camp into the alliance, for the case that `Allies
+  join the player's alliance` is switched off. `/ally <guild>` asks a single one.
+
+The configuration of the plugin:
+
+- **`Guilds per camp`** — at most four, because of the size of an alliance.
+- **`Names of the ally guilds`**, **`Names of the enemy guilds`** — at most eight
+  characters each, separated by commas. The camp of an existing guild follows
+  from its name, so choose them before the first activation. Every game server
+  takes the next names of the list.
+- **`Allies join the player's alliance`** and **`Camps are hostile`** — see above.
+- **`Accept guild wars`**, **`Accept alliances`**, **`Accept new members`** — how
+  the masters of the bot guilds answer.
+- **`Minimum war fighters`**, **`Maximum war fighters per side`**, **`Maximum war
+  duration`** — the size and the length of a war.
+- **`Lowest winning score`**, **`Winning score per fighter`**, **`Highest winning
+  score`** — a war is won with the number of fighters per side times the score per
+  fighter, within these limits.
+
+Switching the plugin off keeps the guilds; their masters decline everything then.
+`Reset bots` and `Purge bots` delete the bot guilds together with the bots,
+also when a player joined one. A guild of a player only loses its recruited bots.
+
+### Switching PvP
+
+The feature plugin *PvP switch* and its chat command let every player decide
+whether players and bots can hurt each other in the open world. It's independent
+of the bots, and on by default, which means the usual rules of the game.
+
+- **`/pvp off`** — no player or bot can damage another one, neither by a direct
+  hit nor by area skills, summoned monsters, pets, poison or reflected damage.
+  Bots don't look for such fights then.
+- **`/pvp on`** — the usual rules apply again.
+- **`/pvp`** — shows the current state.
+
+It's applied at once for the whole game server, announced to all players, and
+stored in the configuration of the plugin, so it survives a restart. Monsters are
+not affected. Guild wars, battle soccer, duels, mini games in which players fight
+each other and the battle of the castle siege stay possible. To reserve the
+switch to game masters, deactivate the plugin *PvP chat command* and use the
+configuration.
 
 ### Talking
 
@@ -628,6 +751,10 @@ hash dominates); starting an existing one of 1100 bots takes some 15 seconds.
   it before a restart.** Deliberate: moving a bot between two running servers
   would animate one account from two persistence contexts, which corrupts the
   character.
+- **A guild which was removed from the alliance comes back.** As long as `Allies
+  join the player's alliance` is on, the ally camp joins again within seconds.
+- **The client names only one enemy guild in a war.** The members of the other
+  guilds of the enemy camp appear as rivals because of the hostility.
 - **Populations generated before buffer-planned parties hold too few
   buffers.** Parties need one buffer each and refuse to form without one,
   so an old population mostly hunts solo. Set `Reset bots` to regenerate

@@ -1279,4 +1279,94 @@ Extensões de inventário: {18}</value>
   <data name="MossMerchantRareReward" xml:space="preserve">
     <value>{0} ganhou um item raro de Moss, o Apostador!</value>
   </data>
+  <data name="BotGuildsJoinedAllianceFormat" xml:space="preserve">
+    <value>Estas guilds entraram na sua aliança: {0}.</value>
+  </data>
+  <data name="BotGuildDeclinedWarFormat" xml:space="preserve">
+    <value>A guild {0} recusou a guerra de guilds.</value>
+  </data>
+  <data name="BotGuildWarStartedFormat" xml:space="preserve">
+    <value>A guerra de guilds começou: {0} contra {1} combatentes. Vence quem fizer {2} pontos.</value>
+  </data>
+  <data name="BotGuildsNone" xml:space="preserve">
+    <value>Ainda não há guilds de bots neste servidor.</value>
+  </data>
+  <data name="BotGuildAllyFormat" xml:space="preserve">
+    <value>{0} (aliada) - mestre {1}, {2} membros no jogo, nível médio {3}</value>
+  </data>
+  <data name="BotGuildEnemyFormat" xml:space="preserve">
+    <value>{0} (inimiga) - mestre {1}, {2} membros no jogo, nível médio {3}</value>
+  </data>
+  <data name="BotGuildCommandNeedsGuildMaster" xml:space="preserve">
+    <value>Somente um mestre de guild pode fazer isso.</value>
+  </data>
+  <data name="BotGuildUnknownFormat" xml:space="preserve">
+    <value>Não há nenhuma guild de bots chamada {0}. Use /guilds para ver a lista.</value>
+  </data>
+  <data name="BotGuildIsEnemyFormat" xml:space="preserve">
+    <value>A guild {0} pertence ao lado inimigo e não será sua aliada. Use /war {0} para lutar contra ela.</value>
+  </data>
+  <data name="BotGuildMasterOfflineFormat" xml:space="preserve">
+    <value>O mestre da guild {0} não está no jogo no momento.</value>
+  </data>
+  <data name="BotGuildAskedFormat" xml:space="preserve">
+    <value>O mestre da guild {0} está pensando no seu pedido.</value>
+  </data>
+  <data name="BotGuildsNoneJoinedAlliance" xml:space="preserve">
+    <value>Nenhuma outra guild entra na sua aliança.</value>
+  </data>
+  <data name="BotCampFollowsOtherGuild" xml:space="preserve">
+    <value>Os bots aliados já seguem a guild de outro jogador.</value>
+  </data>
+  <data name="BotRecruitedFormat" xml:space="preserve">
+    <value>{0} agora é membro da sua guild.</value>
+  </data>
+  <data name="BotRecruitNobodyLeft" xml:space="preserve">
+    <value>Não resta nenhum bot adequado para a sua guild.</value>
+  </data>
+  <data name="BotRecruitNotFoundFormat" xml:space="preserve">
+    <value>Não há nenhum bot chamado {0} nas guilds aliadas.</value>
+  </data>
+  <data name="BotRecruitEnemyFormat" xml:space="preserve">
+    <value>{0} pertence ao lado inimigo.</value>
+  </data>
+  <data name="BotRecruitGuildMasterFormat" xml:space="preserve">
+    <value>{0} é mestre de guild e não sai da própria guild.</value>
+  </data>
+  <data name="BotRecruitIsMemberFormat" xml:space="preserve">
+    <value>{0} já é membro da sua guild.</value>
+  </data>
+  <data name="BotRecruitAtWarFormat" xml:space="preserve">
+    <value>{0} está lutando em uma guerra de guilds no momento.</value>
+  </data>
+  <data name="BotsGatheringFormat" xml:space="preserve">
+    <value>{0} bots estão vindo até você.</value>
+  </data>
+  <data name="BotsStayBehindFormat" xml:space="preserve">
+    <value>{0} bots não vêm: {1} estão em uma guerra de guilds, {2} estão em um grupo com um jogador, {3} estão em um evento ou em um mercado.</value>
+  </data>
+  <data name="BotsNoneToGather" xml:space="preserve">
+    <value>Não há bots neste servidor no momento.</value>
+  </data>
+  <data name="BotsCannotGatherHere" xml:space="preserve">
+    <value>Os bots não podem vir a este lugar. Tente em um mapa normal.</value>
+  </data>
+  <data name="BotsReleased" xml:space="preserve">
+    <value>Os bots voltam à sua própria rotina.</value>
+  </data>
+  <data name="BotsReleasedButFollow" xml:space="preserve">
+    <value>O chamado terminou, mas os bots ainda seguem os jogadores por conta própria. Isso pode ser alterado no painel de administração.</value>
+  </data>
+  <data name="BotsWereNotCalled" xml:space="preserve">
+    <value>Ninguém chamou os bots.</value>
+  </data>
+  <data name="PvpIsOn" xml:space="preserve">
+    <value>O PvP está ligado: jogadores e bots podem atacar uns aos outros.</value>
+  </data>
+  <data name="PvpIsOff" xml:space="preserve">
+    <value>O PvP está desligado: jogadores e bots não podem se ferir. Guerras de guilds, duelos e eventos continuam possíveis.</value>
+  </data>
+  <data name="PvpSwitchNotAvailable" xml:space="preserve">
+    <value>O PvP não pode ser alterado neste servidor.</value>
+  </data>
 </root>

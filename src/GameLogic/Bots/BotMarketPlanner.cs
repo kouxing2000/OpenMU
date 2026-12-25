@@ -98,6 +98,8 @@ internal static class BotMarketPlanner
                && (bot.Party is null || HasOnlyBots(bot.Party.PartyList))
                && bot.CurrentMiniGame is null
                && bot.EventMeeting is null
+               && !BotWarRules.IsAtWar(bot)
+               && bot.Gathering is null
                && !bot.IsOnShoppingTrip
                && !bot.IsOnBuffTrip
                && !bot.IsOnChaosMachineTrip

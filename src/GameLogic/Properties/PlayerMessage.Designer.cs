@@ -3465,5 +3465,275 @@ namespace MUnique.OpenMU.GameLogic.Properties {
                 return ResourceManager.GetString("TestRunInvalidDelayFormat", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to These guilds joined your alliance: {0}..
+        /// </summary>
+        public static string BotGuildsJoinedAllianceFormat {
+            get {
+                return ResourceManager.GetString("BotGuildsJoinedAllianceFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The guild {0} declined the guild war..
+        /// </summary>
+        public static string BotGuildDeclinedWarFormat {
+            get {
+                return ResourceManager.GetString("BotGuildDeclinedWarFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The guild war begins: {0} against {1} fighters. {2} points win..
+        /// </summary>
+        public static string BotGuildWarStartedFormat {
+            get {
+                return ResourceManager.GetString("BotGuildWarStartedFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to There are no bot guilds on this server yet..
+        /// </summary>
+        public static string BotGuildsNone {
+            get {
+                return ResourceManager.GetString("BotGuildsNone", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} (ally) - master {1}, {2} members in the game, average level {3}.
+        /// </summary>
+        public static string BotGuildAllyFormat {
+            get {
+                return ResourceManager.GetString("BotGuildAllyFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} (enemy) - master {1}, {2} members in the game, average level {3}.
+        /// </summary>
+        public static string BotGuildEnemyFormat {
+            get {
+                return ResourceManager.GetString("BotGuildEnemyFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only a guild master can do this..
+        /// </summary>
+        public static string BotGuildCommandNeedsGuildMaster {
+            get {
+                return ResourceManager.GetString("BotGuildCommandNeedsGuildMaster", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to There is no bot guild with the name {0}. Use /guilds to list them..
+        /// </summary>
+        public static string BotGuildUnknownFormat {
+            get {
+                return ResourceManager.GetString("BotGuildUnknownFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The guild {0} belongs to the enemy camp and won't become an ally. Use /war {0} to fight it..
+        /// </summary>
+        public static string BotGuildIsEnemyFormat {
+            get {
+                return ResourceManager.GetString("BotGuildIsEnemyFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The master of the guild {0} isn't in the game at the moment..
+        /// </summary>
+        public static string BotGuildMasterOfflineFormat {
+            get {
+                return ResourceManager.GetString("BotGuildMasterOfflineFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The master of the guild {0} thinks about your request..
+        /// </summary>
+        public static string BotGuildAskedFormat {
+            get {
+                return ResourceManager.GetString("BotGuildAskedFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No further guild joins your alliance..
+        /// </summary>
+        public static string BotGuildsNoneJoinedAlliance {
+            get {
+                return ResourceManager.GetString("BotGuildsNoneJoinedAlliance", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The allied bots already follow the guild of another player..
+        /// </summary>
+        public static string BotCampFollowsOtherGuild {
+            get {
+                return ResourceManager.GetString("BotCampFollowsOtherGuild", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} is a member of your guild now..
+        /// </summary>
+        public static string BotRecruitedFormat {
+            get {
+                return ResourceManager.GetString("BotRecruitedFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to There is no suitable bot left for your guild..
+        /// </summary>
+        public static string BotRecruitNobodyLeft {
+            get {
+                return ResourceManager.GetString("BotRecruitNobodyLeft", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to There is no bot with the name {0} in the allied guilds..
+        /// </summary>
+        public static string BotRecruitNotFoundFormat {
+            get {
+                return ResourceManager.GetString("BotRecruitNotFoundFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} belongs to the enemy camp..
+        /// </summary>
+        public static string BotRecruitEnemyFormat {
+            get {
+                return ResourceManager.GetString("BotRecruitEnemyFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} is a guild master and doesn't leave the own guild..
+        /// </summary>
+        public static string BotRecruitGuildMasterFormat {
+            get {
+                return ResourceManager.GetString("BotRecruitGuildMasterFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} already is a member of your guild..
+        /// </summary>
+        public static string BotRecruitIsMemberFormat {
+            get {
+                return ResourceManager.GetString("BotRecruitIsMemberFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} fights in a guild war at the moment..
+        /// </summary>
+        public static string BotRecruitAtWarFormat {
+            get {
+                return ResourceManager.GetString("BotRecruitAtWarFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} bots come to you..
+        /// </summary>
+        public static string BotsGatheringFormat {
+            get {
+                return ResourceManager.GetString("BotsGatheringFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} bots stay behind: {1} fight in a guild war, {2} are in a party with a player, {3} are at an event or a market..
+        /// </summary>
+        public static string BotsStayBehindFormat {
+            get {
+                return ResourceManager.GetString("BotsStayBehindFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to There are no bots on this server at the moment..
+        /// </summary>
+        public static string BotsNoneToGather {
+            get {
+                return ResourceManager.GetString("BotsNoneToGather", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The bots can't come to this place. Try it on a normal map..
+        /// </summary>
+        public static string BotsCannotGatherHere {
+            get {
+                return ResourceManager.GetString("BotsCannotGatherHere", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The bots return to their own routine..
+        /// </summary>
+        public static string BotsReleased {
+            get {
+                return ResourceManager.GetString("BotsReleased", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The call is over, but the bots still follow the players on their own. This can be changed in the admin panel..
+        /// </summary>
+        public static string BotsReleasedButFollow {
+            get {
+                return ResourceManager.GetString("BotsReleasedButFollow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Nobody called the bots..
+        /// </summary>
+        public static string BotsWereNotCalled {
+            get {
+                return ResourceManager.GetString("BotsWereNotCalled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to PvP is on: players and bots can attack each other..
+        /// </summary>
+        public static string PvpIsOn {
+            get {
+                return ResourceManager.GetString("PvpIsOn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to PvP is off: players and bots can't hurt each other. Guild wars, duels and events are still possible..
+        /// </summary>
+        public static string PvpIsOff {
+            get {
+                return ResourceManager.GetString("PvpIsOff", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to PvP can't be switched on this server..
+        /// </summary>
+        public static string PvpSwitchNotAvailable {
+            get {
+                return ResourceManager.GetString("PvpSwitchNotAvailable", resourceCulture);
+            }
+        }
     }
 }

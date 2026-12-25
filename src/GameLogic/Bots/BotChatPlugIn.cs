@@ -899,6 +899,7 @@ public class BotChatPlugIn
            && !bot.IsOnBuffTrip
            && !bot.IsOnChaosMachineTrip
            && !bot.HasRevengeIntent
+           && !BotWarRules.IsAtWar(bot)
            && !BotPartyHandler.HasHumanCompanion(bot);
 
     /// <summary>

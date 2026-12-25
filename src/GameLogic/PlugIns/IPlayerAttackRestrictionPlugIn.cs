@@ -19,7 +19,7 @@ public interface IPlayerAttackRestrictionPlugIn
     /// <summary>
     /// Checks if the attacker may damage the defender.
     /// </summary>
-    /// <param name="attacker">The attacking player, or the owner of the attacking pet.</param>
+    /// <param name="attacker">The attacking player, or the owner of the attacking pet or summoned monster.</param>
     /// <param name="defender">The attacked player.</param>
     /// <param name="eventArgs">The event args. A plugin sets <see cref="CancelEventArgs.Cancel"/> to prevent the attack.</param>
     void CheckAttack(Player attacker, Player defender, CancelEventArgs eventArgs);

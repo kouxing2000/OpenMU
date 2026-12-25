@@ -26,6 +26,112 @@ public class GuildRelationshipChangeAction
     /// <param name="requestType">The type of request (Join or Leave).</param>
     public async ValueTask RequestAsync(Player player, ushort targetPlayerId, GuildRelationshipType relationshipType, GuildRelationshipRequestType requestType)
     {
+        // Find the target player
+        var targetPlayer = await player.GetObservingPlayerWithIdAsync(targetPlayerId).ConfigureAwait(false);
+        await this.RequestAsync(player, targetPlayer, targetPlayerId, relationshipType, requestType).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Handles a relationship change request from a guild master to another guild master who doesn't
+    /// have to be nearby, e.g. of a chat command.
+    /// </summary>
+    /// <param name="player">The player requesting the relationship change.</param>
+    /// <param name="targetPlayer">The target guild master.</param>
+    /// <param name="relationshipType">The type of relationship change (Alliance or Hostility).</param>
+    /// <param name="requestType">The type of request (Join or Leave).</param>
+    public ValueTask RequestAsync(Player player, Player targetPlayer, GuildRelationshipType relationshipType, GuildRelationshipRequestType requestType)
+        => this.RequestAsync(player, targetPlayer, targetPlayer.GetId(player), relationshipType, requestType);
+
+    /// <summary>
+    /// Handles an incoming relationship leave request from a guild master.
+    /// Validates the request and processes the leave action.
+    /// </summary>
+    /// <param name="player">The player requesting the relationship change.</param>
+    /// <param name="targetGuildName">The name of the guild which should be removed. If <see langword="null"/>, then the own guild should be removed.</param>
+    public async ValueTask RequestLeaveAllianceAsync(Player player, string? targetGuildName = null)
+    {
+        var (success, guildData) = await this.CommonChecksAsync(player, 0, GuildRelationshipType.Alliance, GuildRelationshipRequestType.Leave).ConfigureAwait(false);
+        if (!success || guildData is null)
+        {
+            return;
+        }
+
+        var (sourceGuildId, serverContext, sourceGuild) = guildData;
+
+        var targetGuildId = sourceGuildId;
+        var leaveWithOwnGuild = string.IsNullOrEmpty(targetGuildName) || sourceGuild.Name == targetGuildName;
+        if (!leaveWithOwnGuild)
+        {
+            if (!await serverContext.GuildServer.IsAllianceMasterAsync(sourceGuildId).ConfigureAwait(false))
+            {
+                await player.InvokeViewPlugInAsync<IGuildRelationshipChangeResultPlugIn>(p => p.ShowResultAsync(GuildRelationshipType.Alliance, GuildRelationshipRequestType.Leave, GuildRelationshipChangeResultType.NoAuthorization, null)).ConfigureAwait(false);
+                return;
+            }
+
+            targetGuildId = await serverContext.GuildServer.GetGuildIdByNameAsync(targetGuildName!).ConfigureAwait(false);
+        }
+
+        var removeSuccess = await serverContext.GuildServer.RemoveAllianceAsync(targetGuildId).ConfigureAwait(false);
+        await player.InvokeViewPlugInAsync<IGuildRelationshipChangeResultPlugIn>(p => p.ShowRemoveResultAsync(removeSuccess)).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Processes the response from the target guild master to an alliance request.
+    /// </summary>
+    /// <param name="player">The target guild master who is responding.</param>
+    /// <param name="relationshipType">The type of relationship change (Alliance or Hostility).</param>
+    /// <param name="requestType">The type of request (Join or Leave).</param>
+    /// <param name="accepted">Whether the relationship change was accepted.</param>
+    public async ValueTask ProcessResponseAsync(Player player, GuildRelationshipType relationshipType, GuildRelationshipRequestType requestType, bool accepted)
+    {
+        var pending = player.PendingAllianceRequest;
+        var (requester, pendingRelationshipType, pendingRequestType) = pending;
+        player.PendingAllianceRequest = default;
+        if (pendingRelationshipType != relationshipType || pendingRequestType != requestType)
+        {
+            // No pending request or mismatch in the request details, ignore the response, leave with default state
+            return;
+        }
+
+        if (requester is null
+            || requester.GuildStatus is not { } requesterGuildStatus
+            || player.GuildStatus is not { } responderGuildStatus
+            || player.GameContext is not IGameServerContext serverContext)
+        {
+            return;
+        }
+
+        var guildMasterId = player.GetId(requester);
+        if (!accepted)
+        {
+            await requester.InvokeViewPlugInAsync<IGuildRelationshipChangeResultPlugIn>(p => p.ShowResultAsync(relationshipType, requestType, GuildRelationshipChangeResultType.RequestCancelled, guildMasterId)).ConfigureAwait(false);
+            return;
+        }
+
+        var res = pending switch
+        {
+            (_, GuildRelationshipType.Alliance, GuildRelationshipRequestType.Join) =>
+                 await serverContext.GuildServer.CreateAllianceAsync(requesterGuildStatus.GuildId, responderGuildStatus.GuildId).ConfigureAwait(false)
+                 switch
+                 {
+                     AllianceCreationResult.Success => GuildRelationshipChangeResultType.Success,
+                     AllianceCreationResult.MasterGuildNotFound or AllianceCreationResult.TargetGuildNotFound => GuildRelationshipChangeResultType.GuildNotFound,
+                     AllianceCreationResult.TargetGuildAlreadyInAlliance => GuildRelationshipChangeResultType.AlreadyInAlliance,
+                     AllianceCreationResult.MaximumAllianceSizeReached => GuildRelationshipChangeResultType.MaximumNumberOfGuildsInAllianceReached,
+                     _ => GuildRelationshipChangeResultType.Failed,
+                 },
+            (_, GuildRelationshipType.Hostility, _) => await serverContext.GuildServer.SetHostilityAsync(requesterGuildStatus.GuildId, responderGuildStatus.GuildId, pendingRequestType == GuildRelationshipRequestType.Join).ConfigureAwait(false)
+                ? GuildRelationshipChangeResultType.Success
+                : GuildRelationshipChangeResultType.Failed,
+            _ => GuildRelationshipChangeResultType.Failed,
+        };
+
+        await requester.InvokeViewPlugInAsync<IGuildRelationshipChangeResultPlugIn>(p => p.ShowResultAsync(relationshipType, requestType, res, guildMasterId)).ConfigureAwait(false);
+        await player.InvokeViewPlugInAsync<IGuildRelationshipChangeResultPlugIn>(p => p.ShowResultAsync(relationshipType, requestType, res, guildMasterId)).ConfigureAwait(false);
+    }
+
+    private async ValueTask RequestAsync(Player player, Player? targetPlayer, ushort targetPlayerId, GuildRelationshipType relationshipType, GuildRelationshipRequestType requestType)
+    {
         var (success, guildData) = await this.CommonChecksAsync(player, targetPlayerId, relationshipType, requestType).ConfigureAwait(false);
         if (!success || guildData is null)
         {
@@ -34,8 +140,6 @@ public class GuildRelationshipChangeAction
 
         var (sourceGuildId, serverContext, sourceGuild) = guildData;
 
-        // Find the target player
-        var targetPlayer = await player.GetObservingPlayerWithIdAsync(targetPlayerId).ConfigureAwait(false);
         if (targetPlayer?.GuildStatus is not { } targetGuildStatus
             || await serverContext.GuildServer.GetGuildAsync(targetGuildStatus.GuildId).ConfigureAwait(false) is not { Name: not null } targetGuild)
         {
@@ -125,94 +229,6 @@ public class GuildRelationshipChangeAction
             player,
             relationshipType,
             requestType)).ConfigureAwait(false);
-    }
-
-    /// <summary>
-    /// Handles an incoming relationship leave request from a guild master.
-    /// Validates the request and processes the leave action.
-    /// </summary>
-    /// <param name="player">The player requesting the relationship change.</param>
-    /// <param name="targetGuildName">The name of the guild which should be removed. If <see langword="null"/>, then the own guild should be removed.</param>
-    public async ValueTask RequestLeaveAllianceAsync(Player player, string? targetGuildName = null)
-    {
-        var (success, guildData) = await this.CommonChecksAsync(player, 0, GuildRelationshipType.Alliance, GuildRelationshipRequestType.Leave).ConfigureAwait(false);
-        if (!success || guildData is null)
-        {
-            return;
-        }
-
-        var (sourceGuildId, serverContext, sourceGuild) = guildData;
-
-        var targetGuildId = sourceGuildId;
-        var leaveWithOwnGuild = string.IsNullOrEmpty(targetGuildName) || sourceGuild.Name == targetGuildName;
-        if (!leaveWithOwnGuild)
-        {
-            if (!await serverContext.GuildServer.IsAllianceMasterAsync(sourceGuildId).ConfigureAwait(false))
-            {
-                await player.InvokeViewPlugInAsync<IGuildRelationshipChangeResultPlugIn>(p => p.ShowResultAsync(GuildRelationshipType.Alliance, GuildRelationshipRequestType.Leave, GuildRelationshipChangeResultType.NoAuthorization, null)).ConfigureAwait(false);
-                return;
-            }
-
-            targetGuildId = await serverContext.GuildServer.GetGuildIdByNameAsync(targetGuildName!).ConfigureAwait(false);
-        }
-
-        var removeSuccess = await serverContext.GuildServer.RemoveAllianceAsync(targetGuildId).ConfigureAwait(false);
-        await player.InvokeViewPlugInAsync<IGuildRelationshipChangeResultPlugIn>(p => p.ShowRemoveResultAsync(removeSuccess)).ConfigureAwait(false);
-    }
-
-    /// <summary>
-    /// Processes the response from the target guild master to an alliance request.
-    /// </summary>
-    /// <param name="player">The target guild master who is responding.</param>
-    /// <param name="relationshipType">The type of relationship change (Alliance or Hostility).</param>
-    /// <param name="requestType">The type of request (Join or Leave).</param>
-    /// <param name="accepted">Whether the relationship change was accepted.</param>
-    public async ValueTask ProcessResponseAsync(Player player, GuildRelationshipType relationshipType, GuildRelationshipRequestType requestType, bool accepted)
-    {
-        var pending = player.PendingAllianceRequest;
-        var (requester, pendingRelationshipType, pendingRequestType) = pending;
-        player.PendingAllianceRequest = default;
-        if (pendingRelationshipType != relationshipType || pendingRequestType != requestType)
-        {
-            // No pending request or mismatch in the request details, ignore the response, leave with default state
-            return;
-        }
-
-        if (requester is null
-            || requester.GuildStatus is not { } requesterGuildStatus
-            || player.GuildStatus is not { } responderGuildStatus
-            || player.GameContext is not IGameServerContext serverContext)
-        {
-            return;
-        }
-
-        var guildMasterId = player.GetId(requester);
-        if (!accepted)
-        {
-            await requester.InvokeViewPlugInAsync<IGuildRelationshipChangeResultPlugIn>(p => p.ShowResultAsync(relationshipType, requestType, GuildRelationshipChangeResultType.RequestCancelled, guildMasterId)).ConfigureAwait(false);
-            return;
-        }
-
-        var res = pending switch
-        {
-            (_, GuildRelationshipType.Alliance, GuildRelationshipRequestType.Join) =>
-                 await serverContext.GuildServer.CreateAllianceAsync(requesterGuildStatus.GuildId, responderGuildStatus.GuildId).ConfigureAwait(false)
-                 switch
-                 {
-                     AllianceCreationResult.Success => GuildRelationshipChangeResultType.Success,
-                     AllianceCreationResult.MasterGuildNotFound or AllianceCreationResult.TargetGuildNotFound => GuildRelationshipChangeResultType.GuildNotFound,
-                     AllianceCreationResult.TargetGuildAlreadyInAlliance => GuildRelationshipChangeResultType.AlreadyInAlliance,
-                     AllianceCreationResult.MaximumAllianceSizeReached => GuildRelationshipChangeResultType.MaximumNumberOfGuildsInAllianceReached,
-                     _ => GuildRelationshipChangeResultType.Failed,
-                 },
-            (_, GuildRelationshipType.Hostility, _) => await serverContext.GuildServer.SetHostilityAsync(requesterGuildStatus.GuildId, responderGuildStatus.GuildId, pendingRequestType == GuildRelationshipRequestType.Join).ConfigureAwait(false)
-                ? GuildRelationshipChangeResultType.Success
-                : GuildRelationshipChangeResultType.Failed,
-            _ => GuildRelationshipChangeResultType.Failed,
-        };
-
-        await requester.InvokeViewPlugInAsync<IGuildRelationshipChangeResultPlugIn>(p => p.ShowResultAsync(relationshipType, requestType, res, guildMasterId)).ConfigureAwait(false);
-        await player.InvokeViewPlugInAsync<IGuildRelationshipChangeResultPlugIn>(p => p.ShowResultAsync(relationshipType, requestType, res, guildMasterId)).ConfigureAwait(false);
     }
 
     private async ValueTask<(bool Success, GuildData? GuildData)> CommonChecksAsync(Player player, ushort? targetPlayerId, GuildRelationshipType relationshipType, GuildRelationshipRequestType requestType)

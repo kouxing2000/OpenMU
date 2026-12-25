@@ -2098,4 +2098,151 @@
   <data name="KalimaGateOnKundunKilledPlugInConfiguration_WarpDelay_Name" xml:space="preserve">
     <value>入口开始传送前的延迟</value>
   </data>
+  <data name="BotGuildPlugIn_Name" xml:space="preserve">
+    <value>电脑战盟</value>
+  </data>
+  <data name="BotGuildPlugIn_Description" xml:space="preserve">
+    <value>把电脑玩家分成两个阵营的战盟：一半站在玩家一边，另一半与玩家为敌。盟主用 /war 加敌方战盟名宣战，双方阵营都会参战。相关命令：/guilds、/ally 和 /recruit。</value>
+  </data>
+  <data name="BotGuildConfiguration_GuildsPerCamp_Name" xml:space="preserve">
+    <value>每个阵营的战盟数</value>
+  </data>
+  <data name="BotGuildConfiguration_GuildsPerCamp_Description" xml:space="preserve">
+    <value>每台游戏服务器上两个阵营各有多少个电脑战盟。一个联盟最多 5 个战盟，其中一个是玩家的战盟。100 级以上的电脑玩家不够时，战盟会少一些。</value>
+  </data>
+  <data name="BotGuildConfiguration_AllyGuildNames_Name" xml:space="preserve">
+    <value>友方战盟名</value>
+  </data>
+  <data name="BotGuildConfiguration_AllyGuildNames_Description" xml:space="preserve">
+    <value>站在玩家一边的电脑战盟的名字，用逗号分隔，每个最多 8 个字符。战盟属于哪个阵营由名字决定，所以请在第一次启用之前定好名字。</value>
+  </data>
+  <data name="BotGuildConfiguration_EnemyGuildNames_Name" xml:space="preserve">
+    <value>敌方战盟名</value>
+  </data>
+  <data name="BotGuildConfiguration_EnemyGuildNames_Description" xml:space="preserve">
+    <value>与玩家为敌的电脑战盟的名字，用逗号分隔，每个最多 8 个字符。战盟属于哪个阵营由名字决定，所以请在第一次启用之前定好名字。</value>
+  </data>
+  <data name="BotGuildConfiguration_JoinPlayerAlliance_Name" xml:space="preserve">
+    <value>友方战盟自动加入玩家联盟</value>
+  </data>
+  <data name="BotGuildConfiguration_JoinPlayerAlliance_Description" xml:space="preserve">
+    <value>玩家盟主进入游戏后，友方阵营的战盟自动加入其联盟。关闭后，由盟主用 /ally 邀请。</value>
+  </data>
+  <data name="BotGuildConfiguration_AreCampsHostile_Name" xml:space="preserve">
+    <value>两个阵营互相敌对</value>
+  </data>
+  <data name="BotGuildConfiguration_AreCampsHostile_Description" xml:space="preserve">
+    <value>两个阵营的联盟互为敌对战盟，随时可以攻击对方成员而不会红名。在盟战之外，电脑玩家不会主动挑起这种战斗。</value>
+  </data>
+  <data name="BotGuildConfiguration_AcceptWars_Name" xml:space="preserve">
+    <value>接受盟战</value>
+  </data>
+  <data name="BotGuildConfiguration_AcceptWars_Description" xml:space="preserve">
+    <value>电脑盟主是否接受盟战。</value>
+  </data>
+  <data name="BotGuildConfiguration_AcceptAlliances_Name" xml:space="preserve">
+    <value>接受联盟</value>
+  </data>
+  <data name="BotGuildConfiguration_AcceptAlliances_Description" xml:space="preserve">
+    <value>友方阵营的盟主是否接受联盟请求。</value>
+  </data>
+  <data name="BotGuildConfiguration_AcceptJoinRequests_Name" xml:space="preserve">
+    <value>接受入盟申请</value>
+  </data>
+  <data name="BotGuildConfiguration_AcceptJoinRequests_Description" xml:space="preserve">
+    <value>电脑盟主是否接受玩家加入战盟。</value>
+  </data>
+  <data name="BotGuildConfiguration_MinimumWarFighters_Name" xml:space="preserve">
+    <value>盟战最少参战人数</value>
+  </data>
+  <data name="BotGuildConfiguration_MinimumWarFighters_Description" xml:space="preserve">
+    <value>盟战中电脑一方至少有这么多人参战，即使玩家独自一人。</value>
+  </data>
+  <data name="BotGuildConfiguration_MaximumWarFighters_Name" xml:space="preserve">
+    <value>盟战每方最多参战人数</value>
+  </data>
+  <data name="BotGuildConfiguration_MaximumWarFighters_Description" xml:space="preserve">
+    <value>盟战中每一方最多有多少人参战。双方人数相同。</value>
+  </data>
+  <data name="BotGuildConfiguration_MaximumWarMinutes_Name" xml:space="preserve">
+    <value>盟战最长时间（分钟）</value>
+  </data>
+  <data name="BotGuildConfiguration_MaximumWarMinutes_Description" xml:space="preserve">
+    <value>超过这个时间后，得分高的战盟获胜。平分时，下一次击杀决定胜负。</value>
+  </data>
+  <data name="BotGuildConfiguration_MinimumWarScore_Name" xml:space="preserve">
+    <value>最低获胜分数</value>
+  </data>
+  <data name="BotGuildConfiguration_MinimumWarScore_Description" xml:space="preserve">
+    <value>人数较少时，与电脑战盟的盟战需要多少分获胜。击杀一人得 1 分，击杀盟主得 2 分。</value>
+  </data>
+  <data name="BotGuildConfiguration_WarScorePerFighter_Name" xml:space="preserve">
+    <value>每名参战者增加的获胜分数</value>
+  </data>
+  <data name="BotGuildConfiguration_WarScorePerFighter_Description" xml:space="preserve">
+    <value>获胜分数随盟战规模增加：每方参战人数乘以这个数值。</value>
+  </data>
+  <data name="BotGuildConfiguration_MaximumWarScore_Name" xml:space="preserve">
+    <value>最高获胜分数</value>
+  </data>
+  <data name="BotGuildConfiguration_MaximumWarScore_Description" xml:space="preserve">
+    <value>获胜分数不会超过这个数值。</value>
+  </data>
+  <data name="GuildsChatCommandPlugIn_Name" xml:space="preserve">
+    <value>电脑战盟聊天命令</value>
+  </data>
+  <data name="GuildsChatCommandPlugIn_Description" xml:space="preserve">
+    <value>列出电脑战盟及其阵营、盟主、在线人数和平均等级。</value>
+  </data>
+  <data name="RecruitChatCommandPlugIn_Name" xml:space="preserve">
+    <value>招募聊天命令</value>
+  </data>
+  <data name="RecruitChatCommandPlugIn_Description" xml:space="preserve">
+    <value>将盟友阵营的一名电脑玩家招入自己的战盟：指定名字的，或最合适的一名。</value>
+  </data>
+  <data name="AllyChatCommandPlugIn_Name" xml:space="preserve">
+    <value>结盟聊天命令</value>
+  </data>
+  <data name="AllyChatCommandPlugIn_Description" xml:space="preserve">
+    <value>请求指定名字的盟友战盟（不指定则为全部）加入自己战盟的联盟。</value>
+  </data>
+  <data name="BotConfiguration_FollowMode_Name" xml:space="preserve">
+    <value>电脑玩家跟随玩家</value>
+  </data>
+  <data name="BotConfiguration_FollowMode_Description" xml:space="preserve">
+    <value>玩家在某地图停留片刻后，哪些电脑玩家会自动前往该地图。它们会留在玩家周围，并跟随到下一张地图。关闭：它们各走各的路，只有玩家输入 /gather 时才会前来。无需重启即可生效。</value>
+  </data>
+  <data name="BotFollowMode_Off" xml:space="preserve">
+    <value>关闭</value>
+  </data>
+  <data name="BotFollowMode_StrongEnough" xml:space="preserve">
+    <value>仅限实力足以应付该地图的电脑玩家</value>
+  </data>
+  <data name="BotFollowMode_Everyone" xml:space="preserve">
+    <value>所有电脑玩家（不限等级、装备和金钱）</value>
+  </data>
+  <data name="GatherChatCommandPlugIn_Name" xml:space="preserve">
+    <value>集合聊天命令</value>
+  </data>
+  <data name="GatherChatCommandPlugIn_Description" xml:space="preserve">
+    <value>处理聊天命令 /gather：将服务器上所有电脑玩家召集到玩家所在的地图，直到玩家离开该地图。/gather off 让它们离开。</value>
+  </data>
+  <data name="PvpSwitchPlugIn_Name" xml:space="preserve">
+    <value>PvP 开关</value>
+  </data>
+  <data name="PvpSwitchPlugIn_Description" xml:space="preserve">
+    <value>开启或关闭野外玩家与电脑玩家之间的战斗，也可用聊天命令 /pvp 切换。盟战、决斗、允许玩家对战的活动、战盟足球和攻城战不受影响。</value>
+  </data>
+  <data name="PvpSwitchConfiguration_IsPvpEnabled_Name" xml:space="preserve">
+    <value>启用 PvP</value>
+  </data>
+  <data name="PvpSwitchConfiguration_IsPvpEnabled_Description" xml:space="preserve">
+    <value>玩家和电脑玩家在野外能否互相伤害。聊天命令 /pvp on 和 /pvp off 会更改此值。</value>
+  </data>
+  <data name="PvpChatCommandPlugIn_Name" xml:space="preserve">
+    <value>PvP 聊天命令</value>
+  </data>
+  <data name="PvpChatCommandPlugIn_Description" xml:space="preserve">
+    <value>处理聊天命令 /pvp：/pvp on 和 /pvp off 切换玩家之间的战斗，/pvp 显示当前状态。</value>
+  </data>
 </root>

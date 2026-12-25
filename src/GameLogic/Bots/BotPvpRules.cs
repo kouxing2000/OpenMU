@@ -4,6 +4,9 @@
 
 namespace MUnique.OpenMU.GameLogic.Bots;
 
+using MUnique.OpenMU.GameLogic.Offline;
+using MUnique.OpenMU.GameLogic.PlugIns;
+
 /// <summary>
 /// The single source of truth for when a server-side bot may attack a player.
 /// </summary>
@@ -12,8 +15,9 @@ namespace MUnique.OpenMU.GameLogic.Bots;
 /// is a broken toy - it can be killed penalty-free forever, loses the warp command, and visibly
 /// marks itself as a misbehaving AI. The game escalates the killer's hero state (see
 /// <c>PlayerKillerStatePlugIn</c>) unless the victim is already an outlaw or the kill happened
-/// in active self-defense (duels and rival-guild wars are exempt as well, but bots have neither),
-/// so those two cases are exactly what this rule allows.
+/// in active self-defense, so those two cases are what this rule allows. On top of that come the kills
+/// which are free by agreement: opponents of a guild war (see <see cref="BotWarRules"/>), and members of
+/// a rival guild - but a bot strikes a rival only to defend itself, it never starts such a fight.
 /// The bot's grudge memory (<see cref="Offline.OfflinePlayer.RecentAggressor"/>, ~5 minutes, and the
 /// revenge march after a death) is deliberately longer than the game's self-defense window: the
 /// grudge only decides WHOM the bot prioritizes and where it walks; whether it may actually strike
@@ -29,6 +33,12 @@ public static class BotPvpRules
     /// attacking, every damaging hit renews the window, so the margin never interrupts an ongoing fight.
     /// </summary>
     private static readonly TimeSpan SelfDefenseSafetyMargin = TimeSpan.FromSeconds(3);
+
+    /// <summary>
+    /// How long a bot defends itself against the hit of a rival guild member. The game keeps no
+    /// self-defense state between rivals, so the bot keeps the same time on its own.
+    /// </summary>
+    private static readonly TimeSpan RivalSelfDefenseDuration = TimeSpan.FromMinutes(1);
 
     /// <summary>
     /// Determines whether the bot may legally attack the given player, i.e. without any risk of
@@ -48,6 +58,18 @@ public static class BotPvpRules
             && ReferenceEquals(target.CurrentMiniGame, miniGame))
         {
             return true;
+        }
+
+        // Opponents of a guild war - such kills only count for the score of the war.
+        if (BotWarRules.AreOpponents(bot, target))
+        {
+            return true;
+        }
+
+        // The fights in the open world can be switched off. The attack would have no effect then.
+        if (!PvpSwitchPlugIn.IsFightAllowed(bot, target))
+        {
+            return false;
         }
 
         // Outlaws are fair game for everyone - killing them never escalates the killer's state.
@@ -71,6 +93,14 @@ public static class BotPvpRules
             return true;
         }
 
-        return false;
+        return bot is OfflinePlayer offlinePlayer
+               && offlinePlayer.WasHitRecentlyBy(target, RivalSelfDefenseDuration)
+               && AreRivals(bot, target);
     }
+
+    private static bool AreRivals(Player bot, Player target)
+        => bot.GuildStatus is { } ownGuild
+           && target.GuildStatus is { } targetGuild
+           && bot.GameContext is IGameServerContext gameContext
+           && gameContext.AreGuildsRival(ownGuild.GuildId, targetGuild.GuildId);
 }

@@ -2639,4 +2639,151 @@
   <data name="InitialItem_Duration_Description" xml:space="preserve">
     <value>The time for which the item is usable, starting when the character is created. 0 means that the item doesn't expire. A time-limited item can't be traded or stored, and it stays in the inventory without effect when it expired.</value>
   </data>
+  <data name="BotGuildPlugIn_Name" xml:space="preserve">
+    <value>Bot guilds</value>
+  </data>
+  <data name="BotGuildPlugIn_Description" xml:space="preserve">
+    <value>Organizes the bots in the guilds of two camps: one half fights on the side of the players, the other half against them. A guild master calls both camps into a guild war with /war and the name of an enemy guild. The commands /guilds, /ally and /recruit belong to it.</value>
+  </data>
+  <data name="BotGuildConfiguration_GuildsPerCamp_Name" xml:space="preserve">
+    <value>Guilds per camp</value>
+  </data>
+  <data name="BotGuildConfiguration_GuildsPerCamp_Description" xml:space="preserve">
+    <value>The number of bot guilds in each of the two camps, per game server. An alliance has at most 5 guilds, and the guild of the player is one of them. With fewer bots of level 100 or higher, there are fewer guilds.</value>
+  </data>
+  <data name="BotGuildConfiguration_AllyGuildNames_Name" xml:space="preserve">
+    <value>Names of the ally guilds</value>
+  </data>
+  <data name="BotGuildConfiguration_AllyGuildNames_Description" xml:space="preserve">
+    <value>The names of the bot guilds which fight on the side of the players, separated by commas, at most 8 characters each. The camp of a guild follows from its name, so choose the names before the first activation.</value>
+  </data>
+  <data name="BotGuildConfiguration_EnemyGuildNames_Name" xml:space="preserve">
+    <value>Names of the enemy guilds</value>
+  </data>
+  <data name="BotGuildConfiguration_EnemyGuildNames_Description" xml:space="preserve">
+    <value>The names of the bot guilds which fight against the players, separated by commas, at most 8 characters each. The camp of a guild follows from its name, so choose the names before the first activation.</value>
+  </data>
+  <data name="BotGuildConfiguration_JoinPlayerAlliance_Name" xml:space="preserve">
+    <value>Allies join the player's alliance</value>
+  </data>
+  <data name="BotGuildConfiguration_JoinPlayerAlliance_Description" xml:space="preserve">
+    <value>The guilds of the ally camp join the alliance of a player's guild as soon as its guild master is in the game. If it's switched off, the guild master asks them with /ally.</value>
+  </data>
+  <data name="BotGuildConfiguration_AreCampsHostile_Name" xml:space="preserve">
+    <value>Camps are hostile</value>
+  </data>
+  <data name="BotGuildConfiguration_AreCampsHostile_Description" xml:space="preserve">
+    <value>The alliances of both camps are hostile guilds to each other, so their members can be attacked at any time without becoming a player killer. The bots never start such a fight outside of a guild war.</value>
+  </data>
+  <data name="BotGuildConfiguration_AcceptWars_Name" xml:space="preserve">
+    <value>Accept guild wars</value>
+  </data>
+  <data name="BotGuildConfiguration_AcceptWars_Description" xml:space="preserve">
+    <value>Whether the masters of the bot guilds accept a guild war.</value>
+  </data>
+  <data name="BotGuildConfiguration_AcceptAlliances_Name" xml:space="preserve">
+    <value>Accept alliances</value>
+  </data>
+  <data name="BotGuildConfiguration_AcceptAlliances_Description" xml:space="preserve">
+    <value>Whether the masters of the guilds of the ally camp accept the request for an alliance.</value>
+  </data>
+  <data name="BotGuildConfiguration_AcceptJoinRequests_Name" xml:space="preserve">
+    <value>Accept new members</value>
+  </data>
+  <data name="BotGuildConfiguration_AcceptJoinRequests_Description" xml:space="preserve">
+    <value>Whether the masters of the bot guilds accept players as members.</value>
+  </data>
+  <data name="BotGuildConfiguration_MinimumWarFighters_Name" xml:space="preserve">
+    <value>Minimum war fighters</value>
+  </data>
+  <data name="BotGuildConfiguration_MinimumWarFighters_Description" xml:space="preserve">
+    <value>The bot side of a guild war has at least this number of fighters, even when the player comes alone.</value>
+  </data>
+  <data name="BotGuildConfiguration_MaximumWarFighters_Name" xml:space="preserve">
+    <value>Maximum war fighters per side</value>
+  </data>
+  <data name="BotGuildConfiguration_MaximumWarFighters_Description" xml:space="preserve">
+    <value>The highest number of fighters on each side of a guild war. Both sides get the same number.</value>
+  </data>
+  <data name="BotGuildConfiguration_MaximumWarMinutes_Name" xml:space="preserve">
+    <value>Maximum war duration (minutes)</value>
+  </data>
+  <data name="BotGuildConfiguration_MaximumWarMinutes_Description" xml:space="preserve">
+    <value>After this time, the guild with the higher score wins. On a draw, the next kill decides.</value>
+  </data>
+  <data name="BotGuildConfiguration_MinimumWarScore_Name" xml:space="preserve">
+    <value>Lowest winning score</value>
+  </data>
+  <data name="BotGuildConfiguration_MinimumWarScore_Description" xml:space="preserve">
+    <value>The score which wins a guild war against bots with few fighters. A kill counts 1 point, a killed guild master 2.</value>
+  </data>
+  <data name="BotGuildConfiguration_WarScorePerFighter_Name" xml:space="preserve">
+    <value>Winning score per fighter</value>
+  </data>
+  <data name="BotGuildConfiguration_WarScorePerFighter_Description" xml:space="preserve">
+    <value>The winning score rises with the size of the war: the number of fighters per side times this value.</value>
+  </data>
+  <data name="BotGuildConfiguration_MaximumWarScore_Name" xml:space="preserve">
+    <value>Highest winning score</value>
+  </data>
+  <data name="BotGuildConfiguration_MaximumWarScore_Description" xml:space="preserve">
+    <value>The winning score never gets higher than this value.</value>
+  </data>
+  <data name="GuildsChatCommandPlugIn_Name" xml:space="preserve">
+    <value>Bot guilds chat command</value>
+  </data>
+  <data name="GuildsChatCommandPlugIn_Description" xml:space="preserve">
+    <value>Lists the guilds of the bots with their camp, master, members in the game and average level.</value>
+  </data>
+  <data name="RecruitChatCommandPlugIn_Name" xml:space="preserve">
+    <value>Recruit chat command</value>
+  </data>
+  <data name="RecruitChatCommandPlugIn_Description" xml:space="preserve">
+    <value>Takes a bot of the ally camp into the own guild: the one with the given name, otherwise the most suitable one.</value>
+  </data>
+  <data name="AllyChatCommandPlugIn_Name" xml:space="preserve">
+    <value>Ally chat command</value>
+  </data>
+  <data name="AllyChatCommandPlugIn_Description" xml:space="preserve">
+    <value>Asks the guild of the ally camp with the given name, or all of them, to join the alliance of the own guild.</value>
+  </data>
+  <data name="BotConfiguration_FollowMode_Name" xml:space="preserve">
+    <value>Bots follow players</value>
+  </data>
+  <data name="BotConfiguration_FollowMode_Description" xml:space="preserve">
+    <value>Which bots come on their own to the map on which a player stays for a while. They stay around the player and follow to the next map. Off: they go their own ways and only come when a player calls them with '/gather'. Applied without a restart.</value>
+  </data>
+  <data name="BotFollowMode_Off" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="BotFollowMode_StrongEnough" xml:space="preserve">
+    <value>Only bots which are strong enough for the map</value>
+  </data>
+  <data name="BotFollowMode_Everyone" xml:space="preserve">
+    <value>All bots, regardless of level, equipment and money</value>
+  </data>
+  <data name="GatherChatCommandPlugIn_Name" xml:space="preserve">
+    <value>Gather chat command</value>
+  </data>
+  <data name="GatherChatCommandPlugIn_Description" xml:space="preserve">
+    <value>Handles the chat command '/gather'. Calls all bots of the server to the map of the player, where they stay until the player leaves it. '/gather off' releases them.</value>
+  </data>
+  <data name="PvpSwitchPlugIn_Name" xml:space="preserve">
+    <value>PvP switch</value>
+  </data>
+  <data name="PvpSwitchPlugIn_Description" xml:space="preserve">
+    <value>Switches the fights between players and bots in the open world on or off, also by the chat command '/pvp'. Guild wars, duels, mini games with player killing, battle soccer and the castle siege stay possible.</value>
+  </data>
+  <data name="PvpSwitchConfiguration_IsPvpEnabled_Name" xml:space="preserve">
+    <value>PvP enabled</value>
+  </data>
+  <data name="PvpSwitchConfiguration_IsPvpEnabled_Description" xml:space="preserve">
+    <value>Whether players and bots can damage each other in the open world. The chat command '/pvp on' and '/pvp off' changes this value.</value>
+  </data>
+  <data name="PvpChatCommandPlugIn_Name" xml:space="preserve">
+    <value>PvP chat command</value>
+  </data>
+  <data name="PvpChatCommandPlugIn_Description" xml:space="preserve">
+    <value>Handles the chat command '/pvp'. '/pvp on' and '/pvp off' switch the fights between players, '/pvp' shows the current state.</value>
+  </data>
 </root>

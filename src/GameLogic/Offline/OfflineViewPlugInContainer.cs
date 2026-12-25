@@ -10,12 +10,15 @@ using MUnique.OpenMU.PlugIns;
 
 /// <summary>
 /// A plugin container for the <see cref="OfflinePlayer"/>, providing stub implementations
-/// of client-facing views necessary for successful safe-zone respawns.
+/// of client-facing views necessary for successful safe-zone respawns, and - for the server-side
+/// bots - of the views which ask a guild master for an answer.
 /// </summary>
 internal sealed class OfflineViewPlugInContainer : ICustomPlugInContainer<IViewPlugIn>
 {
     private readonly IRespawnAfterDeathPlugIn _respawnPlugIn = new OfflineRespawnPlugIn();
     private readonly IMapChangePlugIn _mapChangePlugIn;
+    private readonly OfflinePlayer _player;
+    private readonly Bots.BotGuildRequestView _guildRequestView;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="OfflineViewPlugInContainer"/> class.
@@ -23,7 +26,9 @@ internal sealed class OfflineViewPlugInContainer : ICustomPlugInContainer<IViewP
     /// <param name="player">The offline player.</param>
     public OfflineViewPlugInContainer(OfflinePlayer player)
     {
+        this._player = player;
         this._mapChangePlugIn = new OfflineMapChangePlugIn(player);
+        this._guildRequestView = new Bots.BotGuildRequestView(player);
     }
 
     /// <inheritdoc/>
@@ -38,6 +43,12 @@ internal sealed class OfflineViewPlugInContainer : ICustomPlugInContainer<IViewP
         if (typeof(T) == typeof(IMapChangePlugIn))
         {
             return (T)this._mapChangePlugIn;
+        }
+
+        // Only the bots answer on their own - the guild of an offline leveling player is none of its business.
+        if (this._player.Account?.IsBot == true)
+        {
+            return this._guildRequestView as T;
         }
 
         return null;

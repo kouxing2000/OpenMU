@@ -52,9 +52,9 @@ public class GuildWarScore : INotifyPropertyChanged
     public bool HasEnded => this._endedEarly || this._firstGuildScore >= this.MaximumScore || this._secondGuildScore >= this.MaximumScore;
 
     /// <summary>
-    /// Gets the maximum score.
+    /// Gets or sets the maximum score. It can only be changed as long as the war did not start.
     /// </summary>
-    public byte MaximumScore { get; init; }
+    public byte MaximumScore { get; set; }
 
     /// <summary>
     /// Gets the winners of the guild war. It's <c>null</c> when the war ended without winners, see <see cref="Cancel"/>.

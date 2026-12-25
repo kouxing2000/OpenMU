@@ -512,6 +512,12 @@ public sealed class CombatHandler
         this._tickBestSkill = null;
         this._tickBestSkillComputed = false;
 
+        // At war, the opponents have priority over everything else.
+        if (this.IsBot && this.TryTargetWarOpponent())
+        {
+            return;
+        }
+
         // Self-defense has priority over farming: a player who recently attacked this bot becomes the
         // target, as long as they are still viable and anywhere near. Without this the bot placidly
         // keeps hitting monsters while a player kills it. The aggressor memory only sets the PRIORITY,
@@ -540,7 +546,7 @@ public sealed class CombatHandler
             // monsters are still part of the pack an area skill hits.
             var pool = this.IsBot ? this.PreferUnclaimedTargets(targets) : targets;
             var candidates = pool
-                .Where(m => m.Id != this._unreachableTargetId || DateTime.UtcNow >= this._unreachableTargetUntilUtc)
+                .Where(m => !this.IsMarkedAsUnreachable(m))
                 .OrderBy(m => m.GetDistanceTo(this._player))
                 .Take(this.IsBot ? 2 : 1)
                 .ToList();
@@ -556,6 +562,41 @@ public sealed class CombatHandler
         this._nearbyMonsterCount = targets.Count;
         this._targetsAroundCurrent = CountPackAround(this._currentTarget, targets);
     }
+
+    /// <summary>
+    /// Targets the closest opponent of a war in which the bot fights. The bot sticks to an opponent it
+    /// already fights, instead of switching to whoever comes closer.
+    /// </summary>
+    /// <returns><c>true</c>, if the bot has such a target.</returns>
+    private bool TryTargetWarOpponent()
+    {
+        if (!BotWarRules.IsAtWar(this._player)
+            || this._player.CurrentMap is not { } map)
+        {
+            return false;
+        }
+
+        var opponents = map.GetAttackablesInRange(this._player.Position, this.HuntingRange)
+            .OfType<Player>()
+            .Where(player => BotWarRules.IsAttackableOpponent(this._player, player))
+            .ToList<IAttackable>();
+        var target = opponents.FirstOrDefault(opponent => ReferenceEquals(opponent, this._currentTarget) && !this.IsMarkedAsUnreachable(opponent))
+                     ?? opponents
+                         .Where(opponent => !this.IsMarkedAsUnreachable(opponent))
+                         .MinBy(opponent => opponent.GetDistanceTo(this._player));
+        if (target is null)
+        {
+            return false;
+        }
+
+        this._currentTarget = target;
+        this._nearbyMonsterCount = opponents.Count;
+        this._targetsAroundCurrent = CountPackAround(target, opponents);
+        return true;
+    }
+
+    private bool IsMarkedAsUnreachable(IAttackable target)
+        => target.Id == this._unreachableTargetId && DateTime.UtcNow < this._unreachableTargetUntilUtc;
 
     /// <summary>
     /// Prefers monsters no other bot outside the party is already hunting. If every monster in range is
@@ -729,8 +770,9 @@ public sealed class CombatHandler
         // deliberately spared - a bot's self-defense must never splash uninvolved players, no
         // matter what it casts. Inside a mini game with free player killing (Chaos Castle) there
         // are no uninvolved players, so the skill splashes the other participants like any area
-        // skill would. The legality re-check right at the strike closes the last race: the target
-        // was legal when it was picked, but the situation may have changed in the meantime.
+        // skill would, and in a war it splashes the opponents, but nobody else. The legality re-check
+        // right at the strike closes the last race: the target was legal when it was picked, but the
+        // situation may have changed in the meantime.
         IEnumerable<Player> playerTargets;
         if (this._player.CurrentMiniGame is { AllowPlayerKilling: true })
         {
@@ -738,6 +780,14 @@ public sealed class CombatHandler
                     .GetAttackablesInRange(target.Position, skill.Range)
                     .OfType<Player>()
                     .Where(p => !ReferenceEquals(p, this._player))
+                ?? [];
+        }
+        else if (target is Player opponent && BotWarRules.AreOpponents(this._player, opponent))
+        {
+            playerTargets = this._player.CurrentMap?
+                    .GetAttackablesInRange(target.Position, skill.Range)
+                    .OfType<Player>()
+                    .Where(p => BotWarRules.AreOpponents(this._player, p))
                 ?? [];
         }
         else

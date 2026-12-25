@@ -25,10 +25,11 @@ public class BotSelfDefensePlugIn : IAttackableGotHitPlugIn
     {
         if (attackable is OfflinePlayer bot
             && bot.Account?.IsBot == true
-            && bot.CurrentMiniGame is null // event fights (Chaos Castle) leave no grudge outside
+            && bot.CurrentMiniGame is null // event fights (Chaos Castle) and wars leave no grudge outside
             && attacker is Player aggressor
             && aggressor is not OfflinePlayer
-            && !ReferenceEquals(aggressor, attackable))
+            && !ReferenceEquals(aggressor, attackable)
+            && !BotWarRules.AreOpponents(bot, aggressor))
         {
             bot.RegisterAggressor(aggressor);
         }

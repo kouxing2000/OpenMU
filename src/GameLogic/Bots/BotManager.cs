@@ -7,6 +7,7 @@ namespace MUnique.OpenMU.GameLogic.Bots;
 using System.Collections.Concurrent;
 using System.Linq;
 using MUnique.OpenMU.GameLogic.Offline;
+using MUnique.OpenMU.Interfaces;
 
 /// <summary>
 /// Manages the lifecycle of server-side bots.
@@ -136,7 +137,12 @@ public sealed class BotManager
     /// <returns>The name of the stopped bot's character, or null if no bot was active.</returns>
     public async ValueTask<string?> StopRandomBotAsync()
     {
-        var key = this._bots.Keys.ToList().SelectRandom();
+        // A guild master has to stay reachable for the requests of the players, and a fighter for its war.
+        var key = this._bots
+            .Where(entry => entry.Value.GuildStatus?.Position != GuildPosition.GuildMaster && entry.Value.GuildWarContext is null)
+            .Select(entry => entry.Key)
+            .ToList()
+            .SelectRandom();
         if (key is null || !this._bots.TryRemove(key, out var bot))
         {
             return null;
@@ -249,7 +255,7 @@ public sealed class BotManager
     public async ValueTask FormPartiesAsync(IGameContext gameContext)
     {
         var candidates = this._bots.Values
-            .Where(b => b.Party is null && b.Attributes is not null && b.MarketShift is null)
+            .Where(b => b.Party is null && b.Attributes is not null && b.MarketShift is null && b.GuildWarContext is null)
             .OrderBy(BotResetHandler.GetEffectiveLevel)
             .ToList();
 
