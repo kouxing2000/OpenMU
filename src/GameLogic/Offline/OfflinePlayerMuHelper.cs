@@ -219,7 +219,10 @@ public sealed class OfflinePlayerMuHelper : AsyncDisposable
         var isInSiege = this._player.SiegeOrder is not null;
         if (!isInSiege)
         {
-            await this._itemPickupHandler.PickupItemsAsync().ConfigureAwait(false);
+            // Almost every monster drops something. The team of a player collects it after the fight, otherwise
+            // it would run after the money while the player fights alone.
+            var mayWalk = !this._player.IsTeamMember || !this._combatHandler.HasTargetInHuntingRange();
+            await this._itemPickupHandler.PickupItemsAsync(mayWalk).ConfigureAwait(false);
         }
 
         if (this._player.IsWalking)

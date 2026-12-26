@@ -465,7 +465,17 @@ goes: three seconds after the player arrived on another map, it stands next to t
 player, without a fare and no matter how strong the map is. The same applies when the
 player warps on the same map. The followers of a party stay three to five tiles away from
 their leader, each at its own place, and don't share a spot when they fight the same
-monster. Where the terrain leaves no room for that, they come closer. It does no errands meanwhile, and the presence rotation
+monster. Where the terrain leaves no room for that, they come closer.
+
+The player decides where the team hunts, so the team fights every monster within eight
+tiles of the player, even one which is too strong for a bot on its own, and collects the
+drops only when nothing is left to fight. When the player attacks a member of a rival
+guild, or such a member attacks somebody of the party, the bots help as long as the fight
+lasts and for one minute after the last hit. The same applies to other bots in the party of
+a player. A bot which belongs to no guild, like a companion, stays out of it, because a
+kill would make it an outlaw.
+
+A member of the team does no errands meanwhile, and the presence rotation
 leaves it in the game. It enters Blood Castle, Devil Square and the other events
 together with the player, regardless of its level, its class and a ticket; only the
 player needs those. Chaos Castle allows no parties, so the team ends there.

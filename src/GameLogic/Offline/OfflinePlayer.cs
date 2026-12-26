@@ -212,6 +212,11 @@ public class OfflinePlayer : Player
     internal bool IsTeamMember { get; set; }
 
     /// <summary>
+    /// Gets the least range in which the bot looks for monsters, no matter what its settings say.
+    /// </summary>
+    internal byte MinimumHuntingRange => this.IsTeamMember ? (byte)Bots.BotMuHelperSettings.TeamHuntingRange : (byte)0;
+
+    /// <summary>
     /// Gets or sets the order to stay around a player, given by <see cref="Bots.BotGatheringHandler"/>
     /// and carried out by <see cref="Bots.BotNavigator"/>.
     /// </summary>
@@ -304,9 +309,10 @@ public class OfflinePlayer : Player
     }
 
     /// <summary>
-    /// Registers a player who attacked this bot, so the combat AI can defend itself.
+    /// Registers a player who attacked this bot, so the combat AI can defend itself, or who fights against
+    /// the player of its team, so that it helps.
     /// </summary>
-    /// <param name="aggressor">The player who attacked this bot.</param>
+    /// <param name="aggressor">The player who attacked this bot or its team.</param>
     internal void RegisterAggressor(Player aggressor)
     {
         this._aggression = new Aggression(aggressor, DateTime.UtcNow);
@@ -314,13 +320,13 @@ public class OfflinePlayer : Player
     }
 
     /// <summary>
-    /// Determines whether the player hit this bot within the given time. Unlike the
-    /// <see cref="RecentAggressor"/>, a pending revenge doesn't count: the bot has the right to defend
+    /// Determines whether the player hit this bot, or fought against its team, within the given time. Unlike
+    /// the <see cref="RecentAggressor"/>, a pending revenge doesn't count: the bot has the right to defend
     /// itself, but not to start the next fight.
     /// </summary>
     /// <param name="player">The player.</param>
     /// <param name="period">The time.</param>
-    /// <returns><c>true</c>, if the player hit this bot recently; otherwise, <c>false</c>.</returns>
+    /// <returns><c>true</c>, if the player fought against this bot recently; otherwise, <c>false</c>.</returns>
     internal bool WasHitRecentlyBy(Player player, TimeSpan period)
         => this._lastPlayerHit is { } hit && ReferenceEquals(hit.Aggressor, player) && DateTime.UtcNow - hit.AtUtc <= period;
 

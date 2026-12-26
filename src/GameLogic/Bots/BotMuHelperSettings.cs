@@ -21,6 +21,12 @@ internal sealed class BotMuHelperSettings : IMuHelperSettings
     /// </summary>
     internal const int DefaultHuntingRange = 6;
 
+    /// <summary>
+    /// The hunting range of a bot in the team of a player, around the player. It helps with everything the
+    /// player fights, which is more than what is right next to it.
+    /// </summary>
+    internal const int TeamHuntingRange = 8;
+
     /// <inheritdoc />
     public int BasicSkillId => 0;
 

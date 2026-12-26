@@ -21,6 +21,11 @@ using MUnique.OpenMU.Pathfinding;
 /// </summary>
 public sealed class CombatHandler
 {
+    /// <summary>
+    /// How much further than the hunting range the bot goes for a player with whom it has a fight.
+    /// </summary>
+    internal const int OpponentRangeFactor = 2;
+
     private const byte DefaultRange = 1;
     private const byte BowRange = 6;
 
@@ -127,6 +132,12 @@ public sealed class CombatHandler
     /// <summary>How long an unreachable target is ignored before it may be considered again.</summary>
     private static readonly TimeSpan UnreachableTargetBlacklistDuration = TimeSpan.FromSeconds(10);
 
+    /// <summary>
+    /// How long a member of the team of a player needs no time to react to the next target, because it's still
+    /// in the middle of the fight. Otherwise the player would have killed the next monster already.
+    /// </summary>
+    private static readonly TimeSpan TeamAlertness = TimeSpan.FromSeconds(3);
+
     private static readonly TargetedSkillDefaultPlugin DefaultPlugin = new();
 
     /// <summary>
@@ -188,7 +199,7 @@ public sealed class CombatHandler
     /// <summary>
     /// Gets the hunting range in tiles.
     /// </summary>
-    public byte HuntingRange => CalculateHuntingRange(this._config);
+    public byte HuntingRange => Math.Max(CalculateHuntingRange(this._config), this._player.MinimumHuntingRange);
 
     /// <summary>
     /// Gets the position to hunt around. Dynamic so bots can roam between hunting grounds.
@@ -299,7 +310,8 @@ public sealed class CombatHandler
         // a player's own offline session must hunt exactly as fast as it always did.
         if (this.IsBot)
         {
-            if (!ReferenceEquals(previousTarget, this._currentTarget))
+            if (!ReferenceEquals(previousTarget, this._currentTarget)
+                && !(this._player.IsTeamMember && DateTime.UtcNow - this._player.LastAttackUtc < TeamAlertness))
             {
                 this._engageAtUtc = DateTime.UtcNow.AddMilliseconds(Rand.NextInt(250, 900));
             }
@@ -377,6 +389,37 @@ public sealed class CombatHandler
             }
         }
     }
+
+    /// <summary>
+    /// Determines whether the bot fights the monster in the open world. In the team of a player, the player
+    /// decides where the team hunts, so a bot doesn't stand idle next to it because a monster is too strong.
+    /// </summary>
+    /// <param name="player">The bot player.</param>
+    /// <param name="monster">The monster definition.</param>
+    /// <returns><c>true</c>, if the bot fights the monster; otherwise, <c>false</c>.</returns>
+    internal static bool IsWorthFighting(OfflinePlayer player, MonsterDefinition monster)
+        => player.IsTeamMember || IsSafeTarget(player, monster);
+
+    /// <summary>
+    /// Finds the player with whom the bot has a fight right now, see <see cref="OfflinePlayer.RecentAggressor"/>.
+    /// </summary>
+    /// <param name="player">The bot player.</param>
+    /// <param name="huntingRange">The hunting range. The bot goes further for a player than for a monster.</param>
+    /// <returns>The opponent, if there is one around who may be attacked.</returns>
+    internal static Player? FindOpponent(OfflinePlayer player, byte huntingRange)
+        => player.RecentAggressor is { } aggressor
+           && ReferenceEquals(aggressor.CurrentMap, player.CurrentMap)
+           && aggressor.IsInRange(player.Position, huntingRange * OpponentRangeFactor)
+           && BotPvpRules.IsLegalPvpTarget(player, aggressor)
+            ? aggressor
+            : null;
+
+    /// <summary>
+    /// Determines whether there is anything to fight in the hunting range.
+    /// </summary>
+    /// <returns><c>true</c>, if there is something to fight; otherwise, <c>false</c>.</returns>
+    internal bool HasTargetInHuntingRange()
+        => !this._player.IsAtSafezone() && this.GetAttackableTargetsInHuntingRange().Any(target => !this.IsMarkedAsUnreachable(target));
 
     /// <summary>
     /// Attacks an opponent of a soccer match who is after the ball or too close to the bot. The ball is more
@@ -587,9 +630,8 @@ public sealed class CombatHandler
         // outlives the game's self-defense window, and striking outside of it would turn the bot into
         // an outlaw (see BotPvpRules.IsLegalPvpTarget).
         if (this._config?.UseSelfDefense == true
-            && this._player.RecentAggressor is { } aggressor
-            && aggressor.IsInRange(this._player.Position, this.HuntingRange * 2)
-            && BotPvpRules.IsLegalPvpTarget(this._player, aggressor))
+            && FindOpponent(this._player, this.HuntingRange) is { } aggressor
+            && !this.IsMarkedAsUnreachable(aggressor))
         {
             this._currentTarget = aggressor;
             return;
@@ -831,7 +873,7 @@ public sealed class CombatHandler
             return true;
         }
 
-        return IsSafeTarget(this._player, monster.Definition);
+        return IsWorthFighting(this._player, monster.Definition);
     }
 
     private async ValueTask ExecutePhysicalAttackAsync(IAttackable target)

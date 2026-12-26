@@ -75,7 +75,8 @@ public sealed class ItemPickupHandler
     /// first, like the MU Helper of the client does. A drop which stays on the ground after a request
     /// (e.g. no inventory space, not an owner yet) or which can't be reached is ignored for a while.
     /// </remarks>
-    public async ValueTask PickupItemsAsync()
+    /// <param name="mayWalk">Whether the player may walk to a drop which is out of reach.</param>
+    public async ValueTask PickupItemsAsync(bool mayWalk = true)
     {
         if (this._config is null || this._player.CurrentMap is not { } map)
         {
@@ -117,7 +118,7 @@ public sealed class ItemPickupHandler
             }
         }
 
-        if (nearestOutOfReach is not null)
+        if (mayWalk && nearestOutOfReach is not null)
         {
             await this.WalkToDropAsync(nearestOutOfReach, now).ConfigureAwait(false);
         }

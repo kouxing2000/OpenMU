@@ -1246,10 +1246,11 @@ internal sealed partial class BotNavigator : AsyncDisposable
             return;
         }
 
-        var monsterNearLeader = map.GetAttackablesInRange(leader.Position, HuntingRange)
+        var range = Math.Max((byte)HuntingRange, this._player.MinimumHuntingRange);
+        var isFightNearLeader = CombatHandler.FindOpponent(this._player, range) is not null || map.GetAttackablesInRange(leader.Position, range)
             .OfType<Monster>()
-            .Any(m => m.IsAlive && !m.IsAtSafezone() && m.SummonedBy is null && CombatHandler.IsSafeTarget(this._player, m.Definition));
-        if (monsterNearLeader && distanceToLeader <= FollowerLeashDistance)
+            .Any(m => m.IsAlive && !m.IsAtSafezone() && m.SummonedBy is null && CombatHandler.IsWorthFighting(this._player, m.Definition));
+        if (isFightNearLeader && distanceToLeader <= FollowerLeashDistance)
         {
             // Something fightable near the leader: hold position and let the combat handler engage,
             // even when drifted out to hunting range - walking back now would interrupt the fight.
@@ -1709,7 +1710,7 @@ internal sealed partial class BotNavigator : AsyncDisposable
         // nor suppresses the stuck watchdog.
         var monstersNearby = map.GetAttackablesInRange(this._player.Position, TravelStopRange)
             .OfType<Monster>()
-            .Count(m => m.IsAlive && !m.IsAtSafezone() && m.SummonedBy is null && CombatHandler.IsSafeTarget(this._player, m.Definition));
+            .Count(m => m.IsAlive && !m.IsAtSafezone() && m.SummonedBy is null && CombatHandler.IsWorthFighting(this._player, m.Definition));
 
         // The bot counts as stuck when it has been frozen on the spot: quickly when there is nothing to
         // fight (a wedged walk or blocked path), and after a much longer grace when huntable monsters are

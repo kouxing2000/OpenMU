@@ -17,7 +17,8 @@ using MUnique.OpenMU.GameLogic.PlugIns;
 /// <c>PlayerKillerStatePlugIn</c>) unless the victim is already an outlaw or the kill happened
 /// in active self-defense, so those two cases are what this rule allows. On top of that come the kills
 /// which are free by agreement: opponents of a guild war (see <see cref="BotWarRules"/>), and members of
-/// a rival guild - but a bot strikes a rival only to defend itself, it never starts such a fight.
+/// a rival guild - but a bot strikes a rival only to defend itself or to help the player in its party (see
+/// <see cref="BotSelfDefensePlugIn"/>), it never starts such a fight.
 /// The bot's grudge memory (<see cref="Offline.OfflinePlayer.RecentAggressor"/>, ~5 minutes, and the
 /// revenge march after a death) is deliberately longer than the game's self-defense window: the
 /// grudge only decides WHOM the bot prioritizes and where it walks; whether it may actually strike
@@ -104,7 +105,13 @@ public static class BotPvpRules
                && AreRivals(bot, target);
     }
 
-    private static bool AreRivals(Player bot, Player target)
+    /// <summary>
+    /// Determines whether both are members of guilds which are rivals, so that a kill has no consequences.
+    /// </summary>
+    /// <param name="bot">The bot.</param>
+    /// <param name="target">The other player.</param>
+    /// <returns><c>true</c>, if they are rivals; otherwise, <c>false</c>.</returns>
+    internal static bool AreRivals(Player bot, Player target)
         => bot.GuildStatus is { } ownGuild
            && target.GuildStatus is { } targetGuild
            && bot.GameContext is IGameServerContext gameContext

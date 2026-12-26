@@ -38,7 +38,7 @@ public sealed class MovementHandler
     /// <summary>
     /// Gets the hunting range in tiles.
     /// </summary>
-    private byte HuntingRange => CombatHandler.CalculateHuntingRange(this._config);
+    private byte HuntingRange => Math.Max(CombatHandler.CalculateHuntingRange(this._config), this._player.MinimumHuntingRange);
 
     /// <summary>
     /// Returns the character to the original position if configured and distance/time thresholds are met.
@@ -74,7 +74,9 @@ public sealed class MovementHandler
     /// <returns>True, if a walk towards the target was started; false, if no path exists or walking is not possible.</returns>
     public async ValueTask<bool> MoveCloserToTargetAsync(IAttackable target, byte range)
     {
-        if (this._player.CurrentMap is { } map && target.IsInRange(this.OriginPosition, this.HuntingRange))
+        // A player with whom the bot has a fight is followed further than a monster.
+        var maximumDistance = target is Player ? this.HuntingRange * CombatHandler.OpponentRangeFactor : this.HuntingRange;
+        if (this._player.CurrentMap is { } map && target.IsInRange(this.OriginPosition, maximumDistance))
         {
             var walkTarget = this.GetFreePoint(map, GetApproachPoint(map, this._player.Position, target.Position, range), target.Position, range);
             return await this.WalkToAsync(walkTarget).ConfigureAwait(false);
