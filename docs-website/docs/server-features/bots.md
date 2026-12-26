@@ -280,7 +280,8 @@ fit its class, level and stats and are clearly better than what it has, and puts
 or learns them at once. It gets the goods of all merchants of the server at the one it
 visits, pays the regular price, and keeps some Zen for repairs and potions. Bots of the
 same class don't all look the same: among offers which are about equally good, each one
-follows its own taste. It keeps its stat points for the requirements of what the
+follows its own taste, and none buys the rewards of events, like the weapons of the
+archangel. It keeps its stat points for the requirements of what the
 merchants sell, and for what drops if nobody sells it.
 
 Only Jewels of Bless, Soul, Life and Chaos are collected, and only up to the

@@ -39,6 +39,7 @@ internal class BotOutfitterTest
             Assert.That(BotOutfitter.FindNextMerchant(bot), Is.Null, bot.Name);
             Assert.That(gear, Has.Count.GreaterThanOrEqualTo(4));
             Assert.That(gear.Except(starterGear), Has.All.Matches<Item>(bot.CompliesRequirements));
+            Assert.That(gear.Except(starterGear), Has.All.Matches<Item>(item => item.Definition!.DropsFromMonsters));
             Assert.That(bot.Inventory!.Items.Where(item => item.ItemSlot >= InventoryConstants.EquippableSlotsCount && item.Definition!.Group < 12), Is.Empty);
         }
 

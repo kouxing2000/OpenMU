@@ -165,8 +165,10 @@ internal static class BotOutfitter
             }
         }
 
+        // Rewards of events, like the weapons of the archangel, are strong and require little, so every bot of a
+        // class would end up with the same one.
         var gear = offers
-            .Where(entry => entry.Offer.Definition!.Group <= LastGearGroup)
+            .Where(entry => entry.Offer.Definition is { Group: <= LastGearGroup, DropsFromMonsters: true })
             .GroupBy(entry => Math.Max(entry.Offer.Definition!.Group, LastWeaponGroup))
             .OrderBy(kind => kind.Key);
         foreach (var kind in gear)
