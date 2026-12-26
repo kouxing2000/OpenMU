@@ -152,7 +152,7 @@ internal static class BotProgression
                 : new[] { (ene, 58), (vit, 26), (agi, 11), (str, 5) },
             BotClassNumbers.DarkLordNumber or BotClassNumbers.LordEmperorNumber => variant == 0
                 ? new[] { (str, 38), (cmd, 30), (vit, 22), (agi, 8), (ene, 2) }
-                : new[] { (str, 56), (vit, 20), (cmd, 12), (agi, 10), (ene, 2) },
+                : new[] { (str, 50), (vit, 20), (cmd, 18), (agi, 10), (ene, 2) },
             BotClassNumbers.SummonerNumber or BotClassNumbers.BloodySummonerNumber or BotClassNumbers.DimensionMasterNumber =>
                 new[] { (ene, 64), (vit, 24), (agi, 8), (str, 4) },
             BotClassNumbers.RageFighterNumber or BotClassNumbers.FistMasterNumber => variant == 0
