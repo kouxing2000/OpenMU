@@ -3875,6 +3875,28 @@ public class PacketStructureTests
     }
 
     /// <summary>
+    /// Tests the packet size calculation for PlayerEquipmentExtended.
+    /// </summary>
+    [Test]
+    public void PlayerEquipmentExtended_PacketSizeValidation()
+    {
+        // Basic packet validation
+        // Validate header type and field boundaries
+        
+        // Field 'CharacterName' starts at index 5 with size 10
+        Assert.That(5, Is.GreaterThanOrEqualTo(0), 
+            "Field 'CharacterName' has invalid negative index");
+        
+        // Field 'Level' starts at index 15 with size 2
+        Assert.That(15, Is.GreaterThanOrEqualTo(0), 
+            "Field 'Level' has invalid negative index");
+        
+        // Field 'ItemCount' starts at index 17 with size 1
+        Assert.That(17, Is.GreaterThanOrEqualTo(0), 
+            "Field 'ItemCount' has invalid negative index");
+    }
+
+    /// <summary>
     /// Tests the packet size calculation for InventoryItemUpgraded.
     /// </summary>
     [Test]

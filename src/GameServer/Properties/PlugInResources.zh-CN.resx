@@ -2586,4 +2586,10 @@
   <data name="InventoryItemUseChangedPlugIn_Description" xml:space="preserve">
     <value>IInventoryItemUseChangedPlugIn的默认实现，通过特定数据包将所有内容转发给游戏客户端。</value>
   </data>
+  <data name="ShowPlayerEquipmentExtendedPlugIn_Description" xml:space="preserve">
+    <value>IShowPlayerEquipmentPlugIn 的实现，把已穿戴的物品发送给开源客户端。</value>
+  </data>
+  <data name="ShowPlayerEquipmentExtendedPlugIn_Name" xml:space="preserve">
+    <value>显示玩家装备（扩展）</value>
+  </data>
 </root>

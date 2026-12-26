@@ -1477,4 +1477,10 @@ Inventory Extensions: {18}</value>
   <data name="PvpSwitchNotAvailable" xml:space="preserve">
     <value>PvP can't be switched on this server.</value>
   </data>
+  <data name="LookNobodyIsNear" xml:space="preserve">
+    <value>Nobody is near you. Add the name to the command, e.g. /look Name.</value>
+  </data>
+  <data name="LookNothingIsEquippedFormat" xml:space="preserve">
+    <value>{0} wears nothing.</value>
+  </data>
 </root>

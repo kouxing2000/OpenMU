@@ -8267,5 +8267,23 @@ namespace MUnique.OpenMU.GameServer.Properties {
                 return ResourceManager.GetString("WhisperedChatMessageHandlerPlugIn_Name", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The implementation of the IShowPlayerEquipmentPlugIn which sends the equipped items to the open source client..
+        /// </summary>
+        public static string ShowPlayerEquipmentExtendedPlugIn_Description {
+            get {
+                return ResourceManager.GetString("ShowPlayerEquipmentExtendedPlugIn_Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Show player equipment, extended.
+        /// </summary>
+        public static string ShowPlayerEquipmentExtendedPlugIn_Name {
+            get {
+                return ResourceManager.GetString("ShowPlayerEquipmentExtendedPlugIn_Name", resourceCulture);
+            }
+        }
     }
 }

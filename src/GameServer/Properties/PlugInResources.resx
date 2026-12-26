@@ -2849,4 +2849,10 @@
   <data name="InventoryItemUseChangedPlugIn_Description" xml:space="preserve">
     <value>The default implementation of the IInventoryItemUseChangedPlugIn which is forwarding everything to the game client with specific data packets.</value>
   </data>
+  <data name="ShowPlayerEquipmentExtendedPlugIn_Description" xml:space="preserve">
+    <value>The implementation of the IShowPlayerEquipmentPlugIn which sends the equipped items to the open source client.</value>
+  </data>
+  <data name="ShowPlayerEquipmentExtendedPlugIn_Name" xml:space="preserve">
+    <value>Show player equipment, extended</value>
+  </data>
 </root>

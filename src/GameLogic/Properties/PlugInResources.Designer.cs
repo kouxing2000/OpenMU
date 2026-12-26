@@ -9830,5 +9830,12 @@ namespace MUnique.OpenMU.GameLogic.Properties {
 
         /// <summary>Gets the localized PvpChatCommandPlugIn_Description text.</summary>
         public static string PvpChatCommandPlugIn_Description => ResourceManager.GetString("PvpChatCommandPlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized LookChatCommandPlugIn_Description text.</summary>
+        public static string LookChatCommandPlugIn_Description => ResourceManager.GetString("LookChatCommandPlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized LookChatCommandPlugIn_Name text.</summary>
+        public static string LookChatCommandPlugIn_Name => ResourceManager.GetString("LookChatCommandPlugIn_Name", resourceCulture)!;
+
     }
 }

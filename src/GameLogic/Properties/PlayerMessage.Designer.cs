@@ -4059,5 +4059,24 @@ namespace MUnique.OpenMU.GameLogic.Properties {
                 return ResourceManager.GetString("PvpSwitchNotAvailable", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Nobody is near you. Add the name to the command, e.g. /look Name..
+        /// </summary>
+        public static string LookNobodyIsNear {
+            get {
+                return ResourceManager.GetString("LookNobodyIsNear", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to {0} wears nothing..
+        /// </summary>
+        public static string LookNothingIsEquippedFormat {
+            get {
+                return ResourceManager.GetString("LookNothingIsEquippedFormat", resourceCulture);
+            }
+        }
+
     }
 }

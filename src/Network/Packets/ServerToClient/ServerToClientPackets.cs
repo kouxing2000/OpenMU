@@ -18741,6 +18741,118 @@ public readonly struct CharacterInventory
 
 
 /// <summary>
+/// Is sent by the server when: The player asked for the equipment of another player with a chat command, when the client is the open source client.
+/// Causes reaction on client side: The client shows the equipped items of the other player in a window.
+/// </summary>
+public readonly struct PlayerEquipmentExtended
+{
+    private readonly Memory<byte> _data;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="PlayerEquipmentExtended"/> struct.
+    /// </summary>
+    /// <param name="data">The underlying data.</param>
+    public PlayerEquipmentExtended(Memory<byte> data)
+        : this(data, true)
+    {
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="PlayerEquipmentExtended"/> struct.
+    /// </summary>
+    /// <param name="data">The underlying data.</param>
+    /// <param name="initialize">If set to <c>true</c>, the header data is automatically initialized and written to the underlying span.</param>
+    private PlayerEquipmentExtended(Memory<byte> data, bool initialize)
+    {
+        this._data = data;
+        if (initialize)
+        {
+            var header = this.Header;
+            header.Type = HeaderType;
+            header.Code = Code;
+            header.Length = (ushort)data.Length;
+            header.SubCode = SubCode;
+        }
+    }
+
+    /// <summary>
+    /// Gets the header type of this data packet.
+    /// </summary>
+    public static byte HeaderType => 0xC4;
+
+    /// <summary>
+    /// Gets the operation code of this data packet.
+    /// </summary>
+    public static byte Code => 0xF3;
+
+    /// <summary>
+    /// Gets the operation sub-code of this data packet.
+    /// The <see cref="Code" /> is used as a grouping key.
+    /// </summary>
+    public static byte SubCode => 0x60;
+
+    /// <summary>
+    /// Gets the header of this packet.
+    /// </summary>
+    public C4HeaderWithSubCode Header => new (this._data);
+
+    /// <summary>
+    /// Gets or sets the character name.
+    /// </summary>
+    public string CharacterName
+    {
+        get => this._data.Span.ExtractString(5, 10, System.Text.Encoding.UTF8);
+        set => this._data.Slice(5, 10).Span.WriteString(value, System.Text.Encoding.UTF8);
+    }
+
+    /// <summary>
+    /// Gets or sets the level of the character including its master level.
+    /// </summary>
+    public ushort Level
+    {
+        get => ReadUInt16LittleEndian(this._data.Span[15..]);
+        set => WriteUInt16LittleEndian(this._data.Span[15..], value);
+    }
+
+    /// <summary>
+    /// Gets or sets the item count.
+    /// </summary>
+    public byte ItemCount
+    {
+        get => this._data.Span[17];
+        set => this._data.Span[17] = value;
+    }
+
+    /// <summary>
+    /// Gets the <see cref="StoredItem"/> of the specified index.
+    /// </summary>
+        public StoredItem this[int index, int storedItemLength] => new (this._data.Slice(18 + index * storedItemLength));
+
+    /// <summary>
+    /// Performs an implicit conversion from a Memory of bytes to a <see cref="PlayerEquipmentExtended"/>.
+    /// </summary>
+    /// <param name="packet">The packet as span.</param>
+    /// <returns>The packet as struct.</returns>
+    public static implicit operator PlayerEquipmentExtended(Memory<byte> packet) => new (packet, false);
+
+    /// <summary>
+    /// Performs an implicit conversion from <see cref="PlayerEquipmentExtended"/> to a Memory of bytes.
+    /// </summary>
+    /// <param name="packet">The packet as struct.</param>
+    /// <returns>The packet as byte span.</returns>
+    public static implicit operator Memory<byte>(PlayerEquipmentExtended packet) => packet._data; 
+
+    /// <summary>
+    /// Calculates the size of the packet for the specified count of <see cref="StoredItem"/> and it's size.
+    /// </summary>
+    /// <param name="itemsCount">The count of <see cref="StoredItem"/> from which the size will be calculated.</param>
+    /// <param name="structLength">The length of <see cref="StoredItem"/> from which the size will be calculated.</param>
+          
+    public static int GetRequiredSize(int itemsCount, int structLength) => itemsCount * structLength + 18;
+}
+
+
+/// <summary>
 /// Is sent by the server when: An item in the inventory got upgraded by the player, e.g. by applying a jewel.
 /// Causes reaction on client side: The item is updated on the user interface.
 /// </summary>

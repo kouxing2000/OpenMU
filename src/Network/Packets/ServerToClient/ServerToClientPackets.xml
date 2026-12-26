@@ -7049,6 +7049,41 @@
       </Fields>
     </Packet>
     <Packet>
+      <HeaderType>C4HeaderWithSubCode</HeaderType>
+      <Code>F3</Code>
+      <SubCode>60</SubCode>
+      <Name>PlayerEquipmentExtended</Name>
+      <Direction>ServerToClient</Direction>
+      <SentWhen>The player asked for the equipment of another player with a chat command, when the client is the open source client.</SentWhen>
+      <CausedReaction>The client shows the equipped items of the other player in a window.</CausedReaction>
+      <Fields>
+        <Field>
+          <Index>5</Index>
+          <Type>String</Type>
+          <Name>CharacterName</Name>
+          <Length>10</Length>
+        </Field>
+        <Field>
+          <Index>15</Index>
+          <Type>ShortLittleEndian</Type>
+          <Name>Level</Name>
+          <Description>The level of the character including its master level.</Description>
+        </Field>
+        <Field>
+          <Index>17</Index>
+          <Type>Byte</Type>
+          <Name>ItemCount</Name>
+        </Field>
+        <Field>
+          <Index>18</Index>
+          <Type>Structure[]</Type>
+          <TypeName>StoredItem</TypeName>
+          <Name>Items</Name>
+          <ItemCountField>ItemCount</ItemCountField>
+        </Field>
+      </Fields>
+    </Packet>
+    <Packet>
       <HeaderType>C1HeaderWithSubCode</HeaderType>
       <Code>F3</Code>
       <SubCode>14</SubCode>

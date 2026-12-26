@@ -1330,4 +1330,10 @@
   <data name="TradeZenLimitReachedByPartner" xml:space="preserve">
     <value>交易已取消：{0} 收到的金币会超过上限。</value>
   </data>
+  <data name="LookNobodyIsNear" xml:space="preserve">
+    <value>附近没有别的玩家。可以加上名字，例如 /look 名字。</value>
+  </data>
+  <data name="LookNothingIsEquippedFormat" xml:space="preserve">
+    <value>{0} 身上没有装备。</value>
+  </data>
 </root>

@@ -2834,4 +2834,10 @@
   <data name="PvpChatCommandPlugIn_Description" xml:space="preserve">
     <value>Handles the chat command '/pvp'. '/pvp on' and '/pvp off' switch the fights between players, '/pvp' shows the current state.</value>
   </data>
+  <data name="LookChatCommandPlugIn_Description" xml:space="preserve">
+    <value>Handles the chat command '/look [character]'. Shows the equipment of another player, by default of the nearest one.</value>
+  </data>
+  <data name="LookChatCommandPlugIn_Name" xml:space="preserve">
+    <value>Look chat command</value>
+  </data>
 </root>

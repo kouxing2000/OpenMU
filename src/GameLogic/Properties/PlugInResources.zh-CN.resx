@@ -2293,4 +2293,10 @@
   <data name="InitialItemsConfiguration_Money_Description" xml:space="preserve">
     <value>新建角色获得的金币。</value>
   </data>
+  <data name="LookChatCommandPlugIn_Description" xml:space="preserve">
+    <value>处理聊天命令“/look [角色名]”。显示另一个玩家身上的装备，不写名字就是离得最近的那个。</value>
+  </data>
+  <data name="LookChatCommandPlugIn_Name" xml:space="preserve">
+    <value>查看装备聊天命令</value>
+  </data>
 </root>
