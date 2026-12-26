@@ -715,9 +715,15 @@ of the bots, and on by default, which means the usual rules of the game.
 It's applied at once for the whole game server, announced to all players, and
 stored in the configuration of the plugin, so it survives a restart. Monsters are
 not affected. Guild wars, battle soccer, duels, mini games in which players fight
-each other and the battle of the castle siege stay possible. To reserve the
-switch to game masters, deactivate the plugin *PvP chat command* and use the
-configuration.
+each other and the battle of the castle siege stay possible.
+
+With the setting *Allies protected* (off by default), the members of a party, a
+guild or an alliance can't hurt each other even while PvP is on, so that a hit
+which goes astray does no harm. A change of an alliance counts after five seconds
+at the latest. Independent of it, a bot never strikes a member of its own party.
+
+To reserve the switch to game masters, deactivate the plugin *PvP chat command* and
+use the configuration.
 
 ### Talking
 

@@ -2830,6 +2830,12 @@
   <data name="PvpSwitchConfiguration_IsPvpEnabled_Description" xml:space="preserve">
     <value>Whether players and bots can damage each other in the open world. The chat command '/pvp on' and '/pvp off' changes this value.</value>
   </data>
+  <data name="PvpSwitchConfiguration_ProtectsAllies_Name" xml:space="preserve">
+    <value>Allies protected</value>
+  </data>
+  <data name="PvpSwitchConfiguration_ProtectsAllies_Description" xml:space="preserve">
+    <value>Whether the members of a party, a guild or an alliance can't damage each other in the open world, even while PvP is enabled. Guild wars, duels, mini games with player killing, battle soccer and the castle siege stay possible.</value>
+  </data>
   <data name="PvpChatCommandPlugIn_Name" xml:space="preserve">
     <value>PvP chat command</value>
   </data>

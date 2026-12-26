@@ -15,8 +15,10 @@ using MUnique.OpenMU.GameLogic.CastleSiege;
 using MUnique.OpenMU.GameLogic.GuildWar;
 using MUnique.OpenMU.GameLogic.MiniGames;
 using MUnique.OpenMU.GameLogic.NPC;
+using MUnique.OpenMU.GameLogic.Offline;
 using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
+using MUnique.OpenMU.Interfaces;
 using MUnique.OpenMU.PlugIns;
 using BasicModel = MUnique.OpenMU.Persistence.BasicModel;
 
@@ -204,6 +206,117 @@ internal class PvpSwitchPlugInTest
     }
 
     /// <summary>
+    /// Tests that the members of a party can't damage each other while the allies are protected, and
+    /// that it makes no difference for others.
+    /// </summary>
+    /// <param name="isProtected">Whether the allies are protected.</param>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async ValueTask PartyMembersAreProtectedAsync(bool isProtected)
+    {
+        var environment = CreateEnvironment();
+        var player = await AddFighterAsync(environment, "Player", false).ConfigureAwait(false);
+        var teamMate = await AddFighterAsync(environment, "Mate", true).ConfigureAwait(false);
+        var stranger = await AddFighterAsync(environment, "Stranger", true).ConfigureAwait(false);
+        await FormPartyAsync(environment, player, teamMate).ConfigureAwait(false);
+        GetPlugIn(environment).Configuration = new PvpSwitchConfiguration { ProtectsAllies = isProtected };
+
+        await teamMate.ApplyDamageAsync(player, 10).ConfigureAwait(false);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(GetLostVitals(teamMate), isProtected ? Is.Zero : Is.GreaterThanOrEqualTo(10));
+            Assert.That(IsPrevented(environment, teamMate, player), Is.EqualTo(isProtected));
+            Assert.That(IsPrevented(environment, player, stranger), Is.False);
+        });
+    }
+
+    /// <summary>
+    /// Tests that a duel between two members of a party is possible while the allies are protected.
+    /// </summary>
+    [Test]
+    public async ValueTask ProtectedPartyMembersCanDuelAsync()
+    {
+        var environment = CreateEnvironment();
+        var requester = await AddFighterAsync(environment, "Requester", false).ConfigureAwait(false);
+        var opponent = await AddFighterAsync(environment, "Opponent", false).ConfigureAwait(false);
+        await FormPartyAsync(environment, requester, opponent).ConfigureAwait(false);
+        GetPlugIn(environment).Configuration = new PvpSwitchConfiguration { ProtectsAllies = true };
+        Assert.That(IsPrevented(environment, requester, opponent), Is.True);
+
+        var duelRoom = new DuelRoom(new BasicModel.DuelArea { Index = 0 }, requester, opponent) { State = DuelState.DuelStarted };
+        requester.DuelRoom = duelRoom;
+        opponent.DuelRoom = duelRoom;
+
+        Assert.That(IsPrevented(environment, requester, opponent), Is.False);
+    }
+
+    /// <summary>
+    /// Tests that the members of the guilds of an alliance are protected from each other as soon as the
+    /// alliance is known, and no longer after a guild left it, but not the members of other guilds.
+    /// </summary>
+    [Test]
+    public async ValueTask AllianceIsProtectedAsync()
+    {
+        var environment = CreateEnvironment();
+        var player = await environment.AddHumanGuildMasterAsync("First", "FirstG").ConfigureAwait(false);
+        var ally = await environment.AddHumanGuildMasterAsync("Friend", "FriendG").ConfigureAwait(false);
+        var enemy = await environment.AddHumanGuildMasterAsync("Enemy", "EnemyG").ConfigureAwait(false);
+        var plugIn = GetPlugIn(environment);
+        plugIn.Configuration = new PvpSwitchConfiguration { ProtectsAllies = true };
+        await environment.GuildServer.CreateAllianceAsync(player.GuildStatus!.GuildId, ally.GuildStatus!.GuildId).ConfigureAwait(false);
+        Assert.That(IsPrevented(environment, player, ally), Is.False);
+
+        await plugIn.ExecuteTaskAsync(environment.Context).ConfigureAwait(false);
+        Assert.Multiple(() =>
+        {
+            Assert.That(IsPrevented(environment, player, ally), Is.True);
+            Assert.That(IsPrevented(environment, ally, player), Is.True);
+            Assert.That(IsPrevented(environment, player, enemy), Is.False);
+            Assert.That(IsPrevented(environment, enemy, ally), Is.False);
+        });
+
+        await environment.GuildServer.RemoveAllianceAsync(ally.GuildStatus!.GuildId).ConfigureAwait(false);
+        await plugIn.UpdateAlliancesAsync(environment.Context).ConfigureAwait(false);
+        Assert.That(IsPrevented(environment, player, ally), Is.False);
+    }
+
+    /// <summary>
+    /// Tests that the members of one guild are protected from each other without an alliance.
+    /// </summary>
+    [Test]
+    public async ValueTask GuildIsProtectedAsync()
+    {
+        var environment = CreateEnvironment();
+        var master = await environment.AddHumanGuildMasterAsync("First", "FirstG").ConfigureAwait(false);
+        var member = await AddFighterAsync(environment, "Member", true).ConfigureAwait(false);
+        member.GuildStatus = new GuildMemberStatus(master.GuildStatus!.GuildId, GuildPosition.NormalMember);
+        Assert.That(IsPrevented(environment, master, member), Is.False);
+
+        GetPlugIn(environment).Configuration = new PvpSwitchConfiguration { ProtectsAllies = true };
+
+        Assert.That(IsPrevented(environment, master, member), Is.True);
+    }
+
+    /// <summary>
+    /// Tests that a bot forgives a member of its own party, but strikes back when it's hit by others.
+    /// </summary>
+    [Test]
+    public async ValueTask BotForgivesItsPartyAsync()
+    {
+        var environment = CreateEnvironment();
+        var player = await AddFighterAsync(environment, "Player", false).ConfigureAwait(false);
+        var bot = (OfflinePlayer)await AddFighterAsync(environment, "Mate", true).ConfigureAwait(false);
+        bot.RegisterAggressor(player);
+        player.SelectedCharacter!.State = HeroState.PlayerKiller2ndStage;
+        Assert.That(BotPvpRules.IsLegalPvpTarget(bot, player), Is.True);
+
+        await FormPartyAsync(environment, player, bot).ConfigureAwait(false);
+
+        Assert.That(BotPvpRules.IsLegalPvpTarget(bot, player), Is.False);
+    }
+
+    /// <summary>
     /// Tests that a normal player can switch it, and that the state is stored for the next start.
     /// </summary>
     [Test]
@@ -240,6 +353,15 @@ internal class PvpSwitchPlugInTest
             Assert.That(GetPlugIn(environment).IsPvpEnabled, Is.EqualTo(isEnabled));
             Assert.That(restarted.IsPvpEnabled, Is.EqualTo(isEnabled));
         });
+    }
+
+    private static async ValueTask FormPartyAsync(BotGuildTestEnvironment environment, params Player[] members)
+    {
+        var party = environment.Context.PartyManager.CreateParty();
+        foreach (var member in members)
+        {
+            await party.AddAsync(member).ConfigureAwait(false);
+        }
     }
 
     private static BotGuildTestEnvironment CreateEnvironment() => BotGuildTestEnvironment.Create(null, typeof(PvpSwitchPlugIn));

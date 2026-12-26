@@ -9843,6 +9843,12 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         /// <summary>Gets the localized PvpSwitchConfiguration_IsPvpEnabled_Description text.</summary>
         public static string PvpSwitchConfiguration_IsPvpEnabled_Description => ResourceManager.GetString("PvpSwitchConfiguration_IsPvpEnabled_Description", resourceCulture)!;
 
+        /// <summary>Gets the localized PvpSwitchConfiguration_ProtectsAllies_Name text.</summary>
+        public static string PvpSwitchConfiguration_ProtectsAllies_Name => ResourceManager.GetString("PvpSwitchConfiguration_ProtectsAllies_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized PvpSwitchConfiguration_ProtectsAllies_Description text.</summary>
+        public static string PvpSwitchConfiguration_ProtectsAllies_Description => ResourceManager.GetString("PvpSwitchConfiguration_ProtectsAllies_Description", resourceCulture)!;
+
         /// <summary>Gets the localized PvpChatCommandPlugIn_Name text.</summary>
         public static string PvpChatCommandPlugIn_Name => ResourceManager.GetString("PvpChatCommandPlugIn_Name", resourceCulture)!;
 

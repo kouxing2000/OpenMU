@@ -66,6 +66,12 @@ public static class BotPvpRules
             return true;
         }
 
+        // A bot forgives the members of its own party, e.g. the player of its team who hit it by mistake.
+        if (bot.Party is { } party && ReferenceEquals(party, target.Party))
+        {
+            return false;
+        }
+
         // The fights in the open world can be switched off. The attack would have no effect then.
         if (!PvpSwitchPlugIn.IsFightAllowed(bot, target))
         {

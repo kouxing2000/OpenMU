@@ -2287,6 +2287,12 @@
   <data name="PvpSwitchConfiguration_IsPvpEnabled_Description" xml:space="preserve">
     <value>玩家和电脑玩家在野外能否互相伤害。聊天命令 /pvp on 和 /pvp off 会更改此值。</value>
   </data>
+  <data name="PvpSwitchConfiguration_ProtectsAllies_Name" xml:space="preserve">
+    <value>保护自己人</value>
+  </data>
+  <data name="PvpSwitchConfiguration_ProtectsAllies_Description" xml:space="preserve">
+    <value>启用 PvP 时，同一队伍、战盟或联盟的成员在野外也不能互相伤害。盟战、决斗、允许玩家对战的活动、战盟足球和攻城战不受影响。</value>
+  </data>
   <data name="PvpChatCommandPlugIn_Name" xml:space="preserve">
     <value>PvP 聊天命令</value>
   </data>
