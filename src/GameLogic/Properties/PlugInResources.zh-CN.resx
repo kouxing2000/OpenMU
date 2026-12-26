@@ -2317,6 +2317,12 @@
   <data name="BotConfiguration_SiegeHallGuards_Name" xml:space="preserve">
     <value>攻城战：皇冠大厅守军人数</value>
   </data>
+  <data name="BotConfiguration_CompanionMaximumLevel_Description" xml:space="preserve">
+    <value>每 20 级常备 5 名不同职业的电脑玩家，一直备到这个等级。他们专门留给玩家组队（/team），只有和玩家一起时才得经验。填 0 表示不要。</value>
+  </data>
+  <data name="BotConfiguration_CompanionMaximumLevel_Name" xml:space="preserve">
+    <value>常备队友：最高等级</value>
+  </data>
   <data name="BotConfiguration_SiegeMaximumAttackers_Description" xml:space="preserve">
     <value>用 /siege 开始的攻城战里，最多有多少名电脑玩家攻城。优先选联盟里最强的。</value>
   </data>

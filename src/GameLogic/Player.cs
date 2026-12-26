@@ -679,6 +679,11 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
     internal PartyInvitation? PendingPartyInvitation { get; private set; }
 
     /// <summary>
+    /// Gets a value indicating whether the character gains experience at the moment.
+    /// </summary>
+    internal virtual bool IsGainingExperience => true;
+
+    /// <summary>
     /// Gets a value indicating whether a death, respawn, or forced placement already owns this life
     /// and is closing or blocking new interactions. A player without vitals is blocked too, because
     /// it is not in the game and must not start an interaction.

@@ -91,6 +91,22 @@ internal class BotTeamTest
     }
 
     /// <summary>
+    /// Tests that a weak player gets the bots with the most similar level.
+    /// </summary>
+    [Test]
+    public async ValueTask WeakPlayerGetsWeakBotsAsync()
+    {
+        var environment = BotGuildTestEnvironment.Create();
+        await environment.AddBotsAsync(60, 1, 119).ConfigureAwait(false);
+        var player = await environment.AddHumanAsync("Hero", 20).ConfigureAwait(false);
+
+        var result = await BotTeamHandler.FormAsync(player, null).ConfigureAwait(false);
+
+        Assert.That(result.Members, Has.Count.EqualTo(4));
+        Assert.That(result.Members.Select(bot => bot.Level), Is.All.InRange(1, 39));
+    }
+
+    /// <summary>
     /// Tests that the bots follow at once to another map, no matter if they may go there, and stand close to
     /// the player.
     /// </summary>

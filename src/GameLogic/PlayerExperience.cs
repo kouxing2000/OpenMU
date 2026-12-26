@@ -113,6 +113,11 @@ internal sealed class PlayerExperience
     /// <param name="killedObject">The killed object that caused the experience gain.</param>
     public async ValueTask AddMasterExperienceAsync(int experience, IAttackable? killedObject)
     {
+        if (!this._player.IsGainingExperience)
+        {
+            return;
+        }
+
         using var d = await this._lock.LockAsync().ConfigureAwait(false);
         await this.AddMasterExperienceCoreAsync(experience, killedObject).ConfigureAwait(false);
     }
@@ -124,6 +129,11 @@ internal sealed class PlayerExperience
     /// <param name="killedObject">The killed object that caused the experience gain.</param>
     public async ValueTask AddExperienceAsync(int experience, IAttackable? killedObject)
     {
+        if (!this._player.IsGainingExperience)
+        {
+            return;
+        }
+
         using var d = await this._lock.LockAsync().ConfigureAwait(false);
         await this.AddExperienceCoreAsync(experience, killedObject).ConfigureAwait(false);
     }

@@ -163,12 +163,7 @@ internal sealed class BotGenerator
                 continue;
             }
 
-            var account = context.CreateNew<Account>();
-            account.LoginName = loginName;
-            account.PasswordHash = BCrypt.Net.BCrypt.HashPassword(Guid.NewGuid().ToString(), BotPasswordWorkFactor);
-            account.IsBot = true;
-            account.Vault = context.CreateNew<ItemStorage>();
-
+            var account = this.CreateAccount(context, loginName);
             for (byte slot = 0; slot < perAccount; slot++)
             {
                 var characterClass = classQueue.Count > 0 ? classQueue.Dequeue() : creatableClasses.SelectRandom()!;
@@ -194,6 +189,75 @@ internal sealed class BotGenerator
         }
 
         return created;
+    }
+
+    /// <summary>
+    /// Ensures that there are enough companions for each range of levels (see <see cref="BotCompanions"/>).
+    /// Only the missing ones are created: of different classes, one of them an elf who heals.
+    /// </summary>
+    /// <param name="maximumLevel">The highest level for which there should be companions.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The characters of all companions.</returns>
+    public async ValueTask<IReadOnlyList<(string LoginName, byte Slot)>> EnsureCompanionsAsync(int maximumLevel, CancellationToken cancellationToken = default)
+    {
+        var gameConfiguration = this._gameContext.Configuration;
+        var experienceTable = this._gameContext.ExperienceTable;
+        var creatableClasses = gameConfiguration.CharacterClasses
+            .Where(c => c is { CanGetCreated: true, IsActive: true, HomeMap.IsActive: true })
+            .ToList();
+        maximumLevel = Math.Min(maximumLevel, Math.Min(gameConfiguration.MaximumLevel, experienceTable.Length - 1));
+        if (creatableClasses.Count == 0 || maximumLevel <= 0)
+        {
+            return [];
+        }
+
+        using var context = this._gameContext.PersistenceContextProvider.CreateNewPlayerContext(gameConfiguration);
+        var characters = new List<(string LoginName, byte Slot)>();
+        var companions = new List<(int Level, CharacterClass? Class, string Name)>();
+        var accountIndex = 1;
+        while (await context.GetAccountByLoginNameAsync(BotCompanions.GetLoginName(accountIndex), cancellationToken).ConfigureAwait(false) is { } account)
+        {
+            foreach (var character in account.Characters)
+            {
+                var level = (int)(character.Attributes.FirstOrDefault(a => a.Definition == Stats.Level)?.Value ?? 1);
+                companions.Add((level, character.CharacterClass, character.Name));
+                characters.Add((account.LoginName, character.CharacterSlot));
+            }
+
+            accountIndex++;
+        }
+
+        var charactersPerAccount = Math.Clamp((int)gameConfiguration.MaximumCharactersPerAccount, 1, BotConfiguration.MaxCharactersPerAccountLimit);
+        var resetConfiguration = BotResetHandler.GetResetConfiguration(this._gameContext);
+        var reservedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (minimum, maximum, missing) in BotCompanions.GetMissing(maximumLevel, companions.Select(companion => companion.Level).ToList()))
+        {
+            var others = companions.Where(companion => companion.Level >= minimum && companion.Level <= maximum).ToList();
+            foreach (var classes in BotCompanions.DrawClasses(creatableClasses, others.Select(other => (other.Class, other.Name)).ToList(), missing).Chunk(charactersPerAccount))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var account = this.CreateAccount(context, BotCompanions.GetLoginName(accountIndex));
+                for (byte slot = 0; slot < classes.Length; slot++)
+                {
+                    var (characterClass, isHealer) = classes[slot];
+                    var name = await this.GenerateBuildNameAsync(context, reservedNames, characterClass, isHealer, cancellationToken).ConfigureAwait(false);
+                    var level = Rand.NextInt(minimum, maximum + 1);
+                    this.CreateCharacter(context, account, name, characterClass, level, slot, experienceTable, 0, 0, true, resetConfiguration);
+                }
+
+                if (!await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false))
+                {
+                    this._logger.LogWarning("The companions of the levels {Minimum} to {Maximum} couldn't be saved.", minimum, maximum);
+                    return characters;
+                }
+
+                characters.AddRange(account.Characters.Select(character => (account.LoginName, character.CharacterSlot)));
+                accountIndex++;
+                this._logger.LogInformation("Generated {Count} companion(s) of the levels {Minimum} to {Maximum}.", classes.Length, minimum, maximum);
+            }
+        }
+
+        return characters;
     }
 
     /// <summary>
@@ -578,6 +642,16 @@ internal sealed class BotGenerator
                 await guildServer.KickMemberAsync(guildId, character.Name).ConfigureAwait(false);
             }
         }
+    }
+
+    private Account CreateAccount(IPlayerContext context, string loginName)
+    {
+        var account = context.CreateNew<Account>();
+        account.LoginName = loginName;
+        account.PasswordHash = BCrypt.Net.BCrypt.HashPassword(Guid.NewGuid().ToString(), BotPasswordWorkFactor);
+        account.IsBot = true;
+        account.Vault = context.CreateNew<ItemStorage>();
+        return account;
     }
 
     private void CreateCharacter(IPlayerContext context, Account account, string name, CharacterClass characterClass, int level, byte slot, long[] experienceTable, int seededResets, byte starterItemLevel, bool equipStarterArmor, ResetConfiguration? resetConfiguration)

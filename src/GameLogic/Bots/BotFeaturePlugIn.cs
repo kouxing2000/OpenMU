@@ -528,6 +528,7 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
         }
 
         logger.LogInformation("Bot feature started {Started} of {Total} bots.", started, total);
+        await this.SpawnCompanionsAsync(gameContext, state, configuration, logger).ConfigureAwait(false);
 
         try
         {
@@ -540,6 +541,39 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
 
         this.LogBufferShortage(state, logger);
         return true;
+    }
+
+    /// <summary>
+    /// Brings the companions into the game, and generates new ones for those which grew together with a player
+    /// (see <see cref="BotCompanions"/>). The server which generates the population animates them all.
+    /// </summary>
+    private async ValueTask SpawnCompanionsAsync(GameContext gameContext, ServerState state, BotConfiguration configuration, ILogger logger)
+    {
+        var companions = state.Manager.Bots.Where(BotCompanions.IsCompanion).ToList();
+        if (configuration.CompanionMaximumLevel <= 0
+            || state.Partition is not { IsGenerator: true }
+            || (companions.Count > 0 && BotCompanions.GetMissing(configuration.CompanionMaximumLevel, companions.Select(bot => bot.Level).ToList()).Count == 0))
+        {
+            return;
+        }
+
+        try
+        {
+            var characters = await new BotGenerator(gameContext, logger).EnsureCompanionsAsync(configuration.CompanionMaximumLevel).ConfigureAwait(false);
+            foreach (var (loginName, slot) in characters.Where(character => !state.Manager.IsActive(character.LoginName, character.Slot)))
+            {
+                if (!await state.Manager.SpawnBotAsync(gameContext, loginName, slot).ConfigureAwait(false))
+                {
+                    state.PendingRespawns.Enqueue((loginName, slot));
+                }
+            }
+
+            logger.LogInformation("{Count} companions are ready for the teams of the players.", state.Manager.Bots.Count(BotCompanions.IsCompanion));
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to bring the companions into the game.");
+        }
     }
 
     /// <summary>
@@ -608,6 +642,7 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
             {
                 state.NextPartyReformUtc = DateTime.UtcNow + PartyReformInterval;
                 await state.Manager.FormPartiesAsync(gameContext).ConfigureAwait(false);
+                await this.SpawnCompanionsAsync(gameContext, state, configuration, logger).ConfigureAwait(false);
             }
         }
         catch (Exception ex)
@@ -779,7 +814,7 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
         // coincide; on a host set to the player base's zone, local time keeps the peak in their evening.
         var activity = ActivityByHour[DateTime.Now.Hour];
         var targetOnline = (int)Math.Round(totalPopulation * (minShare + ((1.0 - minShare) * activity)));
-        var online = state.Manager.Bots.Count;
+        var online = state.Manager.Bots.Count(bot => !BotCompanions.IsCompanion(bot));
 
         if (online < targetOnline)
         {

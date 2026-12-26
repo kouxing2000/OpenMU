@@ -102,6 +102,9 @@ The *Bots* feature plugin, in the "Feature Plugins" section of the
   player stays: none (the default), the ones which are strong enough for the
   map, or all of them. See [Coming to the player](#coming-to-the-player). Applied
   without a restart.
+- **`Companions up to level`** — keeps five more bots of different classes ready per
+  20 levels, up to this level, for the [teams](#a-team-at-once) of the players. 0,
+  the default, means none.
 - **`Reset bots`** — deletes the whole population and generates it again, then
   clears itself. With the number of accounts set to zero it deletes without
   generating anything.
@@ -434,9 +437,19 @@ the own party with them:
   the number of bots. A second call fills it up again.
 - **`/team off`** sends them away.
 
-The bots come from the ally camp, have a similar level (in steps of 30), and among
-those the closest ones are taken. The team gets an elf who heals and different
-classes, as far as there are some within two more of these steps.
+The bots have a similar level (in steps of 10 to 30, a fifth of the player's level),
+and among those the closest ones are taken, but the ones of the enemy camp only when
+nobody else fits. The team gets an elf who heals and different classes, as far as there
+are some within one more of these steps.
+
+The bots leave the low levels behind quickly, so a player with a new character may find
+nobody of a similar level. That's what the companions are for (see `Companions up to
+level` in the [configuration](#configuration)): bots of different classes, one of them an
+elf who heals, which are kept ready for each range of 20 levels. They only gain
+experience in the party of a player, don't log out over the day, and belong to no guild.
+When they grew together with a player, new ones take their places at the next hourly
+check, up to twice as many as needed. On a deployment with several game servers, the
+first one animates them.
 
 Unlike a bot which was just invited, a member of the team goes wherever the player
 goes: three seconds after the player arrived on another map, it stands next to the

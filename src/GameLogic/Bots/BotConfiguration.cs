@@ -131,6 +131,16 @@ public class BotConfiguration
     public int PotionStockCharges { get; set; } = 60;
 
     /// <summary>
+    /// Gets or sets the level up to which companions are kept ready for the teams of the players: five per 20
+    /// levels, which only gain experience together with a player (see <see cref="BotCompanions"/>). They come
+    /// in addition to <see cref="NumberOfAccounts"/>. Without them, a player who starts a new character finds
+    /// no bots of a similar level as soon as the bots left the low levels behind.
+    /// </summary>
+    [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_CompanionMaximumLevel_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_CompanionMaximumLevel_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]
+    [Range(0, 400)]
+    public int CompanionMaximumLevel { get; set; }
+
+    /// <summary>
     /// Gets or sets the highest number of bots which attack in a castle siege started by a player.
     /// </summary>
     [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_SiegeMaximumAttackers_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_SiegeMaximumAttackers_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]

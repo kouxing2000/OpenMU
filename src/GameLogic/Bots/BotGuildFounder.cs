@@ -243,7 +243,7 @@ internal sealed class BotGuildFounder
     private async ValueTask<List<OfflinePlayer>> GetBotsWithoutGuildAsync(List<OfflinePlayer> bots)
     {
         var result = new List<OfflinePlayer>();
-        foreach (var bot in bots.Where(bot => bot.GuildStatus is null).OrderBy(bot => bot.Name, StringComparer.Ordinal))
+        foreach (var bot in bots.Where(bot => bot.GuildStatus is null && !BotCompanions.IsCompanion(bot)).OrderBy(bot => bot.Name, StringComparer.Ordinal))
         {
             if (bot.SelectedCharacter is { } character
                 && await this.GuildServer.GetGuildPositionAsync(character.Id).ConfigureAwait(false) == GuildPosition.Undefined)

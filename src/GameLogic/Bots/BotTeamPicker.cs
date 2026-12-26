@@ -7,22 +7,38 @@ namespace MUnique.OpenMU.GameLogic.Bots;
 using MUnique.OpenMU.GameLogic.Offline;
 
 /// <summary>
-/// Picks the bots for the team of a player: of the own camp, with a similar level, close to the player, and
+/// Picks the bots for the team of a player: with a similar level, of the own camp, close to the player, and
 /// from different classes, including an elf who heals.
 /// </summary>
 internal static class BotTeamPicker
 {
     /// <summary>
     /// Bots whose level differs from the one of the player by the same number of these steps count as
-    /// equally strong, so that the distance decides between them.
+    /// equally strong, so that the distance decides between them. The steps are smaller for a weak player, to
+    /// whom a few levels matter more.
     /// </summary>
-    private const int LevelStep = 30;
+    private const int MaximumLevelStep = 30;
+
+    /// <summary>
+    /// The smallest level step.
+    /// </summary>
+    private const int MinimumLevelStep = 10;
+
+    /// <summary>
+    /// The level step is the level of the player divided by this number.
+    /// </summary>
+    private const int LevelStepDivisor = 5;
 
     /// <summary>
     /// By how many level steps a healer or another class may be further away from the level of the player than
     /// the bots with the best level, so that nobody comes who is much weaker than the others.
     /// </summary>
-    private const int ToleratedLevelSteps = 2;
+    private const int ToleratedLevelSteps = 1;
+
+    /// <summary>
+    /// A bot of the enemy camp is only taken when all others are at least this many level steps further away.
+    /// </summary>
+    private const int EnemyPenaltySteps = 3;
 
     /// <summary>
     /// Picks the bots.
@@ -36,9 +52,9 @@ internal static class BotTeamPicker
     public static List<OfflinePlayer> Pick(Player leader, IReadOnlyCollection<Player> members, IEnumerable<OfflinePlayer> bots, BotCamps? camps, int count)
     {
         var ownCamp = camps?.GetCamp(leader) ?? BotCamp.Ally;
+        var levelStep = Math.Clamp(leader.Level / LevelStepDivisor, MinimumLevelStep, MaximumLevelStep);
         var ranked = bots
-            .OrderBy(bot => camps?.GetCamp(bot) is { } camp && camp != ownCamp ? 1 : 0)
-            .ThenBy(GetLevelSteps)
+            .OrderBy(GetSteps)
             .ThenBy(bot => ReferenceEquals(bot.CurrentMap, leader.CurrentMap) ? bot.GetDistanceTo(leader.Position) : double.MaxValue)
             .ThenBy(bot => Math.Abs(bot.Level - leader.Level))
             .ToList();
@@ -47,8 +63,8 @@ internal static class BotTeamPicker
             return [];
         }
 
-        var maximumSteps = GetLevelSteps(ranked[Math.Min(count, ranked.Count) - 1]) + ToleratedLevelSteps;
-        var candidates = ranked.Where(bot => GetLevelSteps(bot) <= maximumSteps).ToList();
+        var maximumSteps = GetSteps(ranked[Math.Min(count, ranked.Count) - 1]) + ToleratedLevelSteps;
+        var candidates = ranked.Where(bot => GetSteps(bot) <= maximumSteps).ToList();
         var picked = new List<OfflinePlayer>();
         if (!members.OfType<OfflinePlayer>().Any(BotBuild.IsSupportElf)
             && candidates.FirstOrDefault(BotBuild.IsSupportElf) is { } healer)
@@ -69,6 +85,7 @@ internal static class BotTeamPicker
         picked.AddRange(ranked.Except(picked).Take(count - picked.Count).ToList());
         return picked;
 
-        int GetLevelSteps(OfflinePlayer bot) => Math.Abs(bot.Level - leader.Level) / LevelStep;
+        int GetSteps(OfflinePlayer bot)
+            => (Math.Abs(bot.Level - leader.Level) / levelStep) + (camps?.GetCamp(bot) is { } camp && camp != ownCamp ? EnemyPenaltySteps : 0);
     }
 }

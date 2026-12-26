@@ -61,6 +61,9 @@ public sealed class BotPlayer : OfflinePlayer
     public bool AwaitsFaultRestart { get; set; }
 
     /// <inheritdoc />
+    internal override bool IsGainingExperience => !BotCompanions.IsCompanion(this) || BotPartyHandler.HasHumanCompanion(this);
+
+    /// <inheritdoc />
     /// <remarks>
     /// A bot opens its store only on a market shift (see <see cref="BotMarketShift"/>): a store which was
     /// open when it logged out must stay closed after the next login, wherever the bot enters the game.

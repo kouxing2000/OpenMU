@@ -138,9 +138,9 @@ public sealed class BotManager
     public async ValueTask<string?> StopRandomBotAsync()
     {
         // A guild master has to stay reachable for the requests of the players, a fighter for its war, and a
-        // member of a team for its leader.
+        // member of a team for its leader. The companions wait for the players.
         var key = this._bots
-            .Where(entry => entry.Value.GuildStatus?.Position != GuildPosition.GuildMaster && entry.Value is { GuildWarContext: null, SiegeOrder: null, IsTeamMember: false })
+            .Where(entry => entry.Value.GuildStatus?.Position != GuildPosition.GuildMaster && entry.Value is { GuildWarContext: null, SiegeOrder: null, IsTeamMember: false } && !BotCompanions.IsCompanion(entry.Value))
             .Select(entry => entry.Key)
             .ToList()
             .SelectRandom();
@@ -250,13 +250,13 @@ public sealed class BotManager
     /// Groups a share of the active bots into small hunting parties of level-wise similar characters.
     /// Members follow their leader, the elf heals the group, buffs are shared
     /// and the party experience bonus applies. The rest keeps hunting solo - and a bot on a market
-    /// shift keeps selling (see <see cref="BotMarketShift"/>).
+    /// shift keeps selling (see <see cref="BotMarketShift"/>), and the companions stay free for the players.
     /// </summary>
     /// <param name="gameContext">The game context (provides the party manager).</param>
     public async ValueTask FormPartiesAsync(IGameContext gameContext)
     {
         var candidates = this._bots.Values
-            .Where(b => b.Party is null && b.Attributes is not null && b.MarketShift is null && b.GuildWarContext is null && b.SiegeOrder is null)
+            .Where(b => b.Party is null && b.Attributes is not null && b.MarketShift is null && b.GuildWarContext is null && b.SiegeOrder is null && !BotCompanions.IsCompanion(b))
             .OrderBy(BotResetHandler.GetEffectiveLevel)
             .ToList();
 

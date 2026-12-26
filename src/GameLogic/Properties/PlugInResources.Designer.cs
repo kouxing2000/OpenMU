@@ -9855,6 +9855,12 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         /// <summary>Gets the localized BotConfiguration_SiegeHallGuards_Name text.</summary>
         public static string BotConfiguration_SiegeHallGuards_Name => ResourceManager.GetString("BotConfiguration_SiegeHallGuards_Name", resourceCulture)!;
 
+        /// <summary>Gets the localized BotConfiguration_CompanionMaximumLevel_Description text.</summary>
+        public static string BotConfiguration_CompanionMaximumLevel_Description => ResourceManager.GetString("BotConfiguration_CompanionMaximumLevel_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized BotConfiguration_CompanionMaximumLevel_Name text.</summary>
+        public static string BotConfiguration_CompanionMaximumLevel_Name => ResourceManager.GetString("BotConfiguration_CompanionMaximumLevel_Name", resourceCulture)!;
+
         /// <summary>Gets the localized BotConfiguration_SiegeMaximumAttackers_Description text.</summary>
         public static string BotConfiguration_SiegeMaximumAttackers_Description => ResourceManager.GetString("BotConfiguration_SiegeMaximumAttackers_Description", resourceCulture)!;
 
