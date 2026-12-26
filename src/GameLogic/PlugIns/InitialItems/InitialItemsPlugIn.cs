@@ -12,7 +12,7 @@ using MUnique.OpenMU.Persistence;
 using MUnique.OpenMU.PlugIns;
 
 /// <summary>
-/// Adds the configured items to the inventory of a created character.
+/// Adds the configured items and money to the inventory of a created character.
 /// </summary>
 /// <remarks>
 /// The items are taken from the configuration, so they can be added and removed in the admin panel.
@@ -32,8 +32,18 @@ public class InitialItemsPlugIn : ICharacterCreatedPlugIn, ISupportCustomConfigu
     /// <inheritdoc />
     public void CharacterCreated(Account account, Character createdCharacter, IContext persistenceContext, GameConfiguration gameConfiguration, ILogger logger)
     {
-        if (this.Configuration?.Items is not { Count: > 0 } initialItems
+        if (this.Configuration is not { } configuration
             || createdCharacter.Inventory is not { } inventory)
+        {
+            return;
+        }
+
+        if (configuration.Money > 0)
+        {
+            inventory.Money = configuration.Money;
+        }
+
+        if (configuration.Items is not { Count: > 0 } initialItems)
         {
             return;
         }

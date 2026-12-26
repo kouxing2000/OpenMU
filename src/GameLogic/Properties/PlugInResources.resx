@@ -2594,6 +2594,12 @@
   <data name="InitialItemsConfiguration_Items_Description" xml:space="preserve">
     <value>The items which newly created characters get.</value>
   </data>
+  <data name="InitialItemsConfiguration_Money_Name" xml:space="preserve">
+    <value>Money</value>
+  </data>
+  <data name="InitialItemsConfiguration_Money_Description" xml:space="preserve">
+    <value>The money which newly created characters get.</value>
+  </data>
   <data name="InitialItem_CharacterClass_Name" xml:space="preserve">
     <value>Character class</value>
   </data>

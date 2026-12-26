@@ -4,6 +4,7 @@
 
 namespace MUnique.OpenMU.GameLogic;
 
+using System.Text;
 using System.Text.RegularExpressions;
 using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.GameLogic.Discord;
@@ -19,6 +20,12 @@ using MUnique.OpenMU.Persistence;
 public static class CharacterInitialization
 {
     /// <summary>
+    /// The size of a character name in the network packets, in bytes of UTF-8. A longer name would be cut
+    /// off on its way to the client. A Chinese character, for example, takes three bytes.
+    /// </summary>
+    private const int MaximumCharacterNameBytes = 10;
+
+    /// <summary>
     /// Determines whether the name is valid for a character, according to the <see cref="GameConfiguration.CharacterNameRegex"/>.
     /// </summary>
     /// <param name="configuration">The game configuration.</param>
@@ -32,14 +39,16 @@ public static class CharacterInitialization
     /// <summary>
     /// Determines whether the name is valid for a character, according to a regular expression.
     /// The prefix of bridged chat senders is never allowed, whatever the regular expression allows,
-    /// so that a character can't be mistaken for a Discord user.
+    /// so that a character can't be mistaken for a Discord user. The same applies to a name which is too
+    /// long for the network packets.
     /// </summary>
     /// <param name="name">The name of the character.</param>
     /// <param name="nameRegex">The regular expression, see <see cref="GameConfiguration.CharacterNameRegex"/>.</param>
     /// <returns><c>true</c>, if the name is valid; otherwise, <c>false</c>.</returns>
     public static bool IsValidCharacterName(string name, string? nameRegex)
     {
-        if (!BridgedChatSender.IsAllowedInCharacterName(name))
+        if (!BridgedChatSender.IsAllowedInCharacterName(name)
+            || Encoding.UTF8.GetByteCount(name) > MaximumCharacterNameBytes)
         {
             return false;
         }

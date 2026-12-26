@@ -73,6 +73,21 @@ public class InitialItemsPlugInTest
     }
 
     /// <summary>
+    /// Tests that a created character gets the configured money, even when no items are configured.
+    /// </summary>
+    [Test]
+    public void ConfiguredMoneyIsAdded()
+    {
+        var plugIn = this.CreatePlugIn();
+        plugIn.Configuration!.Money = 1_000_000;
+        var knight = this.CreateCharacter(DarkKnightNumber);
+
+        this.Invoke(plugIn, knight);
+
+        Assert.That(knight.Inventory!.Money, Is.EqualTo(1_000_000));
+    }
+
+    /// <summary>
     /// Tests that an item with a duration expires after this duration, counted from the creation of the character,
     /// and that an item without duration doesn't expire.
     /// </summary>

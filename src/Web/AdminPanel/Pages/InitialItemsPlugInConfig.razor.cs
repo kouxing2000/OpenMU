@@ -49,6 +49,21 @@ public partial class InitialItemsPlugInConfig
 
     private string ClassFilter { get; set; } = AllFilter;
 
+    private int Money
+    {
+        get => this._configuration?.Money ?? 0;
+        set
+        {
+            if (this._configuration is null || value < 0 || value == this._configuration.Money)
+            {
+                return;
+            }
+
+            this._configuration.Money = value;
+            this._hasChanges = true;
+        }
+    }
+
     /// <summary>
     /// Gets a value indicating whether the game configuration doesn't contain the plug-in.
     /// </summary>

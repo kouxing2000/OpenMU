@@ -205,7 +205,7 @@ and ticket login.
 
 ## Initial items
 
-The *Initial items* plugin puts items into the inventory of every new character.
+The *Initial items* plugin puts items and money into the inventory of every new character.
 By default, these are the weapons, shields and arrows of the classes which start
 with some, and the *Rings of Warrior* which every character gets, as far as they
 exist in the game version. Its ⚙ button opens a page with the list of the items,

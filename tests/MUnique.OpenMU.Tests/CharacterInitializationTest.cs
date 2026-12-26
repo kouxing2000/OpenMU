@@ -165,6 +165,27 @@ public class CharacterInitializationTest
     }
 
     /// <summary>
+    /// Tests that a name fits into the network packets, no matter what the pattern allows. A Chinese
+    /// character takes three of the ten bytes.
+    /// </summary>
+    /// <param name="name">The name of the character.</param>
+    /// <param name="expectedResult">The expected result.</param>
+    [TestCase("老朋友", true)]
+    [TestCase("老朋友A", true)]
+    [TestCase("阿飞", true)]
+    [TestCase("老朋友们", false)]
+    [TestCase("老朋友AB", false)]
+    [TestCase("Hero", true)]
+    [TestCase("老 友", false)]
+    public void ChineseCharacterNameFitsIntoPackets(string name, bool expectedResult)
+    {
+        var configuration = this._context.CreateNew<GameConfiguration>();
+        configuration.CharacterNameRegex = "^([a-zA-Z0-9]{3,10}|[a-zA-Z0-9\u4e00-\u9fff]{2,10})$";
+
+        Assert.That(configuration.IsValidCharacterName(name), Is.EqualTo(expectedResult));
+    }
+
+    /// <summary>
     /// Tests that any character name is valid when no pattern is configured.
     /// </summary>
     [Test]

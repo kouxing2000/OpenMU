@@ -18,4 +18,11 @@ public class InitialItemsConfiguration
     [MemberOfAggregate]
     [ScaffoldColumn(true)]
     public ICollection<InitialItem> Items { get; set; } = new List<InitialItem>();
+
+    /// <summary>
+    /// Gets or sets the money which newly created characters get.
+    /// </summary>
+    [Display(Name = nameof(PlugInResources.InitialItemsConfiguration_Money_Name), Description = nameof(PlugInResources.InitialItemsConfiguration_Money_Description), ResourceType = typeof(PlugInResources))]
+    [Range(0, int.MaxValue)]
+    public int Money { get; set; }
 }

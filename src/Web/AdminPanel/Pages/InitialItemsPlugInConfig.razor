@@ -56,6 +56,12 @@
     </div>
 </div>
 
+<div class="mb-3">
+    <label class="form-label" for="initial-money">@PlugInResources.InitialItemsConfiguration_Money_Name</label>
+    <input id="initial-money" type="number" class="form-control w-auto" min="0" max="@int.MaxValue" @bind="this.Money" />
+    <div class="form-text">@PlugInResources.InitialItemsConfiguration_Money_Description</div>
+</div>
+
 <p class="form-text">@Resources.InitialItemsOrderHint</p>
 
 <div class="table-responsive">

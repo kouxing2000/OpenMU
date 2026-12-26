@@ -2281,4 +2281,10 @@
   <data name="PvpChatCommandPlugIn_Description" xml:space="preserve">
     <value>处理聊天命令 /pvp：/pvp on 和 /pvp off 切换玩家之间的战斗，/pvp 显示当前状态。</value>
   </data>
+  <data name="InitialItemsConfiguration_Money_Name" xml:space="preserve">
+    <value>金币</value>
+  </data>
+  <data name="InitialItemsConfiguration_Money_Description" xml:space="preserve">
+    <value>新建角色获得的金币。</value>
+  </data>
 </root>

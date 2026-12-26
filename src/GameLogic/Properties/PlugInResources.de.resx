@@ -2310,4 +2310,10 @@
   <data name="KalimaGateOnKundunKilledPlugInConfiguration_WarpDelay_Name" xml:space="preserve">
     <value>Verzögerung, bis das Tor teleportiert</value>
   </data>
+  <data name="InitialItemsConfiguration_Money_Name" xml:space="preserve">
+    <value>Geld</value>
+  </data>
+  <data name="InitialItemsConfiguration_Money_Description" xml:space="preserve">
+    <value>Das Geld, das neu erstellte Charaktere erhalten.</value>
+  </data>
 </root>

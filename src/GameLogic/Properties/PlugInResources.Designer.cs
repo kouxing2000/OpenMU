@@ -9591,6 +9591,12 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         /// <summary>Gets the localized InitialItemsConfiguration_Items_Description text.</summary>
         public static string InitialItemsConfiguration_Items_Description => ResourceManager.GetString("InitialItemsConfiguration_Items_Description", resourceCulture)!;
 
+        /// <summary>Gets the localized InitialItemsConfiguration_Money_Name text.</summary>
+        public static string InitialItemsConfiguration_Money_Name => ResourceManager.GetString("InitialItemsConfiguration_Money_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized InitialItemsConfiguration_Money_Description text.</summary>
+        public static string InitialItemsConfiguration_Money_Description => ResourceManager.GetString("InitialItemsConfiguration_Money_Description", resourceCulture)!;
+
         /// <summary>Gets the localized InitialItem_CharacterClass_Name text.</summary>
         public static string InitialItem_CharacterClass_Name => ResourceManager.GetString("InitialItem_CharacterClass_Name", resourceCulture)!;
 
