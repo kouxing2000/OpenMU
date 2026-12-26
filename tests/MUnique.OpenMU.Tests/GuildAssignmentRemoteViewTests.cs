@@ -46,11 +46,11 @@ public class GuildAssignmentRemoteViewTests
         await new AssignPlayersToGuildPlugIn(observer).AssignPlayersToGuildAsync([member], true).ConfigureAwait(false);
         await new AssignPlayersToGuildPlugIn(observer).AssignPlayerToGuildAsync(member, false).ConfigureAwait(false);
 
-        var data = output.ToArray();
-        var expectedMember = new byte[] { (byte)guildId, 0, 0, 0, 0, 0, (byte)expected };
-        Assert.That(data, Is.EqualTo(new byte[] { 0xC2, 0, 14, 0x65, 1 }
-            .Concat(expectedMember).Concat(new byte[] { 0x92, 0x34 })
-            .Concat(new byte[] { 0xC2, 0, 14, 0x65, 1 })
-            .Concat(expectedMember).Concat(new byte[] { 0x12, 0x34 })));
+        // The client aligns the data of a player to 12 bytes; the last three aren't used.
+        Assert.That(output.ToArray(), Is.EqualTo(new byte[]
+        {
+            0xC2, 0, 17, 0x65, 1, (byte)guildId, 0, 0, 0, 0, 0, (byte)expected, 0x92, 0x34, 0, 0, 0,
+            0xC2, 0, 17, 0x65, 1, (byte)guildId, 0, 0, 0, 0, 0, (byte)expected, 0x12, 0x34, 0, 0, 0,
+        }));
     }
 }

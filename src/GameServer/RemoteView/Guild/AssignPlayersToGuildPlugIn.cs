@@ -49,6 +49,7 @@ public class AssignPlayersToGuildPlugIn : IAssignPlayersToGuildPlugIn
         {
             var size = AssignCharacterToGuildRef.GetRequiredSize(guildPlayers.Count);
             var span = connection.Output.GetSpan(size)[..size];
+            span.Clear(); // The memory is reused, and not every field is set.
             var packet = new AssignCharacterToGuildRef(span)
             {
                 PlayerCount = (byte)guildPlayers.Count,
@@ -85,6 +86,7 @@ public class AssignPlayersToGuildPlugIn : IAssignPlayersToGuildPlugIn
         {
             var size = AssignCharacterToGuildRef.GetRequiredSize(1);
             var span = connection.Output.GetSpan(size)[..size];
+            span.Clear(); // The memory is reused, and not every field is set.
             var packet = new AssignCharacterToGuildRef(span)
             {
                 PlayerCount = 1,
