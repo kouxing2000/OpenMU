@@ -447,10 +447,12 @@ the own party with them:
   the number of bots. A second call fills it up again.
 - **`/team off`** sends them away.
 
-The bots have a similar level (in steps of 10 to 30, a fifth of the player's level),
-and among those the closest ones are taken, but the ones of the enemy camp only when
-nobody else fits. The team gets an elf who heals and different classes, as far as there
-are some within one more of these steps.
+First of all, the team gets an elf who invests in energy, because she heals and strengthens
+the others - the one with the most similar level, even if it's far away. The other bots
+have a similar level (in steps of 10 to 30, a fifth of the player's level), and among
+those the closest ones are taken, but the ones of the enemy camp only when nobody else
+fits. One of each class which is missing comes first, then another build of the same
+class, as far as there are some within one more of these steps.
 
 The bots leave the low levels behind quickly, so a player with a new character may find
 nobody of a similar level. That's what the companions are for (see `Companions up to

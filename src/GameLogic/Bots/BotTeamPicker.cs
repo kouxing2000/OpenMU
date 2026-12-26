@@ -7,8 +7,8 @@ namespace MUnique.OpenMU.GameLogic.Bots;
 using MUnique.OpenMU.GameLogic.Offline;
 
 /// <summary>
-/// Picks the bots for the team of a player: with a similar level, of the own camp, close to the player, and
-/// from different classes, including an elf who heals.
+/// Picks the bots for the team of a player: an elf who heals and strengthens the others, and then bots with a
+/// similar level, of the own camp, close to the player, and from different classes.
 /// </summary>
 internal static class BotTeamPicker
 {
@@ -30,7 +30,7 @@ internal static class BotTeamPicker
     private const int LevelStepDivisor = 5;
 
     /// <summary>
-    /// By how many level steps a healer or another class may be further away from the level of the player than
+    /// By how many level steps another class or build may be further away from the level of the player than
     /// the bots with the best level, so that nobody comes who is much weaker than the others.
     /// </summary>
     private const int ToleratedLevelSteps = 1;
@@ -67,23 +67,31 @@ internal static class BotTeamPicker
         var candidates = ranked.Where(bot => GetSteps(bot) <= maximumSteps).ToList();
         var picked = new List<OfflinePlayer>();
         if (!members.OfType<OfflinePlayer>().Any(BotBuild.IsSupportElf)
-            && candidates.FirstOrDefault(BotBuild.IsSupportElf) is { } healer)
+            && ranked.FirstOrDefault(BotBuild.IsSupportElf) is { } healer)
         {
+            // The team always needs one, so it comes even when its level isn't similar.
             picked.Add(healer);
         }
 
-        var builds = members.Concat(picked).Select(BotBuild.GetBuildKey).ToHashSet();
-        foreach (var bot in candidates.Where(bot => !BotBuild.IsSupportElf(bot)))
-        {
-            if (picked.Count < count && builds.Add(BotBuild.GetBuildKey(bot)))
-            {
-                picked.Add(bot);
-            }
-        }
+        // First one of each class which is missing, then another build of the same classes.
+        AddDifferent(bot => BotBuild.GetBuildKey(bot).Line);
+        AddDifferent(bot => BotBuild.GetBuildKey(bot));
 
-        // When there aren't enough different classes, anybody is welcome.
+        // When there aren't enough different ones, anybody is welcome.
         picked.AddRange(ranked.Except(picked).Take(count - picked.Count).ToList());
         return picked;
+
+        void AddDifferent<TKey>(Func<Player, TKey> getKey)
+        {
+            var keys = members.Concat(picked).Select(getKey).ToHashSet();
+            foreach (var bot in candidates.Except(picked).Where(bot => !BotBuild.IsSupportElf(bot)).ToList())
+            {
+                if (picked.Count < count && keys.Add(getKey(bot)))
+                {
+                    picked.Add(bot);
+                }
+            }
+        }
 
         int GetSteps(OfflinePlayer bot)
             => (Math.Abs(bot.Level - leader.Level) / levelStep) + (camps?.GetCamp(bot) is { } camp && camp != ownCamp ? EnemyPenaltySteps : 0);

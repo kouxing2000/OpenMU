@@ -91,6 +91,54 @@ internal class BotTeamTest
     }
 
     /// <summary>
+    /// Tests that an elf who heals comes first, even when she is the only bot of the team, and even when no elf
+    /// has a similar level. An archer elf doesn't count.
+    /// </summary>
+    /// <param name="count">The wanted number of bots.</param>
+    [TestCase(1)]
+    [TestCase(4)]
+    public async ValueTask HealerComesFirstAsync(int count)
+    {
+        var (environment, _, player) = await CreateAsync(0, 200, 200).ConfigureAwait(false);
+        var names = Enumerable.Range(0, 100).Select(i => $"Elf{i}").ToLookup(BotBuild.GetVariant);
+        foreach (var name in new[] { "Knight1", "Knight2", "Knight3", "Knight4", "Knight5" })
+        {
+            SetClass(await environment.AddBotAsync(name, 200).ConfigureAwait(false), BotClassNumbers.DarkKnightNumber);
+        }
+
+        SetClass(await environment.AddBotAsync(names[BotBuild.WantedVariant(false)].First(), 200).ConfigureAwait(false), BotClassNumbers.FairyElfNumber);
+        SetClass(await environment.AddBotAsync(names[BotBuild.WantedVariant(true)].First(), 20).ConfigureAwait(false), BotClassNumbers.FairyElfNumber);
+        var healer = SetClass(await environment.AddBotAsync(names[BotBuild.WantedVariant(true)].Last(), 80).ConfigureAwait(false), BotClassNumbers.FairyElfNumber);
+
+        var result = await BotTeamHandler.FormAsync(player, count).ConfigureAwait(false);
+
+        Assert.That(result.Members, Has.Count.EqualTo(count));
+        Assert.That(result.Members[0], Is.SameAs(healer));
+    }
+
+    /// <summary>
+    /// Tests that the team has a bot of each class before a second build of the same class joins.
+    /// </summary>
+    [Test]
+    public async ValueTask DifferentClassesComeBeforeDifferentBuildsAsync()
+    {
+        var (environment, _, player) = await CreateAsync(0, 200, 200).ConfigureAwait(false);
+        SetClass(player, BotClassNumbers.DarkKnightNumber);
+        SetClass(await environment.AddBotAsync("A", 200).ConfigureAwait(false), BotClassNumbers.DarkWizardNumber);
+        SetClass(await environment.AddBotAsync("B", 200).ConfigureAwait(false), BotClassNumbers.SoulMasterNumber);
+        SetClass(await environment.AddBotAsync("C", 200).ConfigureAwait(false), BotClassNumbers.DarkKnightNumber);
+        SetClass(await environment.AddBotAsync("D", 200).ConfigureAwait(false), BotClassNumbers.DarkKnightNumber);
+        SetClass(await environment.AddBotAsync("E", 185).ConfigureAwait(false), BotClassNumbers.SummonerNumber);
+        SetClass(await environment.AddBotAsync("F", 180).ConfigureAwait(false), BotClassNumbers.DarkLordNumber);
+
+        var result = await BotTeamHandler.FormAsync(player, 3).ConfigureAwait(false);
+
+        Assert.That(
+            result.Members.Select(bot => BotBuild.GetBuildKey(bot).Line),
+            Is.EquivalentTo(new[] { BotClassNumbers.DarkWizardNumber, BotClassNumbers.SummonerNumber, BotClassNumbers.DarkLordNumber }));
+    }
+
+    /// <summary>
     /// Tests that a weak player gets the bots with the most similar level.
     /// </summary>
     [Test]
@@ -286,10 +334,11 @@ internal class BotTeamTest
         return (environment, bots, player);
     }
 
-    private static OfflinePlayer SetClass(OfflinePlayer bot, byte number)
+    private static TPlayer SetClass<TPlayer>(TPlayer player, byte number)
+        where TPlayer : Player
     {
-        bot.SelectedCharacter!.CharacterClass!.Number = number;
-        return bot;
+        player.SelectedCharacter!.CharacterClass!.Number = number;
+        return player;
     }
 
     private sealed class TestTimeProvider : TimeProvider
