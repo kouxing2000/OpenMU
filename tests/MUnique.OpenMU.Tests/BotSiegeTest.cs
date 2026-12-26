@@ -160,6 +160,26 @@ internal class BotSiegeTest
     }
 
     /// <summary>
+    /// Tests that nobody lands on a tile on which nobody can stand, because that would bring a defender to the
+    /// place where the attackers start.
+    /// </summary>
+    /// <param name="side">The side.</param>
+    /// <param name="minimumY">The lowest coordinate of the area.</param>
+    /// <param name="maximumY">The highest coordinate of the area.</param>
+    [TestCase(CastleSiegeJoinSide.Attack1, 11, 48)]
+    [TestCase(CastleSiegeJoinSide.Defense, 144, 154)]
+    public async ValueTask StartingPlacesAreAccessibleAsync(CastleSiegeJoinSide side, int minimumY, int maximumY)
+    {
+        var environment = await BotSiegeTestEnvironment.CreateAsync(20).ConfigureAwait(false);
+        await environment.StartAsync().ConfigureAwait(false);
+
+        var places = Enumerable.Range(0, 500).Select(_ => environment.Siege.GetRespawnGate(side)!.GetRandomPoint()).ToList();
+
+        Assert.That(places, Has.All.Matches<Point>(place => environment.Battle.Map.Terrain.WalkMap[place.X, place.Y] && place.Y >= minimumY && place.Y <= maximumY));
+        Assert.That(places.Distinct().Count(), Is.GreaterThan(100), "Not everybody comes to the same place.");
+    }
+
+    /// <summary>
     /// Tests that only a guild master who is free can start a siege, and only one at once.
     /// </summary>
     [Test]
@@ -228,8 +248,8 @@ internal class BotSiegeTest
         await environment.StartAsync().ConfigureAwait(false);
         var (battle, siege) = (environment.Battle, environment.Siege);
         var pathFinder = BotNavigator.CreateTravelPathFinder();
-        Assert.That(GetGate(CastleSiegeJoinSide.Attack1).Y1, Is.EqualTo(siege.Configuration.AttackRespawnArea!.Y1));
-        Assert.That(GetGate(CastleSiegeJoinSide.Defense).Y1, Is.EqualTo(siege.Configuration.DefenseRespawnArea!.Y1));
+        Assert.That(GetGate(CastleSiegeJoinSide.Attack1).Y1, Is.InRange(siege.Configuration.AttackRespawnArea!.Y1, siege.Configuration.AttackRespawnArea.Y2));
+        Assert.That(GetGate(CastleSiegeJoinSide.Defense).Y1, Is.InRange(siege.Configuration.DefenseRespawnArea!.Y1, siege.Configuration.DefenseRespawnArea.Y2));
 
         await environment.TickAsync(TimeSpan.FromMinutes(environment.Settings.SiegePreparationMinutes)).ConfigureAwait(false);
         await environment.PlaceAsync(environment.Host, new Point(119, 60)).ConfigureAwait(false);

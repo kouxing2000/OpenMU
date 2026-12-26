@@ -1248,8 +1248,8 @@ public class CastleSiegeNpcTests
             Assert.That(args.Gate, Is.Not.Null);
             Assert.Multiple(() =>
             {
-                Assert.That(args.Gate!.X1, Is.EqualTo(100));
-                Assert.That(args.Gate.Y2, Is.EqualTo(102));
+                Assert.That(args.Gate!.GetPossibleLandingPoints(), Is.Not.Empty);
+                Assert.That(args.Gate!.GetPossibleLandingPoints(), Has.All.Matches<Point>(point => point.X is >= 100 and <= 102 && point.Y is >= 100 and <= 102));
             });
         }
         finally

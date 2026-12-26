@@ -28,6 +28,7 @@ public class CastleSiegeContext : IEventStateProvider
     private readonly System.Collections.Concurrent.ConcurrentDictionary<Player, byte> _siegeMapPlayers = new();
     private readonly System.Collections.Concurrent.ConcurrentDictionary<uint, CastleSiegeLifeStone> _lifeStones = new();
     private int _requestedState = -1;
+    private GameMapTerrain? _siegeTerrain;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CastleSiegeContext"/> class.
@@ -812,7 +813,7 @@ public class CastleSiegeContext : IEventStateProvider
             return null;
         }
 
-        return new ExitGate
+        var gate = new ExitGate
         {
             Map = siegeMap,
             X1 = area.X1,
@@ -821,6 +822,18 @@ public class CastleSiegeContext : IEventStateProvider
             Y2 = area.Y2,
             Direction = Direction.South,
         };
+
+        // Nobody can stand on some tiles of the area. Who lands on one of them is brought to the safezone of the map,
+        // which is where the attackers start.
+        this._siegeTerrain ??= new GameMapTerrain(siegeMap);
+        var places = gate.GetPossibleLandingPoints().Where(point => this._siegeTerrain.WalkMap[point.X, point.Y]).ToList();
+        if (places.Count > 0)
+        {
+            var place = places[Rand.NextInt(0, places.Count)];
+            (gate.X1, gate.X2, gate.Y1, gate.Y2) = (place.X, place.X, place.Y, place.Y);
+        }
+
+        return gate;
     }
 
     /// <summary>
