@@ -7,6 +7,8 @@ namespace MUnique.OpenMU.Tests;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using MUnique.OpenMU.DataModel.Configuration;
+using MUnique.OpenMU.DataModel.Configuration.Items;
+using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.Bots;
 using MUnique.OpenMU.GameLogic.Offline;
@@ -126,6 +128,37 @@ public class BotConversationTest
 
         // The bot types its answer for some seconds.
         await answered.Task.WaitAsync(TimeSpan.FromSeconds(20)).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// A bot tells the party of the player what it bought, but only the first items when there are many. A bot
+    /// without a player in its party keeps it to itself.
+    /// </summary>
+    /// <returns>The task.</returns>
+    [Test]
+    public async ValueTask BotTellsThePartyWhatItBoughtAsync()
+    {
+        this._plugIn.Configuration!.PartyChatChancePercent = 100;
+        this._plugIn.Configuration.PurchaseLines.Add(new BotChatLine { Text = "just bought {items}" });
+        await this.CreatePartyAsync().ConfigureAwait(false);
+        var stranger = await this.CreateBotAsync(new Point(102, 100)).ConfigureAwait(false);
+        var heard = new TaskCompletionSource<string>();
+        this.View.Setup(v => v.ChatMessageAsync(It.IsAny<string>(), It.IsAny<string>(), ChatMessageType.Party))
+            .Returns((string message, string _, ChatMessageType _) =>
+            {
+                heard.TrySetResult(message);
+                return ValueTask.CompletedTask;
+            });
+        var items = new[] { ("Helm", 9), ("Armor", 7), ("Gloves", 0), ("Boots", 9) }
+            .Select(item => new Item { Definition = new ItemDefinition { Name = item.Item1 }, Level = (byte)item.Item2 })
+            .ToList();
+
+        this._plugIn.BotShopped(stranger, items);
+        this._plugIn.BotShopped(this._player.Party!.PartyList.OfType<OfflinePlayer>().First(), items);
+
+        // The bot types for some seconds.
+        Assert.That(await heard.Task.WaitAsync(TimeSpan.FromSeconds(20)).ConfigureAwait(false), Is.EqualTo("just bought Helm +9, Armor +7, Gloves …"));
+        this.View.Verify(v => v.ChatMessageAsync(It.IsAny<string>(), It.IsAny<string>(), ChatMessageType.Normal), Times.Never());
     }
 
     private Mock<IChatViewPlugIn> View => Mock.Get(this._player.ViewPlugIns.GetPlugIn<IChatViewPlugIn>()!);

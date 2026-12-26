@@ -2293,6 +2293,12 @@
   <data name="PvpSwitchConfiguration_ProtectsAllies_Description" xml:space="preserve">
     <value>启用 PvP 时，同一队伍、战盟或联盟的成员在野外也不能互相伤害。盟战、决斗、允许玩家对战的活动、战盟足球和攻城战不受影响。</value>
   </data>
+  <data name="BotChatConfiguration_PurchaseLines_Name" xml:space="preserve">
+    <value>买了东西</value>
+  </data>
+  <data name="BotChatConfiguration_PurchaseLines_Description" xml:space="preserve">
+    <value>电脑玩家在城里买了东西后，在玩家的队伍频道里说的话。占位符：{items}、{level}、{class}、{map}。</value>
+  </data>
   <data name="PvpChatCommandPlugIn_Name" xml:space="preserve">
     <value>PvP 聊天命令</value>
   </data>

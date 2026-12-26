@@ -110,13 +110,13 @@ internal static class BotOutfitter
             return 0;
         }
 
-        var bought = new List<string>();
+        var bought = new List<Item>();
         var refused = new HashSet<Item>();
         while (bought.Count < MaximumPurchases && PlanNextPurchase(bot, refused) is { } purchase)
         {
             if (await BuyAsync(bot, purchase.Goods).ConfigureAwait(false))
             {
-                bought.Add($"{purchase.Goods.Definition!.Name} +{purchase.Goods.Level}");
+                bought.Add(purchase.Goods);
             }
             else
             {
@@ -131,7 +131,8 @@ internal static class BotOutfitter
 
         if (bought.Count > 0)
         {
-            bot.Logger.LogInformation("Bot '{Name}' ({Class}, level {Level}) bought {Items}.", bot.Name, bot.SelectedCharacter?.CharacterClass?.Name, bot.Level, string.Join(", ", bought));
+            bot.Logger.LogInformation("Bot '{Name}' ({Class}, level {Level}) bought {Items}.", bot.Name, bot.SelectedCharacter?.CharacterClass?.Name, bot.Level, string.Join(", ", bought.Select(item => $"{item.Definition!.Name} +{item.Level}")));
+            bot.GameContext.PlugInManager.GetPlugInPoint<IBotShoppedPlugIn>()?.BotShopped(bot, bought);
         }
 
         return bought.Count;

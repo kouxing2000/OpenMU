@@ -9849,6 +9849,12 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         /// <summary>Gets the localized PvpSwitchConfiguration_ProtectsAllies_Description text.</summary>
         public static string PvpSwitchConfiguration_ProtectsAllies_Description => ResourceManager.GetString("PvpSwitchConfiguration_ProtectsAllies_Description", resourceCulture)!;
 
+        /// <summary>Gets the localized BotChatConfiguration_PurchaseLines_Name text.</summary>
+        public static string BotChatConfiguration_PurchaseLines_Name => ResourceManager.GetString("BotChatConfiguration_PurchaseLines_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized BotChatConfiguration_PurchaseLines_Description text.</summary>
+        public static string BotChatConfiguration_PurchaseLines_Description => ResourceManager.GetString("BotChatConfiguration_PurchaseLines_Description", resourceCulture)!;
+
         /// <summary>Gets the localized PvpChatCommandPlugIn_Name text.</summary>
         public static string PvpChatCommandPlugIn_Name => ResourceManager.GetString("PvpChatCommandPlugIn_Name", resourceCulture)!;
 

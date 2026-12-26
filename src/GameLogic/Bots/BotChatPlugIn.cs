@@ -59,6 +59,7 @@ public class BotChatPlugIn
     IMonsterItemDroppedPlugIn,
     IObjectAddedToMapPlugIn,
     IBotWingsEarnedPlugIn,
+    IBotShoppedPlugIn,
     IItemMovedPlugIn,
     ISupportCustomConfiguration<BotChatConfiguration>,
     ISupportDefaultCustomConfiguration,
@@ -577,6 +578,27 @@ public class BotChatPlugIn
         var monsterName = monster.Definition.Designation;
         values["monster"] = culture => monsterName.GetTranslation(culture) ?? string.Empty;
         RunLater(bot.GameContext, RandomDelay(NotableMonsterDelaySeconds), () => IsAvailable(bot) ? BotChatSpeaker.SayAsync(bot, line.Text, values, gesture: line.Gesture) : ValueTask.CompletedTask);
+    }
+
+    /// <inheritdoc />
+    public void BotShopped(Player bot, IReadOnlyCollection<Item> items)
+    {
+        // Only the party cares about it. All bots of a team shop at the same time, right after they arrived in
+        // town, so the cooldown of their other lines would keep most of them quiet.
+        if (this.Configuration is not { PartyChatChancePercent: > 0 } configuration
+            || !IsBot(bot)
+            || bot.Party is not { } party
+            || !BotPartyHandler.HasHumanCompanion(bot)
+            || !Rand.NextRandomBool(configuration.PartyChatChancePercent)
+            || PickLine(configuration.PurchaseLines) is not { } line)
+        {
+            return;
+        }
+
+        var names = items.Where(item => item.Definition is not null).Select(item => (item.Definition!.Name, (int)item.Level)).ToList();
+        var values = CreateBotValues(bot);
+        values["items"] = culture => BotChatComposer.FormatItems(names, culture);
+        RunLater(bot.GameContext, TypingDelay(line.Text), () => BotChatSpeaker.PartySayAsync(bot, party, line.Text, values, gesture: line.Gesture));
     }
 
     /// <inheritdoc />

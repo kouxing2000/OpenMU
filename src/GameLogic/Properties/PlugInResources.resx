@@ -2114,6 +2114,8 @@
   <data name="BotChatConfiguration_NotableMonsterChancePercent_Description" xml:space="preserve"><value>Chance that a bot calls out a notable monster which appeared near it while a player sees it. 0 = never.</value></data>
   <data name="BotChatConfiguration_NotableMonsterNumbers_Name" xml:space="preserve"><value>Notable monsters</value></data>
   <data name="BotChatConfiguration_NotableMonsterNumbers_Description" xml:space="preserve"><value>Comma-separated numbers of the monsters a bot calls out when they appear near it. By default the golden monsters, the Red Dragon and the White Wizard.</value></data>
+  <data name="BotChatConfiguration_PurchaseLines_Name" xml:space="preserve"><value>Bought something</value></data>
+  <data name="BotChatConfiguration_PurchaseLines_Description" xml:space="preserve"><value>Said in the party chat of a player by a bot which bought something in town. Placeholders: {items}, {level}, {class}, {map}.</value></data>
   <data name="BotChatConfiguration_RareDropLines_Name" xml:space="preserve"><value>Rare drop comments</value></data>
   <data name="BotChatConfiguration_RareDropLines_Description" xml:space="preserve"><value>Said by the nearest bot when a player's kill dropped an excellent or ancient item. Placeholders: {player}, {item}, {map}.</value></data>
   <data name="BotChatConfiguration_NotableMonsterLines_Name" xml:space="preserve"><value>Notable monster call-outs</value></data>

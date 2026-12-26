@@ -415,6 +415,16 @@ public class BotChatConfiguration
     public ICollection<BotChatLine> PartyJoinedLines { get; set; } = new List<BotChatLine>();
 
     /// <summary>
+    /// Gets or sets the lines a bot says in the party chat of a player after it bought something in town.
+    /// Placeholders: <c>{items}</c>, <c>{level}</c>, <c>{class}</c>, <c>{map}</c>.
+    /// </summary>
+    [MemberOfAggregate]
+    [ScaffoldColumn(true)]
+    [CollapsedByDefault]
+    [Display(ResourceType = typeof(PlugInResources), Name = nameof(PlugInResources.BotChatConfiguration_PurchaseLines_Name), Description = nameof(PlugInResources.BotChatConfiguration_PurchaseLines_Description))]
+    public ICollection<BotChatLine> PurchaseLines { get; set; } = new List<BotChatLine>();
+
+    /// <summary>
     /// Gets or sets the lines one bot per party says in the party chat when an event it went through with a
     /// player's party ended. Placeholders: <c>{event}</c>, <c>{level}</c>.
     /// </summary>
@@ -766,6 +776,13 @@ public class BotChatConfiguration
             ("another reset? gz", "kolejny reset? gz"),
             ("{resets} resets? respect", "{resets} resetów? szacun"),
             ("gz {player}, back to the start :)", "gz {player}, i od nowa :)"));
+        Add(
+            configuration.PurchaseLines,
+            ("just bought {items}", "właśnie kupiłem {items}"),
+            ("{items}, my wallet is empty now", "{items}, mój portfel jest teraz pusty"),
+            ("got me {items}, let's go", "mam {items}, lecimy"),
+            ("look what i found in the shop: {items}", "patrzcie, co było w sklepie: {items}"),
+            ("new gear: {items} :)", "nowy sprzęt: {items} :)"));
         Add(
             configuration.RareDropLines,
             ("nice drop, {player}!", "niezły drop, {player}!"),

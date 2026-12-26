@@ -761,6 +761,7 @@ only talks about what it could actually do:
 | A player the bot was in a party with before enters the game or invites it again | normal / party chat ("good to see you again"), `{player}` | the bot - it remembers its party companions until the server restarts, and a companion nearby greets first |
 | The bot accepted a player's party invitation | party chat, `{player}` | the bot |
 | An event the bot went through with a player's party ended | party chat, `{event}` | one bot per party |
+| The bot bought something in town while it is in a player's party | party chat ("just bought {items}"), `{items}` - the first three with their level | the bot - 70 % chance |
 | A player killed the bot (outside of an event) | normal chat, `{player}`, before it respawns — a different line when the same player kills it again | the bot |
 | A player mentioned the bot's name in the normal chat next to it | normal chat, the same lines as whisper replies | the bot |
 | A player wrote in the party chat (`~`) | party chat, the same lines as whisper replies | the bot whose name is in the message; without a name, one bot of the party - only when a keyword matches |

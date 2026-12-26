@@ -16,6 +16,11 @@ using MUnique.OpenMU.Pathfinding;
 internal static class BotChatComposer
 {
     /// <summary>
+    /// How many items are named in one line at most. A chat line has only room for a few.
+    /// </summary>
+    private const int MaximumListedItems = 3;
+
+    /// <summary>
     /// Picks a random usable line of the list.
     /// </summary>
     /// <param name="lines">The lines of one list, e.g. the greetings.</param>
@@ -131,6 +136,18 @@ internal static class BotChatComposer
         => level > 0
             ? string.Create(CultureInfo.InvariantCulture, $"{itemName} +{level}")
             : itemName ?? string.Empty;
+
+    /// <summary>
+    /// Formats the items the way players list them in the chat, e.g. "Dragon Armor +9, Dragon Gloves +9".
+    /// </summary>
+    /// <param name="items">The items.</param>
+    /// <param name="culture">The language of the names.</param>
+    /// <returns>The formatted items; when there are many, only the first ones.</returns>
+    internal static string FormatItems(IReadOnlyCollection<(LocalizedString Name, int Level)> items, CultureInfo culture)
+    {
+        var text = string.Join(", ", items.Take(MaximumListedItems).Select(item => FormatItem(item.Name.GetTranslation(culture), item.Level)));
+        return items.Count > MaximumListedItems ? text + " …" : text;
+    }
 
     /// <summary>
     /// Recognizes the language of a player's message by its typical words and letters: the language
