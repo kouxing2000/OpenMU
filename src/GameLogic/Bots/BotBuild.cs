@@ -82,6 +82,10 @@ internal static class BotBuild
             BotClassNumbers.DarkKnightNumber or BotClassNumbers.BladeKnightNumber or BotClassNumbers.BladeMasterNumber => BotClassNumbers.DarkKnightNumber,
             BotClassNumbers.FairyElfNumber or BotClassNumbers.MuseElfNumber or BotClassNumbers.HighElfNumber => BotClassNumbers.FairyElfNumber,
             BotClassNumbers.MagicGladiatorNumber or BotClassNumbers.DuelMasterNumber => BotClassNumbers.MagicGladiatorNumber,
+            BotClassNumbers.DarkWizardNumber or BotClassNumbers.SoulMasterNumber or BotClassNumbers.GrandMasterNumber => BotClassNumbers.DarkWizardNumber,
+            BotClassNumbers.DarkLordNumber or BotClassNumbers.LordEmperorNumber => BotClassNumbers.DarkLordNumber,
+            BotClassNumbers.SummonerNumber or BotClassNumbers.BloodySummonerNumber or BotClassNumbers.DimensionMasterNumber => BotClassNumbers.SummonerNumber,
+            BotClassNumbers.RageFighterNumber or BotClassNumbers.FistMasterNumber => BotClassNumbers.RageFighterNumber,
             _ => characterClass.Number,
         };
 
@@ -101,6 +105,11 @@ internal static class BotBuild
 
     private static bool IsTwoBuildLine(byte line)
     {
-        return line is BotClassNumbers.DarkKnightNumber or BotClassNumbers.FairyElfNumber or BotClassNumbers.MagicGladiatorNumber;
+        return line is BotClassNumbers.DarkKnightNumber
+            or BotClassNumbers.FairyElfNumber
+            or BotClassNumbers.MagicGladiatorNumber
+            or BotClassNumbers.DarkWizardNumber
+            or BotClassNumbers.DarkLordNumber
+            or BotClassNumbers.RageFighterNumber;
     }
 }

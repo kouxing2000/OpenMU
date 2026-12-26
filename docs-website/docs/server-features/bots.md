@@ -207,8 +207,9 @@ independent of the server type: the class decides the stats, and on reset
 servers the vitality a character actually receives is capped at a modest,
 per-bot target — shield and agility-based defense tank there, while classic
 servers keep the guide's plain vitality percentage. Classes with two viable
-archetypes (a warrior or a wizard Magic Gladiator, a pure or an energy Blade
-Knight, an archer or a supporter Elf) roll one per bot, and a stat which hits a
+archetypes (a warrior or a wizard Magic Gladiator, an agile or a sturdy Blade
+Knight, an archer or a supporter Elf, a sturdy or an agile Soul Master, a commander or
+a warrior Dark Lord, a strong or a sturdy Rage Fighter) roll one per bot, and a stat which hits a
 server's maximum overflows into the rest of the build.
 The build's proportions apply to everything a character has invested, not to
 each level-up's handful of points on its own, so the small shares — a wizard's

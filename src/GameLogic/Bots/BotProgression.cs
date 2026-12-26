@@ -115,7 +115,8 @@ internal static class BotProgression
     /// <summary>
     /// How a bot invests its stat points, per class and per bot, following the builds of community
     /// stat guides: the class decides the stats, and where a class has two established builds
-    /// (knight agility/PK, gladiator warrior/mage, elf archer/supporter) each bot picks one
+    /// (knight agility/PK, gladiator warrior/mage, elf archer/supporter, wizard energy/agility, dark lord
+    /// commander/warrior, rage fighter strength/vitality) each bot picks one
     /// deterministically from its character name, so the population is diverse but every bot keeps
     /// the same build across sessions and re-invests consistently after each reset. The first entry
     /// is always the build's primary stat - it wins a leftover point on a tie (see <see cref="SplitPoints"/>).
@@ -140,20 +141,23 @@ internal static class BotProgression
             BotClassNumbers.DarkKnightNumber or BotClassNumbers.BladeKnightNumber or BotClassNumbers.BladeMasterNumber => variant == 0
                 ? new[] { (str, 62), (agi, 26), (vit, 8), (ene, 4) }
                 : new[] { (str, 50), (vit, 28), (agi, 18), (ene, 4) },
-            BotClassNumbers.DarkWizardNumber or BotClassNumbers.SoulMasterNumber or BotClassNumbers.GrandMasterNumber =>
-                new[] { (ene, 66), (vit, 22), (agi, 8), (str, 4) },
+            BotClassNumbers.DarkWizardNumber or BotClassNumbers.SoulMasterNumber or BotClassNumbers.GrandMasterNumber => variant == 0
+                ? new[] { (ene, 66), (vit, 22), (agi, 8), (str, 4) }
+                : new[] { (ene, 56), (agi, 26), (vit, 14), (str, 4) },
             BotClassNumbers.FairyElfNumber or BotClassNumbers.MuseElfNumber or BotClassNumbers.HighElfNumber => variant == 0
                 ? new[] { (agi, 62), (vit, 23), (ene, 10), (str, 5) }
                 : new[] { (ene, 65), (vit, 22), (agi, 8), (str, 5) },
             BotClassNumbers.MagicGladiatorNumber or BotClassNumbers.DuelMasterNumber => variant == 0
                 ? new[] { (str, 57), (agi, 22), (vit, 15), (ene, 6) }
                 : new[] { (ene, 58), (vit, 26), (agi, 11), (str, 5) },
-            BotClassNumbers.DarkLordNumber or BotClassNumbers.LordEmperorNumber =>
-                new[] { (str, 38), (cmd, 30), (vit, 22), (agi, 8), (ene, 2) },
+            BotClassNumbers.DarkLordNumber or BotClassNumbers.LordEmperorNumber => variant == 0
+                ? new[] { (str, 38), (cmd, 30), (vit, 22), (agi, 8), (ene, 2) }
+                : new[] { (str, 56), (vit, 20), (cmd, 12), (agi, 10), (ene, 2) },
             BotClassNumbers.SummonerNumber or BotClassNumbers.BloodySummonerNumber or BotClassNumbers.DimensionMasterNumber =>
                 new[] { (ene, 64), (vit, 24), (agi, 8), (str, 4) },
-            BotClassNumbers.RageFighterNumber or BotClassNumbers.FistMasterNumber =>
-                new[] { (str, 45), (vit, 35), (ene, 20) },
+            BotClassNumbers.RageFighterNumber or BotClassNumbers.FistMasterNumber => variant == 0
+                ? new[] { (str, 45), (vit, 35), (ene, 20) }
+                : new[] { (vit, 50), (str, 32), (ene, 18) },
             _ => new[] { (GetMainDamageStat(characterClass), 50), (vit, 50) },
         };
     }

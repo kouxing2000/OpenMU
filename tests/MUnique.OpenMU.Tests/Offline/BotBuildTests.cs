@@ -48,11 +48,29 @@ public class BotBuildTests
     {
         var knight = new CharacterClass { Number = 4 };
         var bladeKnight = new CharacterClass { Number = 6 };
-        var wizard = new CharacterClass { Number = 0 };
+        var summoner = new CharacterClass { Number = 20 };
+        var bloodySummoner = new CharacterClass { Number = 22 };
 
         Assert.That(BotBuild.GetBuildKey(bladeKnight, "A"), Is.EqualTo(BotBuild.GetBuildKey(knight, "A")));
         Assert.That(BotBuild.GetBuildKey(knight, "A"), Is.Not.EqualTo(BotBuild.GetBuildKey(knight, "B")));
-        Assert.That(BotBuild.GetBuildKey(wizard, "A"), Is.EqualTo((0, 0)));
+        Assert.That(BotBuild.GetBuildKey(bloodySummoner, "A"), Is.EqualTo((20, 0)));
+        Assert.That(BotBuild.GetBuildKey(summoner, "B"), Is.EqualTo((20, 0)), "The summoner has only one build.");
+    }
+
+    /// <summary>
+    /// Tests that the build key tells two bots of a class apart exactly when they spend their points differently,
+    /// and that the shares of every build add up to 100 percent.
+    /// </summary>
+    [Test]
+    public void GetBuildKey_FollowsStatWeights([Values(0, 2, 3, 4, 6, 7, 8, 10, 11, 12, 13, 16, 17, 20, 22, 23, 24, 25)] int classNumber)
+    {
+        var characterClass = new CharacterClass { Number = (byte)classNumber };
+        var first = BotProgression.GetStatWeights(characterClass, "A");
+        var second = BotProgression.GetStatWeights(characterClass, "B");
+
+        Assert.That(BotBuild.GetBuildKey(characterClass, "A") != BotBuild.GetBuildKey(characterClass, "B"), Is.EqualTo(!first.SequenceEqual(second)));
+        Assert.That(first.Sum(weight => weight.Weight), Is.EqualTo(100));
+        Assert.That(second.Sum(weight => weight.Weight), Is.EqualTo(100));
     }
 
     /// <summary>
