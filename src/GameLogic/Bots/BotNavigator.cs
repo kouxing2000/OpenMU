@@ -2485,6 +2485,12 @@ internal sealed partial class BotNavigator : AsyncDisposable
         // Keep the drinking supplies topped up - an event without potions ends quickly.
         this._player.PendingBotActions.Enqueue(() => this.EnsurePotionsAsync());
 
+        if (await this.TryChargeWithTeamLeaderAsync(map, cancellationToken).ConfigureAwait(false)
+            || await this.TryAdvanceWithTeamLeaderAsync(map, cancellationToken).ConfigureAwait(false))
+        {
+            return;
+        }
+
         // Fight from wherever the bot stands; the combat handler engages the targets around it.
         this._player.HuntingOrigin = this._player.Position;
 
@@ -2503,8 +2509,9 @@ internal sealed partial class BotNavigator : AsyncDisposable
         }
 
         // ... and otherwise close in on the nearest opposition instead of idling at the entrance
-        // when the wave spawned (or the Chaos Castle crowd moved) beyond the combat range.
-        if (!map.GetAttackablesInRange(this._player.Position, TravelStopRange).Any(this.IsEventTarget)
+        // when the wave spawned (or the Chaos Castle crowd moved) beyond the combat range. In the safezone
+        // of the entrance the bot can't fight, no matter how close the opposition is, so it has to get out.
+        if ((this._player.IsAtSafezone() || !map.GetAttackablesInRange(this._player.Position, TravelStopRange).Any(this.IsEventTarget))
             && this.TryFindNearestEventTargetGround(map, out var ground))
         {
             await this.TravelTowardAsync(map, ground, cancellationToken).ConfigureAwait(false);

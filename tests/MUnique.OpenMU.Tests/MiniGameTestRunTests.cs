@@ -22,6 +22,7 @@ using MUnique.OpenMU.GameLogic.PlugIns.PeriodicTasks;
 using MUnique.OpenMU.GameLogic.Views;
 using MUnique.OpenMU.GameServer.RemoteView.MuHelper;
 using MUnique.OpenMU.Interfaces;
+using MUnique.OpenMU.Pathfinding;
 
 /// <summary>
 /// Tests for the game master's private test runs of mini game events,
@@ -292,12 +293,7 @@ public class MiniGameTestRunTests
         bot.Attributes!.AddElement(new SimpleElement(100, AggregateType.AddRaw), Stats.MinimumPhysBaseDmg);
         bot.Attributes.AddElement(new SimpleElement(100, AggregateType.AddRaw), Stats.MaximumPhysBaseDmg);
         bot.Attributes.AddElement(new SimpleElement(1000, AggregateType.AddRaw), Stats.AttackRatePvm);
-        var gateDefinition = new Persistence.BasicModel.MonsterDefinition { Id = Guid.NewGuid(), Number = 131, ObjectKind = NpcObjectKind.Destructible };
-        gateDefinition.Attributes.Add(new Persistence.BasicModel.MonsterAttribute { AttributeDefinition = Stats.MaximumHealth, Value = 1000 });
-        var place = new Persistence.BasicModel.MonsterSpawnArea { MonsterDefinition = gateDefinition, GameMap = game.Map.Definition, X1 = (byte)(bot.Position.X + 1), X2 = (byte)(bot.Position.X + 1), Y1 = bot.Position.Y, Y2 = bot.Position.Y, Quantity = 1 };
-        var gate = new Destructible(place, gateDefinition, game.Map, null, NullDropGenerator.Instance, bot.GameContext.PlugInManager);
-        gate.Initialize();
-        await game.Map.AddAsync(gate).ConfigureAwait(false);
+        var gate = await AddGateAsync(game, bot, new Point((byte)(bot.Position.X + 1), bot.Position.Y)).ConfigureAwait(false);
         var settings = new MuHelperSettings { HuntingRange = 6, FallbackBasicAttack = true };
         var combat = new CombatHandler(bot, settings, new MovementHandler(bot, settings));
 
@@ -309,6 +305,139 @@ public class MiniGameTestRunTests
         }
 
         Assert.That(gate.Health, Is.LessThan(1000));
+    }
+
+    /// <summary>
+    /// Tests that the bots move forward together with the player, even when there is still something to
+    /// attack within the range of their own place. Otherwise they would stay at the entrance.
+    /// </summary>
+    [Test]
+    public async Task TeamAdvancesWithPlayerInEventAsync()
+    {
+        var (player, bots) = await CreatePlayerWithTeamAsync().ConfigureAwait(false);
+        var game = await this.EnterPrivateEventAsync(player, bots, "/ds").ConfigureAwait(false);
+        await SkipUntilPlayingAsync(game).ConfigureAwait(false);
+        var bot = bots[2];
+        await bot.MoveAsync(new Point(100, 100)).ConfigureAwait(false);
+        await player.MoveAsync(new Point(108, 100)).ConfigureAwait(false);
+        await AddGateAsync(game, bot, new Point(104, 104)).ConfigureAwait(false);
+        await using var navigator = new BotNavigator(bot);
+
+        var deadline = DateTime.UtcNow.Add(Timeout);
+        while ((bot.IsWalking || bot.GetDistanceTo(player.Position) > 4) && DateTime.UtcNow < deadline)
+        {
+            Assert.That(await navigator.TryAdvanceWithTeamLeaderAsync(game.Map, default).ConfigureAwait(false), Is.True);
+            await Task.Delay(50).ConfigureAwait(false);
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(bot.GetDistanceTo(player.Position), Is.LessThanOrEqualTo(4));
+            Assert.That(bot.HuntingOrigin, Is.EqualTo(player.Position), "The bot fights what is around the player.");
+        });
+    }
+
+    /// <summary>
+    /// Tests that a bot which fights at close quarters isn't pulled back to the player, and that a bot
+    /// which doesn't belong to the team takes part in the event on its own.
+    /// </summary>
+    [Test]
+    public async Task TeamMemberStaysAtItsOpponentInEventAsync()
+    {
+        var (player, bots) = await CreatePlayerWithTeamAsync().ConfigureAwait(false);
+        var game = await this.EnterPrivateEventAsync(player, bots, "/ds").ConfigureAwait(false);
+        await SkipUntilPlayingAsync(game).ConfigureAwait(false);
+        var bot = bots[2];
+        await bot.MoveAsync(new Point(100, 100)).ConfigureAwait(false);
+        await player.MoveAsync(new Point(106, 100)).ConfigureAwait(false);
+        await AddGateAsync(game, bot, new Point(101, 100)).ConfigureAwait(false);
+        await using var navigator = new BotNavigator(bot);
+
+        Assert.That(await navigator.TryAdvanceWithTeamLeaderAsync(game.Map, default).ConfigureAwait(false), Is.True);
+        Assert.Multiple(() =>
+        {
+            Assert.That(bot.IsWalking, Is.False);
+            Assert.That(bot.Position, Is.EqualTo(new Point(100, 100)));
+        });
+
+        bot.IsTeamMember = false;
+        Assert.That(await navigator.TryAdvanceWithTeamLeaderAsync(game.Map, default).ConfigureAwait(false), Is.False);
+    }
+
+    /// <summary>
+    /// Tests that the bots run ahead of the player to the gate of the Blood Castle, but not further than the
+    /// player can see them, and that they catch up when the player is ahead.
+    /// </summary>
+    /// <param name="botX">The x-coordinate of the bot.</param>
+    /// <param name="playerX">The x-coordinate of the player.</param>
+    /// <param name="gateX">The x-coordinate of the gate.</param>
+    /// <param name="expectedMinimumX">The minimum x-coordinate which the bot reaches.</param>
+    /// <param name="expectedMaximumX">The maximum x-coordinate which the bot reaches.</param>
+    [TestCase(100, 100, 110, 107, 110, TestName = "The team runs to the gate")]
+    [TestCase(100, 100, 150, 114, 120, TestName = "The team waits for the player")]
+    [TestCase(100, 112, 114, 111, 114, TestName = "The team catches up with the player")]
+    public async Task TeamChargesThroughCastleAsync(byte botX, byte playerX, byte gateX, int expectedMinimumX, int expectedMaximumX)
+    {
+        var (player, bots) = await CreatePlayerWithTeamAsync().ConfigureAwait(false);
+        var game = await this.EnterPrivateEventAsync(player, bots, "/ds").ConfigureAwait(false);
+        await SkipUntilPlayingAsync(game).ConfigureAwait(false);
+        var bot = bots[2];
+        await bot.MoveAsync(new Point(botX, 100)).ConfigureAwait(false);
+        await player.MoveAsync(new Point(playerX, 100)).ConfigureAwait(false);
+        await AddGateAsync(game, bot, new Point(gateX, 100)).ConfigureAwait(false);
+        await using var navigator = new BotNavigator(bot);
+        Assert.That(await navigator.TryChargeWithTeamLeaderAsync(game.Map, default).ConfigureAwait(false), Is.False, "It's not the Blood Castle.");
+
+        game.Definition.Type = MiniGameType.BloodCastle;
+        var deadline = DateTime.UtcNow.Add(Timeout);
+        var lastMove = DateTime.UtcNow;
+        while (DateTime.UtcNow - lastMove < TimeSpan.FromMilliseconds(500) && DateTime.UtcNow < deadline)
+        {
+            Assert.That(await navigator.TryChargeWithTeamLeaderAsync(game.Map, default).ConfigureAwait(false), Is.True);
+            if (bot.IsWalking)
+            {
+                lastMove = DateTime.UtcNow;
+            }
+
+            await Task.Delay(50).ConfigureAwait(false);
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(bot.IsWalking, Is.False);
+            Assert.That((int)bot.Position.X, Is.InRange(expectedMinimumX, expectedMaximumX));
+        });
+    }
+
+    /// <summary>
+    /// Tests that the bots follow the player again when there is nothing left to charge at, e.g. on the way
+    /// back with the weapon of the archangel.
+    /// </summary>
+    [Test]
+    public async Task TeamDoesntChargeWithoutObjectiveAsync()
+    {
+        var (player, bots) = await CreatePlayerWithTeamAsync().ConfigureAwait(false);
+        var game = await this.EnterPrivateEventAsync(player, bots, "/ds").ConfigureAwait(false);
+        await SkipUntilPlayingAsync(game).ConfigureAwait(false);
+        game.Definition.Type = MiniGameType.BloodCastle;
+        await using var navigator = new BotNavigator(bots[2]);
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await navigator.TryChargeWithTeamLeaderAsync(game.Map, default).ConfigureAwait(false), Is.False);
+            Assert.That(await navigator.TryAdvanceWithTeamLeaderAsync(game.Map, default).ConfigureAwait(false), Is.True);
+        });
+    }
+
+    private static async ValueTask<Destructible> AddGateAsync(MiniGameContext game, Player player, Point position)
+    {
+        var gateDefinition = new Persistence.BasicModel.MonsterDefinition { Id = Guid.NewGuid(), Number = 131, ObjectKind = NpcObjectKind.Destructible };
+        gateDefinition.Attributes.Add(new Persistence.BasicModel.MonsterAttribute { AttributeDefinition = Stats.MaximumHealth, Value = 1000 });
+        var place = new Persistence.BasicModel.MonsterSpawnArea { MonsterDefinition = gateDefinition, GameMap = game.Map.Definition, X1 = position.X, X2 = position.X, Y1 = position.Y, Y2 = position.Y, Quantity = 1 };
+        var gate = new Destructible(place, gateDefinition, game.Map, null, NullDropGenerator.Instance, player.GameContext.PlugInManager);
+        gate.Initialize();
+        await game.Map.AddAsync(gate).ConfigureAwait(false);
+        return gate;
     }
 
     private static async ValueTask<Player> CreateGameMasterAsync(int level)

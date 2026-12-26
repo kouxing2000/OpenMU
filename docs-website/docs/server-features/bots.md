@@ -456,9 +456,12 @@ Players don't have to wait for the schedule of the events:
 These two commands bypass the tickets, so a public server may want to deactivate their
 plugins (`BloodCastleChatCommandPlugIn`, `DevilSquareChatCommandPlugIn`).
 
-In the Blood Castle, bots also attack the gate and the statue when no monsters are
-around. They leave the weapon of the archangel to the players. When the player leaves an
-event, the team follows after three seconds.
+In the Devil Square, the team stays at the side of the player and fights what is around
+them. In the Blood Castle it charges: the bots clear the bridge ahead of the player, and
+run to the gate, the guards behind it and the statue as soon as the way is free. They
+wait when the player is more than 16 tiles behind, and catch up when the player is ahead.
+They leave the weapon of the archangel to the players, and follow the player again on the
+way back. When the player leaves an event, the team follows after three seconds.
 
 The team ends when the player leaves the party. After a lost connection, the bots
 keep their places for ten minutes.

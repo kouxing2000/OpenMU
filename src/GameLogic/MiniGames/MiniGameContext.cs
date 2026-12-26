@@ -152,6 +152,12 @@ public class MiniGameContext : AsyncDisposable, IEventStateProvider
         || (this.State is MiniGameState.Playing or MiniGameState.Closed && this.AllowEnterWhilePlaying);
 
     /// <summary>
+    /// Gets the definition of the object which has to be killed to reach the next phase of the event, or
+    /// <c>null</c> if there is no next phase, or if any kill counts for it.
+    /// </summary>
+    internal MonsterDefinition? NextEventTarget => this._changeEvents.Current?.Definition.TargetDefinition;
+
+    /// <summary>
     /// Gets a value indicating whether the map entry requirements are skipped when
     /// entering, e.g. an event item which is only needed for the first entry.
     /// </summary>

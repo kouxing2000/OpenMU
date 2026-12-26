@@ -5,7 +5,10 @@
 namespace MUnique.OpenMU.GameLogic.Bots;
 
 using System.Threading;
+using MUnique.OpenMU.GameLogic.MiniGames;
+using MUnique.OpenMU.GameLogic.NPC;
 using MUnique.OpenMU.GameLogic.Offline;
+using MUnique.OpenMU.Pathfinding;
 
 /// <content>
 /// The behavior of a bot in the team of a player, see <see cref="BotTeamHandler"/>.
@@ -21,6 +24,36 @@ internal sealed partial class BotNavigator
     /// The highest distance to the leader at which a member of the team arrives.
     /// </summary>
     private const int MaximumTeamDistance = 6;
+
+    /// <summary>
+    /// How far a member of the team stays away from its leader in an event, as long as it doesn't fight at
+    /// close quarters. It's less than the range of the ranged attacks, so that everybody keeps moving
+    /// forward with the leader instead of shooting from the entrance.
+    /// </summary>
+    private const int TeamEventDistance = 4;
+
+    /// <summary>
+    /// The distance to an opponent within which a member of the team fights at close quarters, so that it may
+    /// be further away from its leader than <see cref="TeamEventDistance"/>.
+    /// </summary>
+    private const int CloseQuartersDistance = 2;
+
+    /// <summary>
+    /// How far a member of the team runs ahead of its leader when it charges through the Blood Castle. It's
+    /// about what the player sees on the screen, so that the team clears the way, but doesn't leave alone.
+    /// </summary>
+    private const int TeamChargeDistance = 16;
+
+    /// <summary>
+    /// The distance at which a charging member of the team starts to attack the gate, or the statue.
+    /// </summary>
+    private const int ObjectiveDistance = 3;
+
+    /// <summary>
+    /// The radius in which the objective of an event is searched. The bridge of the Blood Castle and the
+    /// castle behind it are about 90 tiles long.
+    /// </summary>
+    private const int ObjectiveSearchRadius = 120;
 
     /// <summary>
     /// How long the leader has to be on a map before the team follows. It's just enough for the client of the
@@ -139,6 +172,139 @@ internal sealed partial class BotNavigator
         await this.ArriveAsync(leaderMap, leader, MinimumTeamDistance, MaximumTeamDistance, leader.Position).ConfigureAwait(false);
         return true;
     }
+
+    /// <summary>
+    /// Keeps a member of the team at the side of its leader in an event: it fights what is around the leader,
+    /// and moves on as soon as the leader does, even when there are still opponents around the bot itself.
+    /// </summary>
+    /// <param name="map">The map of the event.</param>
+    /// <param name="cancellationToken">The token which aborts the travel wait on shutdown.</param>
+    /// <returns>
+    /// <c>true</c>, if the bot follows its leader; <c>false</c>, if it takes part in the event on its own.
+    /// </returns>
+    internal async ValueTask<bool> TryAdvanceWithTeamLeaderAsync(GameMap map, CancellationToken cancellationToken)
+    {
+        if (!this._player.IsTeamMember
+            || this.GetPartyLeaderToFollow() is not { } leader
+            || leader is OfflinePlayer
+            || !ReferenceEquals(leader.CurrentMap, map))
+        {
+            return false;
+        }
+
+        this._player.HuntingOrigin = leader.Position;
+        if (this._player.IsWalking)
+        {
+            return true;
+        }
+
+        var allowedDistance = PartyRegroupDistance;
+        if (map.GetAttackablesInRange(leader.Position, HuntingRange).Any(this.IsEventTargetOrObstacle))
+        {
+            allowedDistance = map.GetAttackablesInRange(this._player.Position, CloseQuartersDistance).Any(this.IsEventTargetOrObstacle)
+                ? HuntingRange
+                : TeamEventDistance;
+        }
+
+        if (this._player.GetDistanceTo(leader.Position) > allowedDistance)
+        {
+            await this.TravelTowardAsync(map, leader.Position, cancellationToken).ConfigureAwait(false);
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Lets a member of the team charge through the Blood Castle: it clears the bridge ahead of its leader,
+    /// and heads for the gate, the guards behind it and the statue as soon as the way there is free. It
+    /// waits when the leader falls back, and catches up when the leader is the one who runs ahead.
+    /// </summary>
+    /// <param name="map">The map of the event.</param>
+    /// <param name="cancellationToken">The token which aborts the travel wait on shutdown.</param>
+    /// <returns>
+    /// <c>true</c>, if the bot charges; <c>false</c>, if there is nothing to charge at, e.g. because the event
+    /// didn't start yet, or because the statue fell and the weapon has to be brought back.
+    /// </returns>
+    internal async ValueTask<bool> TryChargeWithTeamLeaderAsync(GameMap map, CancellationToken cancellationToken)
+    {
+        if (!this._player.IsTeamMember
+            || this._player.CurrentMiniGame is not { IsEventRunning: true, Definition.Type: MiniGameType.BloodCastle } game
+            || this.GetPartyLeaderToFollow() is not { } leader
+            || leader is OfflinePlayer
+            || !ReferenceEquals(leader.CurrentMap, map)
+            || GetEventObjective(game, map, leader.Position) is not { } objective)
+        {
+            return false;
+        }
+
+        var position = this._player.Position;
+        this._player.HuntingOrigin = position;
+        if (this._player.IsWalking)
+        {
+            return true;
+        }
+
+        var distanceToLeader = this._player.GetDistanceTo(leader.Position);
+        var distanceToObjective = position.EuclideanDistanceTo(objective);
+        var isBehindLeader = distanceToObjective > leader.Position.EuclideanDistanceTo(objective) + TeamEventDistance;
+        if (isBehindLeader || distanceToLeader > TeamChargeDistance + HuntingRange)
+        {
+            await this.TravelTowardAsync(map, leader.Position, cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+
+        if (distanceToObjective <= ObjectiveDistance || distanceToLeader > TeamChargeDistance)
+        {
+            // The bot attacks from here, or waits for its leader.
+            return true;
+        }
+
+        if (await this.TravelTowardAsync(map, objective, cancellationToken).ConfigureAwait(false))
+        {
+            return true;
+        }
+
+        // The bridge isn't down yet, so the monsters on it have to be killed first.
+        if (!this._player.IsAtSafezone()
+            && map.GetAttackablesInRange(position, TeamEventDistance).Any(this.IsEventTarget))
+        {
+            return true;
+        }
+
+        var target = map.GetAttackablesInRange(leader.Position, TeamChargeDistance)
+            .Where(this.IsEventTarget)
+            .OrderBy(monster => monster.GetDistanceTo(position))
+            .Take(2)
+            .SelectRandom();
+        if (target is not null)
+        {
+            await this.TravelTowardAsync(map, target.Position, cancellationToken).ConfigureAwait(false);
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Gets the place which the players have to reach next: the gate or the statue, or the closest monster
+    /// which has to be killed to get to the next phase of the event.
+    /// </summary>
+    private static Point? GetEventObjective(MiniGameContext game, GameMap map, Point center)
+    {
+        var objects = map.GetAttackablesInRange(center, ObjectiveSearchRadius).Where(o => o.IsAlive).ToList();
+        if (objects.OfType<Destructible>().FirstOrDefault() is { } obstacle)
+        {
+            return obstacle.Position;
+        }
+
+        return game.NextEventTarget is { } targetDefinition
+            ? objects.OfType<Monster>()
+                .Where(monster => monster.Definition.Number == targetDefinition.Number)
+                .MinBy(monster => monster.GetDistanceTo(center))?.Position
+            : null;
+    }
+
+    private bool IsEventTargetOrObstacle(IAttackable attackable)
+        => attackable is Destructible { IsAlive: true } || this.IsEventTarget(attackable);
 
     private void AbandonErrandsOfTeamMember()
     {

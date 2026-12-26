@@ -104,6 +104,12 @@ public sealed class CombatHandler
     private const int AreaSkillClusterRange = 3;
 
     /// <summary>
+    /// The distance to the gate or the statue of the Blood Castle within which the team of a player attacks
+    /// it, even when there are monsters around.
+    /// </summary>
+    private const int ObstaclePriorityRange = 4;
+
+    /// <summary>
     /// The least time in milliseconds between two attacks of a bot during a soccer match.
     /// </summary>
     private const int MinimumSoccerAttackPause = 2000;
@@ -585,9 +591,13 @@ public sealed class CombatHandler
         }
 
         var targets = this.GetAttackableTargetsInHuntingRange().ToList();
-        if (targets.Count == 0)
+        var obstacles = this.GetObstaclesOfEventInHuntingRange().ToList();
+        if (targets.Count == 0
+            || (this._player.IsTeamMember && obstacles.Any(obstacle => obstacle.IsInRange(this._player.Position, ObstaclePriorityRange))))
         {
-            targets = this.GetObstaclesOfEventInHuntingRange().ToList();
+            // The team of a player which reached the gate or the statue of the Blood Castle breaks it. The
+            // monsters around come back every few seconds, so there wouldn't be an end otherwise.
+            targets = obstacles.Count > 0 ? obstacles : targets;
         }
 
         if (this._currentTarget is null)
