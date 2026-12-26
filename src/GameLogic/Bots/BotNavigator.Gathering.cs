@@ -31,6 +31,11 @@ internal sealed partial class BotNavigator
     private const int GatheringRange = 30;
 
     /// <summary>
+    /// The distance to the target of a stroll at which the bot has arrived.
+    /// </summary>
+    private const int StrollArrivalDistance = 2;
+
+    /// <summary>
     /// The distance to the player up to which a bot walks there. From further away, it's teleported.
     /// </summary>
     private const int MaximumGatheringWalk = 2 * GatheringRange;
@@ -101,7 +106,7 @@ internal sealed partial class BotNavigator
         var now = DateTime.UtcNow;
         if (this._strollTarget is { } target
             && (now >= this._strollEndUtc
-                || this._player.GetDistanceTo(target) <= PartyRegroupDistance
+                || this._player.GetDistanceTo(target) <= StrollArrivalDistance
                 || !await this.TravelTowardAsync(map, target, cancellationToken).ConfigureAwait(false)))
         {
             this._strollTarget = null;

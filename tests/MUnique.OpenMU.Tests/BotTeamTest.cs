@@ -191,7 +191,7 @@ internal class BotTeamTest
         }
 
         Assert.That(places, Is.Unique);
-        Assert.That(places.Select(place => place.EuclideanDistanceTo(player.Position)), Is.All.InRange(1, 2));
+        Assert.That(places.Select(place => place.EuclideanDistanceTo(player.Position)), Is.All.InRange(3, 5));
     }
 
     /// <summary>

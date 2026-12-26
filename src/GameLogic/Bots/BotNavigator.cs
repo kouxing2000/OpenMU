@@ -135,18 +135,9 @@ internal sealed partial class BotNavigator : AsyncDisposable
 
     /// <summary>
     /// Follow trigger for mini-game events: a participant further than this (tiles) from its
-    /// leader walks back. Open-world party formation uses <see cref="PartyRegroupDistance"/> instead.
+    /// leader walks back. Open-world party formation uses <see cref="MaximumFollowerDistance"/> instead.
     /// </summary>
     private const int FollowDistance = 10;
-
-    /// <summary>
-    /// Open-world formation radius: with nothing to fight around the leader, a follower closes back
-    /// in to within this distance (tiles). Deliberately tighter than <see cref="HuntingRange"/>, so the
-    /// party stacks up when idle; the regroup walk itself is gated on "no fightable monster near the
-    /// leader" (see <see cref="EvaluateFollowerHuntingAsync"/>), so combat drift out to hunting range
-    /// never triggers a yank-back mid-fight.
-    /// </summary>
-    private const int PartyRegroupDistance = 2;
 
     /// <summary>
     /// Distance (tiles) from its leader beyond which a follower walks back even while there are monsters
@@ -1218,7 +1209,8 @@ internal sealed partial class BotNavigator : AsyncDisposable
     /// <see cref="Bots.BotMuHelperSettings.HuntingRange"/>) of the leader are fought via the combat
     /// handler (tethered through <see cref="OfflinePlayer.HuntingOrigin"/>, which is also set where the
     /// origin is decided so it holds on walking ticks), and only with nothing fightable near the leader
-    /// does the bot close back in to within <see cref="PartyRegroupDistance"/>. Followers never pick
+    /// does the bot come back to between <see cref="MinimumFollowerDistance"/> and
+    /// <see cref="MaximumFollowerDistance"/>. Followers never pick
     /// independent hunting grounds - the leader decides where the party hunts.
     /// </summary>
     /// <remarks>
@@ -1233,9 +1225,10 @@ internal sealed partial class BotNavigator : AsyncDisposable
     {
         // Tether combat to the leader, so the bot fights what is near him instead of wandering off.
         var place = this.GetPlaceAroundLeader(map, leader);
-        this._player.HuntingOrigin = place;
+        this._player.HuntingOrigin = leader.Position;
         var distanceToLeader = this._player.GetDistanceTo(leader.Position);
-        var isOutOfPlace = distanceToLeader > PartyRegroupDistance || this.ShouldMakeRoom(leader, place);
+        var isTooFarAway = distanceToLeader > MaximumFollowerDistance;
+        var isOutOfPlace = isTooFarAway || this.ShouldMakeRoom(leader, place);
 
         if (inSafezone)
         {
@@ -1244,7 +1237,7 @@ internal sealed partial class BotNavigator : AsyncDisposable
             // fired: three steps every few seconds.
             if (isOutOfPlace)
             {
-                _ = await this.TryRegroupWithLeaderOnSameMapAsync(map, leader, cancellationToken, place).ConfigureAwait(false);
+                await GoToPlaceAsync().ConfigureAwait(false);
                 return;
             }
 
@@ -1269,14 +1262,28 @@ internal sealed partial class BotNavigator : AsyncDisposable
         // (e.g. it holds for a monster it cannot reach while the leader runs on): close back into formation.
         if (isOutOfPlace)
         {
-            // The result is used by direct regression tests. This production flow returns after the
-            // regroup attempt either way, so there is no subsequent behavior to condition on it.
-            _ = await this.TryRegroupWithLeaderOnSameMapAsync(map, leader, cancellationToken, place).ConfigureAwait(false);
+            await GoToPlaceAsync().ConfigureAwait(false);
             return;
         }
 
         this._hasDestination = false;
         this._emptyGroundSince = null;
+
+        async ValueTask GoToPlaceAsync()
+        {
+            if (isTooFarAway)
+            {
+                // The result is used by direct regression tests. This production flow returns after the
+                // regroup attempt either way, so there is no subsequent behavior to condition on it.
+                _ = await this.TryRegroupWithLeaderOnSameMapAsync(map, leader, cancellationToken, place).ConfigureAwait(false);
+            }
+            else
+            {
+                // It's too close, so walking to the leader isn't an alternative when the place can't be reached.
+                this._hasDestination = false;
+                await this.TravelTowardAsync(map, place, cancellationToken).ConfigureAwait(false);
+            }
+        }
     }
 
     /// <summary>

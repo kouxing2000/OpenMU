@@ -18,19 +18,19 @@ internal sealed partial class BotNavigator
     /// <summary>
     /// The least distance to the leader at which a member of the team arrives.
     /// </summary>
-    private const int MinimumTeamDistance = 2;
+    private const int MinimumTeamDistance = MinimumFollowerDistance;
 
     /// <summary>
     /// The highest distance to the leader at which a member of the team arrives.
     /// </summary>
-    private const int MaximumTeamDistance = 6;
+    private const int MaximumTeamDistance = MaximumFollowerDistance;
 
     /// <summary>
     /// How far a member of the team stays away from its leader in an event, as long as it doesn't fight at
     /// close quarters. It's less than the range of the ranged attacks, so that everybody keeps moving
     /// forward with the leader instead of shooting from the entrance.
     /// </summary>
-    private const int TeamEventDistance = 4;
+    private const int TeamEventDistance = MaximumFollowerDistance;
 
     /// <summary>
     /// The distance to an opponent within which a member of the team fights at close quarters, so that it may
@@ -203,13 +203,9 @@ internal sealed partial class BotNavigator
             return true;
         }
 
-        var allowedDistance = PartyRegroupDistance;
-        if (map.GetAttackablesInRange(leader.Position, HuntingRange).Any(this.IsEventTargetOrObstacle))
-        {
-            allowedDistance = map.GetAttackablesInRange(this._player.Position, CloseQuartersDistance).Any(this.IsEventTargetOrObstacle)
-                ? HuntingRange
-                : TeamEventDistance;
-        }
+        var isAtCloseQuarters = map.GetAttackablesInRange(leader.Position, HuntingRange).Any(this.IsEventTargetOrObstacle)
+                                && map.GetAttackablesInRange(this._player.Position, CloseQuartersDistance).Any(this.IsEventTargetOrObstacle);
+        var allowedDistance = isAtCloseQuarters ? HuntingRange : TeamEventDistance;
 
         if (this._player.GetDistanceTo(leader.Position) > allowedDistance)
         {

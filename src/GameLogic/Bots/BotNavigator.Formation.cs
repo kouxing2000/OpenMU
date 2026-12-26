@@ -13,19 +13,36 @@ using MUnique.OpenMU.Pathfinding;
 internal sealed partial class BotNavigator
 {
     /// <summary>
-    /// A follower which stands closer than this to its leader or to another follower makes room.
+    /// A follower which stands closer than this to its leader makes room.
+    /// </summary>
+    private const int MinimumFollowerDistance = 3;
+
+    /// <summary>
+    /// A follower which is further away than this from its leader comes back, as long as there is nothing to
+    /// fight. In between, it stays where it is.
+    /// </summary>
+    private const int MaximumFollowerDistance = 5;
+
+    /// <summary>
+    /// A follower which stands closer than this to another follower makes room.
     /// </summary>
     private const double CrowdedDistance = 1.5;
 
     /// <summary>
     /// The places around the leader, one for each other member of a full party.
     /// </summary>
-    private static readonly (int X, int Y)[] FormationPlaces = [(-2, 0), (2, 0), (0, -2), (0, 2)];
+    private static readonly (int X, int Y)[] FormationPlaces = [(-4, 0), (4, 0), (0, -4), (0, 4)];
 
     /// <summary>
-    /// The places which are taken when the own one isn't accessible, e.g. in a narrow corridor.
+    /// The places which are taken when the own one isn't accessible, e.g. between mountains. The ones which are
+    /// closer to the leader than usual are for narrow corridors.
     /// </summary>
-    private static readonly (int X, int Y)[] AlternativePlaces = [(-1, -1), (1, 1), (1, -1), (-1, 1)];
+    private static readonly (int X, int Y)[][] AlternativePlaces =
+    [
+        [(-3, -3), (3, 3), (3, -3), (-3, 3)],
+        [(-2, 0), (2, 0), (0, -2), (0, 2)],
+        [(-1, -1), (1, 1), (1, -1), (-1, 1)],
+    ];
 
     /// <summary>
     /// Gets the place of the bot around its leader.
@@ -45,11 +62,14 @@ internal sealed partial class BotNavigator
             return place;
         }
 
-        for (var i = 0; i < AlternativePlaces.Length; i++)
+        foreach (var places in AlternativePlaces)
         {
-            if (GetPlace(AlternativePlaces[(index + i) % AlternativePlaces.Length]) is { } alternative)
+            for (var i = 0; i < places.Length; i++)
             {
-                return alternative;
+                if (GetPlace(places[(index + i) % places.Length]) is { } alternative)
+                {
+                    return alternative;
+                }
             }
         }
 
@@ -58,7 +78,8 @@ internal sealed partial class BotNavigator
         Point? GetPlace((int X, int Y) offset)
         {
             // The ground between has to be free, too, because the place could be behind a wall.
-            return IsAccessible(offset.X, offset.Y) && IsAccessible(offset.X / 2, offset.Y / 2)
+            var steps = Math.Max(Math.Abs(offset.X), Math.Abs(offset.Y));
+            return Enumerable.Range(1, steps).All(step => IsAccessible(offset.X * step / steps, offset.Y * step / steps))
                 ? new Point((byte)(center.X + offset.X), (byte)(center.Y + offset.Y))
                 : null;
         }
@@ -85,10 +106,11 @@ internal sealed partial class BotNavigator
             return false;
         }
 
-        return leader.Party?.PartyList
-            .OfType<Player>()
-            .Any(member => !ReferenceEquals(member, this._player)
-                           && ReferenceEquals(member.CurrentMap, this._player.CurrentMap)
-                           && this._player.GetDistanceTo(member.Position) < CrowdedDistance) == true;
+        return this._player.GetDistanceTo(leader.Position) < MinimumFollowerDistance
+               || leader.Party?.PartyList
+                   .OfType<Player>()
+                   .Any(member => !ReferenceEquals(member, this._player)
+                                  && ReferenceEquals(member.CurrentMap, this._player.CurrentMap)
+                                  && this._player.GetDistanceTo(member.Position) < CrowdedDistance) == true;
     }
 }

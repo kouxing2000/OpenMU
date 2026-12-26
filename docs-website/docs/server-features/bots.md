@@ -463,9 +463,9 @@ first one animates them.
 Unlike a bot which was just invited, a member of the team goes wherever the player
 goes: three seconds after the player arrived on another map, it stands next to the
 player, without a fare and no matter how strong the map is. The same applies when the
-player warps on the same map. The followers of a party keep one or two tiles away from
+player warps on the same map. The followers of a party stay three to five tiles away from
 their leader, each at its own place, and don't share a spot when they fight the same
-monster. It does no errands meanwhile, and the presence rotation
+monster. Where the terrain leaves no room for that, they come closer. It does no errands meanwhile, and the presence rotation
 leaves it in the game. It enters Blood Castle, Devil Square and the other events
 together with the player, regardless of its level, its class and a ticket; only the
 player needs those. Chaos Castle allows no parties, so the team ends there.

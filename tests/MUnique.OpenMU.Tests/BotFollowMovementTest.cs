@@ -86,17 +86,24 @@ public class BotFollowMovementTest
     }
 
     /// <summary>
-    /// A follower next to its leader in the safezone stays where it is.
+    /// A follower in the safezone stays where it is, as long as it's neither too far away from its leader nor
+    /// too close.
     /// </summary>
-    [Test]
-    public async ValueTask FollowerNextToLeaderInSafezoneStaysAsync()
+    /// <param name="distance">The distance to the leader.</param>
+    /// <param name="isExpectedToWalk">Whether the follower walks to its place.</param>
+    [TestCase(1, true)]
+    [TestCase(2, true)]
+    [TestCase(3, false)]
+    [TestCase(5, false)]
+    [TestCase(6, true)]
+    public async ValueTask FollowerNearLeaderInSafezoneStaysAsync(int distance, bool isExpectedToWalk)
     {
-        var (bot, leader, map) = await CreatePartyOnOpenMapAsync(new Point(10, 10), new Point(11, 10), safezone: true).ConfigureAwait(false);
+        var (bot, leader, map) = await CreatePartyOnOpenMapAsync(new Point(20, 10), new Point((byte)(20 + distance), 10), safezone: true).ConfigureAwait(false);
         var navigator = new BotNavigator(bot);
 
         await navigator.EvaluateFollowerHuntingAsync(map, leader, true, CancellationToken.None).ConfigureAwait(false);
 
-        Assert.That(bot.IsWalking, Is.False);
+        Assert.That(bot.IsWalking, Is.EqualTo(isExpectedToWalk));
     }
 
     /// <summary>
