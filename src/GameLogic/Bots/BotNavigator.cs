@@ -1641,6 +1641,7 @@ internal sealed partial class BotNavigator : AsyncDisposable
             // they are earned at the classic level milestones instead (see BotWingHandler). Queued
             // for the same reason: equipping mount item power-ups.
             this._player.PendingBotActions.Enqueue(() => BotWingHandler.TryAdvanceWingsAsync(this._player));
+            this.OutfitCompanion();
         }
 
         // Keep the combat centre on the bot's current position, so the combat handler always engages
@@ -2025,7 +2026,7 @@ internal sealed partial class BotNavigator : AsyncDisposable
 
     /// <summary>
     /// The trade at the merchant, as it runs inside the MU Helper tick: sell the junk, restock the
-    /// potions and - still standing safely at the shop with the dialog closed - spend a few of the
+    /// potions, buy better gear and - still standing safely at the shop with the dialog closed - spend a few of the
     /// looted jewels on the own gear, the player-like moment for it (see <see cref="BotJewelHandler"/>).
     /// </summary>
     /// <param name="map">The current map.</param>
@@ -2035,6 +2036,7 @@ internal sealed partial class BotNavigator : AsyncDisposable
     {
         if (await BotShoppingHandler.TryTradeAsync(this._player, map, merchantPosition, this._shoppingFareReserve).ConfigureAwait(false))
         {
+            await BotOutfitter.SupplyAsync(this._player).ConfigureAwait(false);
             await BotJewelHandler.TryUpgradeGearAsync(this._player).ConfigureAwait(false);
         }
 

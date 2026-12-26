@@ -275,6 +275,14 @@ town instead. While the shop dialog visibly occupies it, the bot sells its junk,
 repairs its gear — which is what earns the NPC's discount — and buys potions and,
 where a shop offers them, jewels.
 
+At the merchant, a bot also buys the weapons, shields, armor parts and skill items which
+fit its class, level and stats and are clearly better than what it has, and puts them on
+or learns them at once. It gets the goods of all merchants of the server at the one it
+visits, pays the regular price, and keeps some Zen for repairs and potions. Bots of the
+same class don't all look the same: among offers which are about equally good, each one
+follows its own taste. It keeps its stat points for the requirements of what the
+merchants sell, and for what drops if nobody sells it.
+
 Only Jewels of Bless, Soul, Life and Chaos are collected, and only up to the
 configured stock — Chaos only by a bot which wears a lucky piece it can still
 mix: a bot does not trade and uses no other crafting, so any other kind would be
@@ -475,6 +483,12 @@ run to the gate, the guards behind it and the statue as soon as the way is free.
 wait when the player is more than 16 tiles behind, and catch up when the player is ahead.
 They leave the weapon of the archangel to the players, and follow the player again on the
 way back. When the player leaves an event, the team follows after three seconds.
+
+When the player comes to a town, the team goes shopping once: the bots walk to the
+merchant who sells what they need, sell, repair and buy, and return to the player. When
+there is no such merchant nearby, they get everything where they stand. So that they can
+keep pace with the player, the members of a team and the companions get the Zen they are
+missing, and their new gear is upgraded up to +6, as far as they can wear it.
 
 The team ends when the player leaves the party. After a lost connection, the bots
 keep their places for ten minutes.

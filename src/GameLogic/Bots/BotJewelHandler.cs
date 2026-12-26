@@ -105,13 +105,14 @@ internal static class BotJewelHandler
     private static readonly MoveItemAction MoveAction = new();
 
     /// <summary>
-    /// Spends up to <see cref="MaxUsesPerTrip"/> looted jewels on the bot's own equipment. Call this
+    /// Spends a few looted jewels on the bot's own equipment. Call this
     /// right after a finished merchant trade: the bot stands in the safezone, the NPC dialog is closed
     /// (player state is back at <c>EnteredWorld</c>, which the consume handlers require), and the
     /// navigator's shopping cooldown provides the rare, player-like cadence.
     /// </summary>
     /// <param name="player">The bot player.</param>
-    public static async ValueTask TryUpgradeGearAsync(OfflinePlayer player)
+    /// <param name="maximumBless">The highest number of Jewels of Bless to use.</param>
+    public static async ValueTask TryUpgradeGearAsync(OfflinePlayer player, int maximumBless = MaxBlessPerTrip)
     {
         if (player.Inventory is null)
         {
@@ -119,10 +120,10 @@ internal static class BotJewelHandler
         }
 
         var uses = 0;
-        var blessLeft = MaxBlessPerTrip;
+        var blessLeft = maximumBless;
         var soulLeft = MaxSoulPerTrip;
         var lifeLeft = MaxLifePerTrip;
-        while (uses < MaxUsesPerTrip && PlanNextUse(player, blessLeft, soulLeft, lifeLeft) is { } plan)
+        while (uses < MaxUsesPerTrip - MaxBlessPerTrip + maximumBless && PlanNextUse(player, blessLeft, soulLeft, lifeLeft) is { } plan)
         {
             if (!await ApplyJewelAsync(player, plan.Jewel, plan.Target).ConfigureAwait(false))
             {

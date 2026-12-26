@@ -41,6 +41,28 @@ internal static class BotEquipmentHandler
     }
 
     /// <summary>
+    /// Gets how much better the item is than what the bot would take off for it.
+    /// </summary>
+    /// <param name="player">The bot player which would wear the item.</param>
+    /// <param name="item">The item.</param>
+    /// <returns>The difference of the scores, or 0 if the bot would not wear the item.</returns>
+    public static int GetGain(Player player, Item item)
+        => TryPlanSwap(player, item) is { } plan ? Score(item) - plan.Removed.Sum(Score) : 0;
+
+    /// <summary>
+    /// Puts on an item of the backpack, if it's an upgrade.
+    /// </summary>
+    /// <param name="player">The bot player.</param>
+    /// <param name="item">The item in its backpack.</param>
+    /// <returns>The replaced items, which are in the backpack now; <c>null</c>, if the item wasn't put on.</returns>
+    public static async ValueTask<IReadOnlyList<Item>?> TryEquipAsync(OfflinePlayer player, Item item)
+        => player.Inventory is { } inventory
+           && TryPlanSwap(player, item) is { } plan
+           && await TryApplySwapAsync(player, inventory, item, plan).ConfigureAwait(false)
+            ? plan.Removed
+            : null;
+
+    /// <summary>
     /// Scans the bot's backpack for equippable upgrades and puts the best one on; the replaced piece
     /// stays in the backpack, where the next shopping trip sells it.
     /// </summary>

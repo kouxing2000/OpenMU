@@ -67,7 +67,7 @@ internal sealed partial class BotNavigator
     /// <summary>
     /// Keeps a member of the team of a player around its leader. In contrast to a bot which was just invited
     /// into a party, it follows everywhere at once, without paying for it, no matter if the map is too strong
-    /// for it, and it does no errands.
+    /// for it, and it does no errands besides the shopping in town (see <see cref="TryShopWithTeamAsync"/>).
     /// </summary>
     /// <param name="map">The current map.</param>
     /// <param name="inSafezone">Whether the bot stands in the safezone.</param>
@@ -113,6 +113,11 @@ internal sealed partial class BotNavigator
         {
             this._teamMap = leaderMap;
             this._teamMapSinceUtc = now;
+        }
+
+        if (await this.TryShopWithTeamAsync(map, leader, isStuck, cancellationToken).ConfigureAwait(false))
+        {
+            return true;
         }
 
         if (IsOutOfReach(map, this._player.Position, leaderMap, leader.Position))

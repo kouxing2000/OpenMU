@@ -49,6 +49,16 @@ internal static class BotShoppingHandler
     /// </summary>
     private const int JewelPurchaseReserve = 10_000_000;
 
+    /// <summary>
+    /// The distance within which a member of a team looks for a merchant.
+    /// </summary>
+    private const int TeamMerchantRange = 60;
+
+    /// <summary>
+    /// A member of a team lets its gear be repaired in town when a piece lost this share of its durability.
+    /// </summary>
+    private const double WornShare = 0.25;
+
     private static readonly TalkNpcAction TalkAction = new();
     private static readonly SellItemToNpcAction SellAction = new();
     private static readonly BuyNpcItemAction BuyAction = new();
@@ -124,6 +134,33 @@ internal static class BotShoppingHandler
             .OrderByDescending(m => ScoreMerchant(player, m.Definition.MerchantStore!))
             .FirstOrDefault();
         return best?.Position;
+    }
+
+    /// <summary>
+    /// Determines whether a member of a team has something to do at a merchant.
+    /// </summary>
+    /// <param name="player">The bot player.</param>
+    /// <returns><c>true</c>, if it should sell, repair or buy something.</returns>
+    public static bool NeedsSupplies(OfflinePlayer player)
+        => NeedsShopping(player, () => 0) || IsGearWorn(player) || BotOutfitter.FindNextMerchant(player) is not null;
+
+    /// <summary>
+    /// Finds the merchant for a member of a team, who stays close to its leader: the one of the map who sells
+    /// what the bot needs, and otherwise the closest one.
+    /// </summary>
+    /// <param name="player">The bot player.</param>
+    /// <param name="map">The game map.</param>
+    /// <returns>The position of the merchant, or <c>null</c> if there is none in the safezone.</returns>
+    public static Point? FindMerchantForTeam(OfflinePlayer player, GameMap map)
+    {
+        var wanted = BotOutfitter.FindNextMerchant(player);
+        var needsPotions = GetLowPotionKinds(player).Any();
+        return map.GetNpcsInRange(player.Position, TeamMerchantRange)
+            .Where(npc => npc.Definition is { ObjectKind: NpcObjectKind.PassiveNpc, MerchantStore.Items.Count: > 0 } && npc.IsAtSafezone())
+            .OrderByDescending(npc => wanted is not null && npc.Definition.Number == wanted.Number)
+            .ThenByDescending(npc => wanted is null && needsPotions && SellsPotions(npc.Definition.MerchantStore!))
+            .ThenBy(npc => npc.GetDistanceTo(player.Position))
+            .FirstOrDefault()?.Position;
     }
 
     /// <summary>
@@ -218,6 +255,62 @@ internal static class BotShoppingHandler
     /// (see BotNavigator) keeps the bot supplied until its loot pays for the next trip.
     /// </remarks>
     internal static bool HasPotionMoney(long money, long fareReserve) => money >= MinPotionMoney + fareReserve;
+
+    /// <summary>
+    /// Repairs the equipped gear while the merchant dialog is open, which is what earns the NPC discount
+    /// (see <see cref="ItemPriceCalculator.CalculateRepairPrice"/>). Repairing in the field without a
+    /// dialog - what the MU Helper's own auto repair does, and why it stays off for bots - pays the full
+    /// price instead. The cost scales with the missing durability, so repairing on every visit costs
+    /// about the same as one big repair later, and never lets an item reach zero, where the price is
+    /// multiplied by the destroyed-item penalty on top.
+    /// </summary>
+    /// <param name="player">The bot player.</param>
+    /// <returns>The number of items which were repaired.</returns>
+    internal static async ValueTask<int> RepairGearAsync(OfflinePlayer player)
+    {
+        if (player.Inventory is not { } inventory)
+        {
+            return 0;
+        }
+
+        var damaged = new List<(byte Slot, long Price)>();
+        for (var slot = InventoryConstants.FirstEquippableItemSlotIndex; slot <= InventoryConstants.LastEquippableItemSlotIndex; slot++)
+        {
+            if (slot == InventoryConstants.PetSlot)
+            {
+                continue; // pets are repaired by the pet trainer, not here.
+            }
+
+            if (inventory.GetItem(slot) is { } item
+                && item.CanBeRepaired()
+                && item.Durability() < item.GetMaximumDurabilityOfOnePiece())
+            {
+                damaged.Add((slot, PriceCalculator.CalculateRepairPrice(item, true)));
+            }
+        }
+
+        // Cheapest first, and never spend down to nothing: repairing everything a bot owns can cost more
+        // than it has, and `RepairAllItemsAsync` would take the money for the first pieces and stop -
+        // leaving the rest at zero durability AND the bot too poor to shop again, which is a trap it
+        // cannot get out of, because the merchant trip is the only place its gear ever gets repaired.
+        var repaired = 0;
+        foreach (var (slot, price) in damaged.OrderBy(d => d.Price))
+        {
+            if (player.Money - price < MinZenReserve)
+            {
+                continue;
+            }
+
+            await RepairAction.RepairItemAsync(player, slot).ConfigureAwait(false);
+            if (inventory.GetItem(slot) is { } item
+                && item.Durability() >= item.GetMaximumDurabilityOfOnePiece())
+            {
+                repaired++;
+            }
+        }
+
+        return repaired;
+    }
 
     /// <summary>
     /// Destroys the wings in the backpack of the bot instead of selling them. A bot's wings are granted
@@ -386,61 +479,6 @@ internal static class BotShoppingHandler
         }
 
         return (sold, discarded);
-    }
-
-    /// <summary>
-    /// Repairs the equipped gear while the merchant dialog is open, which is what earns the NPC discount
-    /// (see <see cref="ItemPriceCalculator.CalculateRepairPrice"/>). Repairing in the field without a
-    /// dialog - what the MU Helper's own auto repair does, and why it stays off for bots - pays the full
-    /// price instead. The cost scales with the missing durability, so repairing on every visit costs
-    /// about the same as one big repair later, and never lets an item reach zero, where the price is
-    /// multiplied by the destroyed-item penalty on top.
-    /// </summary>
-    /// <returns>The number of items which were repaired.</returns>
-    private static async ValueTask<int> RepairGearAsync(OfflinePlayer player)
-    {
-        if (player.Inventory is not { } inventory)
-        {
-            return 0;
-        }
-
-        var damaged = new List<(byte Slot, long Price)>();
-        for (var slot = InventoryConstants.FirstEquippableItemSlotIndex; slot <= InventoryConstants.LastEquippableItemSlotIndex; slot++)
-        {
-            if (slot == InventoryConstants.PetSlot)
-            {
-                continue; // pets are repaired by the pet trainer, not here.
-            }
-
-            if (inventory.GetItem(slot) is { } item
-                && item.CanBeRepaired()
-                && item.Durability() < item.GetMaximumDurabilityOfOnePiece())
-            {
-                damaged.Add((slot, PriceCalculator.CalculateRepairPrice(item, true)));
-            }
-        }
-
-        // Cheapest first, and never spend down to nothing: repairing everything a bot owns can cost more
-        // than it has, and `RepairAllItemsAsync` would take the money for the first pieces and stop -
-        // leaving the rest at zero durability AND the bot too poor to shop again, which is a trap it
-        // cannot get out of, because the merchant trip is the only place its gear ever gets repaired.
-        var repaired = 0;
-        foreach (var (slot, price) in damaged.OrderBy(d => d.Price))
-        {
-            if (player.Money - price < MinZenReserve)
-            {
-                continue;
-            }
-
-            await RepairAction.RepairItemAsync(player, slot).ConfigureAwait(false);
-            if (inventory.GetItem(slot) is { } item
-                && item.Durability() >= item.GetMaximumDurabilityOfOnePiece())
-            {
-                repaired++;
-            }
-        }
-
-        return repaired;
     }
 
     /// <summary>
@@ -615,6 +653,12 @@ internal static class BotShoppingHandler
 
     private static bool Matches(Item item, ItemIdentifier identifier)
         => item.Definition is { } definition && identifier == new ItemIdentifier(definition.Number, definition.Group);
+
+    private static bool IsGearWorn(OfflinePlayer player)
+        => player.Inventory?.Items.Any(item => item.ItemSlot <= InventoryConstants.LastEquippableItemSlotIndex
+                                               && item.ItemSlot != InventoryConstants.PetSlot
+                                               && item.CanBeRepaired()
+                                               && item.Durability < item.GetMaximumDurabilityOfOnePiece() * (1 - WornShare)) == true;
 
     private static bool IsUnderSlotPressure(IStorage inventory)
         => inventory.FreeSlots.Count() < FreeSlotPressure;
