@@ -295,6 +295,13 @@ public class BotChatConfiguration
     public int ConversationChancePercent { get; set; } = 100;
 
     /// <summary>
+    /// Gets or sets a value indicating whether only the bots in the party of a player have
+    /// conversations, in the party chat. Otherwise, any two bots near a player talk in the normal chat.
+    /// </summary>
+    [Display(ResourceType = typeof(PlugInResources), Name = nameof(PlugInResources.BotChatConfiguration_ConversationsInPartyOnly_Name), Description = nameof(PlugInResources.BotChatConfiguration_ConversationsInPartyOnly_Description))]
+    public bool ConversationsInPartyOnly { get; set; }
+
+    /// <summary>
     /// Gets or sets the lines a bot posts with <c>/post</c> when the entrance of a Blood Castle, Devil Square
     /// or Chaos Castle opened, before it waits for players at the meeting point (see <see cref="BotEventMeeting"/>).
     /// Placeholders: <c>{event}</c>, <c>{map}</c> (the map of the meeting point), <c>{location}</c>

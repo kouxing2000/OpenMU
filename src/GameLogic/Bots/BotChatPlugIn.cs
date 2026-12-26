@@ -917,10 +917,10 @@ public class BotChatPlugIn
         => ReferenceEquals(speaker.CurrentMap, listener.CurrentMap) && speaker.GetDistanceTo(listener) <= HearingRange;
 
     /// <summary>
-    /// Finds two bots for a conversation among the bots near a player: a random pair standing close
+    /// Finds two bots for a conversation among the given bots: a random pair standing close
     /// together, both in a safezone (a town) or both outside of it (out hunting).
     /// </summary>
-    private static (Player First, Player Second, BotConversationPlace Place)? FindConversationPair(IReadOnlyList<Player> bots)
+    private static (Player First, Player Second, BotConversationPlace Place)? FindConversationPair(IReadOnlyList<Player> bots, double maximumDistance)
     {
         var pairs = new List<(Player First, Player Second, BotConversationPlace Place)>();
         for (var i = 0; i < bots.Count; i++)
@@ -930,7 +930,7 @@ public class BotChatPlugIn
                 var (a, b) = (bots[i], bots[j]);
                 var inTown = IsInSafezone(a);
                 if (ReferenceEquals(a.CurrentMap, b.CurrentMap)
-                    && a.GetDistanceTo(b) <= ConversationPairRange
+                    && a.GetDistanceTo(b) <= maximumDistance
                     && inTown == IsInSafezone(b))
                 {
                     var place = inTown ? BotConversationPlace.Town : BotConversationPlace.Hunting;
@@ -1206,6 +1206,7 @@ public class BotChatPlugIn
     /// Answers a player's message in the party chat: the bot of the party whose name the message
     /// mentions answers like to a whisper; without a name, one bot of the party answers only a
     /// message which matches a keyword ("what level are you?") - not every "ok" or "let's go".
+    /// Right after two bots of the party had a conversation, one of the two answers in any case.
     /// </summary>
     private void AnswerInParty(Player sender, string senderName, string message, BotChatConfiguration configuration)
     {
@@ -1220,10 +1221,27 @@ public class BotChatPlugIn
             .Where(p => IsBot(p) && p.PlayerState.CurrentState == PlayerState.EnteredWorld)
             .ToList();
         var mentioned = bots.FirstOrDefault(bot => bot.SelectedCharacter?.Name is { } botName && BotChatComposer.MentionsName(message, botName));
-        var speaker = mentioned ?? (bots.Count > 0 ? bots[Rand.NextInt(0, bots.Count)] : null);
-        if (speaker is null
-            || !Rand.NextRandomBool(configuration.WhisperReplyChancePercent)
-            || this.PickReplyFor(sender, configuration.WhisperReplies, message, requireKeyword: mentioned is null) is not { } line
+        var talkers = mentioned is null && this.GetThrottle(sender.GameContext).TakeRecentConversation(bot => ReferenceEquals(bot.Party, party), DateTime.UtcNow) is { } conversation
+            ? bots.Where(bot => bot == conversation.First || bot == conversation.Second).ToList()
+            : [];
+        var candidates = talkers.Count > 0 ? talkers : bots;
+        var speaker = mentioned ?? (candidates.Count > 0 ? candidates[Rand.NextInt(0, candidates.Count)] : null);
+        if (speaker is null || !Rand.NextRandomBool(configuration.WhisperReplyChancePercent))
+        {
+            return;
+        }
+
+        (LocalizedString Text, BotChatGesture Gesture)? answer = null;
+        if (this.PickReplyFor(sender, configuration.WhisperReplies, message, requireKeyword: mentioned is null) is { } reply)
+        {
+            answer = (reply.Text, reply.Gesture);
+        }
+        else if (talkers.Count > 0 && this.PickLineFor(sender, configuration.ConversationJoinLines) is { } joinLine)
+        {
+            answer = (joinLine.Text, joinLine.Gesture);
+        }
+
+        if (answer is not { } line
             || !this.GetThrottle(speaker.GameContext).TryReserveWhisperReply(speaker, DateTime.UtcNow, configuration.WhisperReplyCooldown))
         {
             return;
@@ -1243,7 +1261,7 @@ public class BotChatPlugIn
     /// </summary>
     private void AnswerChimingIn(Player sender, string senderName, string message, BotChatConfiguration configuration)
     {
-        if (this.GetThrottle(sender.GameContext).TakeRecentConversation(bot => IsInHearingRange(bot, sender), DateTime.UtcNow) is not { } conversation
+        if (this.GetThrottle(sender.GameContext).TakeRecentConversation(bot => IsInHearingRange(bot, sender) && (!configuration.ConversationsInPartyOnly || ReferenceEquals(bot.Party, sender.Party)), DateTime.UtcNow) is not { } conversation
             || !Rand.NextRandomBool(configuration.WhisperReplyChancePercent))
         {
             return;
@@ -1344,6 +1362,8 @@ public class BotChatPlugIn
     /// Lets two bots near a human player talk, for every player whose interval is over: the pair
     /// stands close together - both in a town or both out hunting - and the conversation fits the
     /// place. Every player who hears it waits a whole interval for the next one.
+    /// With <see cref="BotChatConfiguration.ConversationsInPartyOnly"/>, just the bots of the player's
+    /// party talk, in the party chat - wherever they stand, because the whole party hears them there.
     /// </summary>
     private async ValueTask HoldConversationsAsync(GameContext gameContext, BotChatConfiguration configuration, IList<Player> players)
     {
@@ -1359,14 +1379,26 @@ public class BotChatPlugIn
         var bots = players.Where(p => IsBot(p) && IsAvailable(p)).ToList();
         foreach (var human in humans)
         {
+            var party = configuration.ConversationsInPartyOnly ? human.Party : null;
+            if (configuration.ConversationsInPartyOnly && party is null)
+            {
+                // The first interval starts when the player gets a party.
+                throttle.PostponeConversation(human, now + configuration.ConversationInterval);
+                continue;
+            }
+
             if (!throttle.IsConversationDue(human, now, configuration.ConversationInterval)
-                || FindConversationPair(bots.Where(bot => IsInHearingRange(bot, human)).ToList()) is not { } pair)
+                || FindConversationPair(
+                    bots.Where(bot => party is null ? IsInHearingRange(bot, human) : ReferenceEquals(bot.Party, party)).ToList(),
+                    party is null ? ConversationPairRange : double.MaxValue) is not { } pair)
             {
                 continue;
             }
 
             // Whoever hears this one waits a whole interval - also when the dice said no.
-            foreach (var listener in humans.Where(listener => IsInHearingRange(pair.First, listener) || IsInHearingRange(pair.Second, listener)))
+            foreach (var listener in humans.Where(listener => party is null
+                         ? IsInHearingRange(pair.First, listener) || IsInHearingRange(pair.Second, listener)
+                         : ReferenceEquals(listener.Party, party)))
             {
                 throttle.PostponeConversation(listener, now + configuration.ConversationInterval);
             }
@@ -1380,8 +1412,10 @@ public class BotChatPlugIn
                 .ToList();
             if (!Rand.NextRandomBool(configuration.ConversationChancePercent)
                 || !this.MayTalkUnasked(pair.First, configuration)
-                || !throttle.TryReserveChat(pair.First, now, configuration.BotChatCooldown)
-                || !throttle.TryReserveChat(pair.Second, now, configuration.BotChatCooldown)
+
+                // In a party, always the same few bots talk - the interval of the player is enough.
+                || (party is null && !throttle.TryReserveChat(pair.First, now, configuration.BotChatCooldown))
+                || (party is null && !throttle.TryReserveChat(pair.Second, now, configuration.BotChatCooldown))
                 || throttle.DrawConversation(candidates, count => Rand.NextInt(0, count)) is not { } conversation)
             {
                 continue;
@@ -1395,20 +1429,23 @@ public class BotChatPlugIn
             var firstName = first.SelectedCharacter?.Name ?? string.Empty;
             secondValues["partner"] = _ => firstName;
 
-            await BotChatSpeaker.SayAsync(first, conversation.Opener, firstValues).ConfigureAwait(false);
+            ValueTask SayAsync(Player bot, LocalizedString text, IReadOnlyDictionary<string, Func<CultureInfo, string>> values)
+                => party is null ? BotChatSpeaker.SayAsync(bot, text, values) : BotChatSpeaker.PartySayAsync(bot, party, text, values);
+
+            await SayAsync(first, conversation.Opener, firstValues).ConfigureAwait(false);
             var replyDelay = TypingDelay(conversation.Reply);
             var hasRiposte = !string.IsNullOrWhiteSpace(conversation.Riposte.ValueInNeutralLanguage);
             var riposteDelay = hasRiposte ? replyDelay + TypingDelay(conversation.Riposte) : replyDelay;
             RunLater(
                 gameContext,
                 replyDelay,
-                () => IsAvailable(second) ? BotChatSpeaker.SayAsync(second, conversation.Reply, secondValues) : ValueTask.CompletedTask);
+                () => IsAvailable(second) ? SayAsync(second, conversation.Reply, secondValues) : ValueTask.CompletedTask);
             if (hasRiposte)
             {
                 RunLater(
                     gameContext,
                     riposteDelay,
-                    () => IsAvailable(first) ? BotChatSpeaker.SayAsync(first, conversation.Riposte, firstValues) : ValueTask.CompletedTask);
+                    () => IsAvailable(first) ? SayAsync(first, conversation.Riposte, firstValues) : ValueTask.CompletedTask);
             }
 
             throttle.RememberConversation(first, second, now + riposteDelay + ConversationChimeInWindow, now);

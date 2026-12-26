@@ -601,6 +601,24 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Only the bots in the party of a player have conversations, in the party chat. Otherwise, any two bots near a player talk in the normal chat..
+        /// </summary>
+        public static string BotChatConfiguration_ConversationsInPartyOnly_Description {
+            get {
+                return ResourceManager.GetString("BotChatConfiguration_ConversationsInPartyOnly_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Conversations only in the party.
+        /// </summary>
+        public static string BotChatConfiguration_ConversationsInPartyOnly_Name {
+            get {
+                return ResourceManager.GetString("BotChatConfiguration_ConversationsInPartyOnly_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Exchanges of two bots near a player, like the townsfolk of a role-playing game: one says the opener, the other answers. Drawn without repetition. Placeholders: {map}, {location}, {level}, {class} of the speaking bot, {partner} (the other bot)..
         /// </summary>
         public static string BotChatConfiguration_Conversations_Description {

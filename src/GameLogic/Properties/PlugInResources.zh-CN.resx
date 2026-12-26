@@ -2218,6 +2218,12 @@
   <data name="AllyChatCommandPlugIn_Description" xml:space="preserve">
     <value>请求指定名字的盟友战盟（不指定则为全部）加入自己战盟的联盟。</value>
   </data>
+  <data name="BotChatConfiguration_ConversationsInPartyOnly_Name" xml:space="preserve">
+    <value>只有队友闲聊</value>
+  </data>
+  <data name="BotChatConfiguration_ConversationsInPartyOnly_Description" xml:space="preserve">
+    <value>只有玩家队伍里的电脑玩家会闲聊，说在队伍频道。关闭时，玩家附近任意两个电脑玩家都会在普通频道闲聊。</value>
+  </data>
   <data name="BotConfiguration_FollowMode_Name" xml:space="preserve">
     <value>电脑玩家跟随玩家</value>
   </data>

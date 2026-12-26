@@ -746,7 +746,7 @@ only talks about what it could actually do:
 | A player wrote in the party chat (`~`) | party chat, the same lines as whisper replies | the bot whose name is in the message; without a name, one bot of the party - only when a keyword matches |
 | Now and then, advertising its goods (see Selling on the market) | normal chat, `{location}`, `{store}` | a bot behind its open store on the market or in a city which a player sees |
 | A player whispered to a merchant what it sells ("what are you selling?", "za ile?"), or asked it by name in the normal chat | the same way back: a line of the *merchant whisper replies* which points to its store, `{store}` | a bot behind its open store on the market or in a city |
-| A player stands near two bots (every 5 minutes per player) | normal chat: one bot says something, the other answers | two bots close together, both in a town or both out hunting |
+| A player stands near two bots (every 5 minutes per player) | normal chat: one bot says something, the other answers - or just in the party chat, see below | two bots close together, both in a town or both out hunting |
 | A player asked the bot for a trade or challenged it to a duel | whisper, 70 % chance, `{player}` — the bot turns it down in any case (no trade window, no duels) | the bot |
 | A player whispered to the bot | whisper back, after a few seconds — answering the whisper's keywords (see below) | the bot |
 
@@ -800,6 +800,13 @@ line - the first bot's riposte. A player who writes in the normal chat within
 30 seconds after a conversation next to them gets an answer from one of the two
 bots: a whisper reply when the message matches a keyword, otherwise "right?",
 "haha, exactly" and the like.
+
+With the setting *Conversations only in the party* (off by default), strangers
+keep quiet: just the bots in the party of a player have conversations, in the
+party chat, wherever they stand. A player without a party hears none, and the
+first one comes one interval after joining a party. Such a player chimes in
+through the party chat (`~`) or, next to one of the two bots, through the normal
+chat. The other lines, like greetings and congratulations, stay as they are.
 
 A whisper reply can carry `Keywords`, a comma-separated list of words or
 phrases it answers (`how are you, how r u`). The bot picks among the replies
