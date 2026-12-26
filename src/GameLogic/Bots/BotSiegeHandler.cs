@@ -196,6 +196,7 @@ internal sealed class BotSiegeHandler
             // Maybe the player comes back.
         }
 
+        siege.EnlistDismissedEscorts();
         var state = siege.Context.CurrentState;
         if (state != this._announcedState && state == CastleSiegeState.Start)
         {
@@ -263,17 +264,22 @@ internal sealed class BotSiegeHandler
         siege.AddBots(bots[true].Take(configuration.SiegeMaximumAttackers).ToList(), true);
         siege.AddBots(bots[false].Take(configuration.SiegeMaximumDefenders).ToList(), false);
 
-        foreach (var order in siege.Orders.Where(order => !order.IsEscort))
+        foreach (var order in siege.Orders)
         {
             var bot = order.Bot;
-            if (ReferenceEquals(bot.CurrentMap, siege.Map))
-            {
-                order.IsDeploying = true;
-            }
-
             if (bot.CurrentMap is { } map)
             {
                 this._origins.TryAdd(bot, CreateGate(map.Definition, bot.Position));
+            }
+
+            if (order.IsEscort)
+            {
+                continue;
+            }
+
+            if (ReferenceEquals(bot.CurrentMap, siege.Map))
+            {
+                order.IsDeploying = true;
             }
 
             // Otherwise, members of the same party could end up on both sides.

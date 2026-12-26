@@ -638,6 +638,37 @@ internal class BotSiegeTest
     }
 
     /// <summary>
+    /// Tests that a bot which leaves the team of the player gets a task like the others, and returns to where it
+    /// was after the siege.
+    /// </summary>
+    /// <param name="playerAttacks">Whether the player attacks.</param>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async ValueTask DismissedEscortFightsOnAsync(bool playerAttacks)
+    {
+        var environment = await BotSiegeTestEnvironment.CreateAsync().ConfigureAwait(false);
+        var team = (await BotTeamHandler.FormAsync(environment.Host, 2).ConfigureAwait(false)).Members;
+        await environment.StartBattleAsync(playerAttacks).ConfigureAwait(false);
+        var escorts = environment.Battle.Orders.Where(order => team.Contains(order.Bot)).ToList();
+        Assert.That(escorts, Has.Count.EqualTo(2).And.All.Matches<BotSiegeOrder>(order => order is { IsEscort: true, Task: null }));
+
+        await BotTeamHandler.DismissAsync(environment.Host).ConfigureAwait(false);
+        await environment.TickAsync().ConfigureAwait(false);
+        await environment.TickAsync().ConfigureAwait(false);
+
+        Assert.That(escorts, Has.All.Matches<BotSiegeOrder>(order => order is { IsEscort: false, Task: not null }));
+        Assert.That(escorts, Has.All.Matches<BotSiegeOrder>(order => ReferenceEquals(order.Bot.CurrentMap, environment.Battle.Map)));
+
+        await environment.Handler.StopAsync().ConfigureAwait(false);
+        for (var i = 0; i < 20; i++)
+        {
+            await environment.TickAsync().ConfigureAwait(false);
+        }
+
+        Assert.That(team, Has.All.Matches<OfflinePlayer>(bot => bot.SiegeOrder is null && bot.CurrentMap?.Definition.Number == 0));
+    }
+
+    /// <summary>
     /// Tests that the bots are not available for anything else during the siege, also not in the preparation.
     /// </summary>
     [Test]

@@ -203,6 +203,20 @@ internal sealed class BotSiege
     }
 
     /// <summary>
+    /// Gives the bots which left the team of their player a place among the other bots of their side.
+    /// </summary>
+    public void EnlistDismissedEscorts()
+    {
+        foreach (var order in this._orders.Where(order => order.IsEscort && !BotPartyHandler.HasHumanCompanion(order.Bot)))
+        {
+            order.Index = this._orders.Count(other => !other.IsEscort && other.IsAttacker == order.IsAttacker);
+            order.HitsOverGate = order.AttackRange > MaximumGateDistance;
+            order.IsDeploying = !order.IsAttacker;
+            order.IsEscort = false;
+        }
+    }
+
+    /// <summary>
     /// Assigns the defenders to their posts, and lets them be brought there. As long as the gates are closed, only those
     /// who hit from a distance can fight, so they get the first line. The close combat fighters guard the hall and the
     /// other lines, or wait in the second row until the gate breaks.

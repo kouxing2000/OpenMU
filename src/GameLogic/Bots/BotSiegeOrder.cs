@@ -51,10 +51,10 @@ internal sealed class BotSiegeOrder
     public int Index { get; set; }
 
     /// <summary>
-    /// Gets a value indicating whether the bot is in the team of a player. It follows the player instead of
+    /// Gets or sets a value indicating whether the bot is in the team of a player. It follows the player instead of
     /// getting tasks, and just fights the opponents.
     /// </summary>
-    public bool IsEscort { get; init; }
+    public bool IsEscort { get; set; }
 
     /// <summary>
     /// Gets or sets the line which the bot defends: the index of a line of gates, or the number of lines for
