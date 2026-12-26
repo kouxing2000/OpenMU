@@ -52,9 +52,10 @@ internal sealed class BotSiege
     private const int DefendersCampDistance = 20;
 
     /// <summary>
-    /// How many steps less it is to the last gate as soon as that one is broken, because the fight goes on in the hall.
+    /// The number of steps from the last gate to the places where both sides respawn as soon as it's broken, because
+    /// the fight goes on in the hall.
     /// </summary>
-    private const int CampAdvanceForHall = 10;
+    private const int CampDistanceForHall = 10;
 
     /// <summary>
     /// How long the bots leave the crown to the players, after they got hold of both switches for the first time.
@@ -370,8 +371,9 @@ internal sealed class BotSiege
 
     /// <summary>
     /// Lets both sides respawn at similar distances to the gate which they fight for. Without it, one side would have to
-    /// walk through the whole valley each time, while the other one is back at once. There is just one way into the
-    /// hall, so when it's open, both sides respawn on the same side of the last gate, but far away from each other.
+    /// walk through the whole valley each time, while the other one is back at once. When the last gate is broken, they
+    /// change sides: the attackers respawn behind it, and the defenders in front of it. Otherwise, the defenders would
+    /// hold the passage of the gate, and hardly any attacker would get into the hall.
     /// </summary>
     private void MoveCamps(Point gate, bool isBroken)
     {
@@ -381,9 +383,8 @@ internal sealed class BotSiege
         }
 
         this._camps = (gate, isBroken);
-        var advance = isBroken ? CampAdvanceForHall : 0;
-        this.Battle.AttackRespawnGate = this.Field.GetCamp(gate, true, AttackersCampDistance - advance, isBroken ? -1 : 0);
-        this.Battle.DefenseRespawnGate = this.Field.GetCamp(gate, isBroken, DefendersCampDistance - advance, isBroken ? 1 : 0);
+        this.Battle.AttackRespawnGate = this.Field.GetCamp(gate, !isBroken, isBroken ? CampDistanceForHall : AttackersCampDistance);
+        this.Battle.DefenseRespawnGate = this.Field.GetCamp(gate, isBroken, isBroken ? CampDistanceForHall : DefendersCampDistance);
     }
 
     /// <summary>

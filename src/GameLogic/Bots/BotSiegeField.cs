@@ -170,10 +170,8 @@ internal sealed class BotSiegeField
     /// <param name="gate">The position of the gate.</param>
     /// <param name="isOutside">Whether the camp should be on the outer side of the gate.</param>
     /// <param name="distance">The number of steps from the camp to the gate.</param>
-    /// <param name="wing">The wing on which the camp should be: a negative number for the one with the lower
-    /// coordinates, a positive one for the other, and 0 for straight in front of the gate.</param>
     /// <returns>The camp, or <c>null</c> if there is no room for it.</returns>
-    public ExitGate? GetCamp(Point gate, bool isOutside, int distance, int wing = 0)
+    public ExitGate? GetCamp(Point gate, bool isOutside, int distance)
     {
         var steps = this.GetSteps(gate, isOutside, distance + CampRadius);
         if (steps.Count == 0)
@@ -188,7 +186,7 @@ internal sealed class BotSiegeField
         var radius = roomy.Count > 0 ? CampRadius : 0;
         var place = (roomy.Count > 0 ? roomy : steps.Keys.ToList())
             .OrderBy(place => Math.Abs(steps[place] - distance))
-            .ThenBy(place => wing == 0 ? Math.Abs(place.X - gate.X) : -Math.Sign(wing) * place.X)
+            .ThenBy(place => Math.Abs(place.X - gate.X))
             .ThenBy(place => place.Y)
             .First();
         return new ExitGate

@@ -239,7 +239,8 @@ internal class BotSiegeTest
 
     /// <summary>
     /// Tests that both sides respawn at similar distances to the gate which is under attack, and so far away from it
-    /// that nobody is back in the fight at once. The defenders have the shorter way.
+    /// that nobody is back in the fight at once. The defenders have the shorter way to the gates, and the attackers to the
+    /// hall, when the last gate is broken.
     /// </summary>
     [Test]
     public async ValueTask BothSidesRespawnAtSimilarDistancesAsync()
@@ -266,9 +267,10 @@ internal class BotSiegeTest
 
         var (attackers, defenders) = (GetCamp(CastleSiegeJoinSide.Attack1), GetCamp(CastleSiegeJoinSide.Defense));
         var (attackersWay, defendersWay) = (GetSteps(attackers, battle.Field.EntrancePlace), GetSteps(defenders, battle.Field.EntrancePlace));
-        Assert.That(defendersWay, Is.InRange(40, 60));
-        Assert.That(attackersWay - defendersWay, Is.InRange(5, 15));
-        Assert.That(BotSiegeField.GetDistance(attackers, defenders), Is.GreaterThan(20));
+        Assert.That(attackersWay, Is.InRange(25, 35));
+        Assert.That(defendersWay - attackersWay, Is.InRange(15, 25));
+        Assert.That(battle.Field.IsOutside(attackers, new Point(93, 204)), Is.False);
+        Assert.That(battle.Field.IsOutside(defenders, new Point(93, 204)), Is.True);
 
         ExitGate GetGate(CastleSiegeJoinSide side) => siege.GetRespawnGate(side)!;
 
