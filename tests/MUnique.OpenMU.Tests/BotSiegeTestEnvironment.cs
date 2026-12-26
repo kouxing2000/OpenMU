@@ -97,15 +97,18 @@ internal sealed class BotSiegeTestEnvironment
     /// Creates the environment.
     /// </summary>
     /// <param name="botCount">The number of bots.</param>
+    /// <param name="isHostGuildMaster">Whether the player is a guild master already; otherwise, it has no guild.</param>
     /// <returns>The environment.</returns>
-    public static async ValueTask<BotSiegeTestEnvironment> CreateAsync(int botCount = 60)
+    public static async ValueTask<BotSiegeTestEnvironment> CreateAsync(int botCount = 60, bool isHostGuildMaster = true)
     {
         var guilds = BotGuildTestEnvironment.Create(null, typeof(BotFeaturePlugIn));
         var time = new ManualTime(StartUtc);
         await AddCastleSiegeAsync(guilds.Context).ConfigureAwait(false);
         var plugIn = RegisterPlugIn(guilds.Context, time);
         var bots = await guilds.AddBotsAsync(botCount, 100, 300).ConfigureAwait(false);
-        var host = await guilds.AddHumanGuildMasterAsync("Hero", "Heroes").ConfigureAwait(false);
+        var host = isHostGuildMaster
+            ? await guilds.AddHumanGuildMasterAsync("Hero", "Heroes").ConfigureAwait(false)
+            : await guilds.AddHumanAsync("Hero").ConfigureAwait(false);
         await guilds.UpdateGuildsAsync().ConfigureAwait(false);
 
         var environment = new BotSiegeTestEnvironment(guilds, time, plugIn, bots, host);

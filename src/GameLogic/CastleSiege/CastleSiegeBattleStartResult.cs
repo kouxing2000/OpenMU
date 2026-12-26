@@ -20,7 +20,7 @@ internal enum CastleSiegeBattleStartResult
     NotAvailable,
 
     /// <summary>
-    /// There already is a battle, or the one of the weekly schedule is about to begin.
+    /// There already is a battle, or the one of the weekly schedule is about to begin and has attackers.
     /// </summary>
     BattleIsOngoing,
 

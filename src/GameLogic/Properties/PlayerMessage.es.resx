@@ -1541,7 +1541,7 @@ Extensiones de inventario: {18}</value>
     <value>No hay asedio al castillo en este servidor.</value>
   </data>
   <data name="SiegeNotGuildMaster" xml:space="preserve">
-    <value>Solo un maestro de gremio puede empezar un asedio. Con /leader te conviertes en el maestro de tu alianza.</value>
+    <value>Solo un maestro de gremio puede empezar un asedio.</value>
   </data>
   <data name="SiegeOnlyStarterStopsFormat" xml:space="preserve">
     <value>Solo {0}, que empezó el asedio, puede detenerlo.</value>

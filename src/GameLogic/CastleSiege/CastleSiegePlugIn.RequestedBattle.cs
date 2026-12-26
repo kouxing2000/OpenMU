@@ -42,9 +42,10 @@ public partial class CastleSiegePlugIn
                 return CastleSiegeBattleStartResult.NotAvailable;
             }
 
+            // Without attackers, the weekly battle can't be decided, so there is nothing to disturb.
             if (context.RequestedBattle is not null
                 || (context.CurrentState is CastleSiegeState.Ready or CastleSiegeState.Start or CastleSiegeState.End
-                    && !context.FinalGuildList.IsEmpty))
+                    && context.FinalGuildList.Values.Any(guild => guild.Side is not (CastleSiegeJoinSide.None or CastleSiegeJoinSide.Defense))))
             {
                 return CastleSiegeBattleStartResult.BattleIsOngoing;
             }
@@ -177,6 +178,12 @@ public partial class CastleSiegePlugIn
         var utcNow = this._timeProvider.GetUtcNow().UtcDateTime;
         context.SetPeriod(context.Schedule.GetCurrentEventPeriod(utcNow));
         await CleanUpMissedCycleEndAsync(context, logger).ConfigureAwait(false);
+        if (context.CurrentState == CastleSiegeState.End)
+        {
+            // The beginning of this state passed during the requested battle.
+            await ResetLordsMixCountAsync(context).ConfigureAwait(false);
+        }
+
         this.ConfigureNotifications(context, utcNow);
         await this.OnEnterStateAsync(context, true, false).ConfigureAwait(false);
         await this.BroadcastStateUpdateAsync(context).ConfigureAwait(false);

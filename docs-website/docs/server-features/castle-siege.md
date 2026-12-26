@@ -46,12 +46,13 @@ castle owner guild. Other players get an empty list.
 
 ## Battles on request
 
-Besides the weekly siege, a guild master can start a battle against the bots with the chat
+Besides the weekly siege, every player can start a battle against the bots with the chat
 command `/siege`, see [Besieging the castle](bots.md#besieging-the-castle). It needs no
 registration. The schedule, the registrations and the structures of the weekly siege are
 kept; only the winner is stored as the new owner of the castle, who then defends it in the
 weekly siege. Unlike in the weekly siege, the places at which both sides respawn move on with
-every broken line of gates.
+every broken line of gates. A weekly siege without attackers is interrupted by it; one with
+attackers has to end first.
 
 ## Friendly fire during the battle
 

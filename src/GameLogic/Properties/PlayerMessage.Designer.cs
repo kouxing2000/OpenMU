@@ -4250,7 +4250,7 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to Only a guild master can start a siege. With /leader, you become the master of your alliance..
+        ///   Looks up a localized string similar to Only a guild master can start a siege..
         /// </summary>
         public static string SiegeNotGuildMaster {
             get {

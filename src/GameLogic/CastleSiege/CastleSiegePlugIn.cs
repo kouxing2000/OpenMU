@@ -372,6 +372,22 @@ public partial class CastleSiegePlugIn : IPeriodicTaskPlugIn, IObjectAddedToMapP
         await context.ClearRegistrationsAsync().ConfigureAwait(false);
         context.FinalGuildList.Clear();
         await context.SaveFinalGuildListAsync().ConfigureAwait(false);
+        context.MiddleOwnerGuildId = null;
+        await ResetLordsMixCountAsync(context).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Lets the owner of the new cycle use the Lord's Mix again, if it's limited per cycle.
+    /// </summary>
+    private static async ValueTask ResetLordsMixCountAsync(CastleSiegeContext context)
+    {
+        if (context.Configuration.LordsMixLimitPeriod != LordsMixLimitPeriod.SiegeCycle)
+        {
+            return;
+        }
+
+        context.SiegeData.LordsMixCount = 0;
+        await context.SaveLordsMixCountAsync().ConfigureAwait(false);
     }
 
     private static TimeSpan? GetNotificationInterval(CastleSiegeState state)
@@ -590,11 +606,15 @@ public partial class CastleSiegePlugIn : IPeriodicTaskPlugIn, IObjectAddedToMapP
                 context.NextMiniMapUpdateUtc = utcNow + MiniMapUpdateInterval;
                 break;
             case CastleSiegeState.End:
-                if (!isStartup && context.RequestedBattle is null && context.Configuration.LordsMixLimitPeriod == LordsMixLimitPeriod.SiegeCycle)
+                if (!isStartup && context.RequestedBattle is null)
                 {
-                    // The owner of the new cycle may use the Lord's Mix again.
-                    context.SiegeData.LordsMixCount = 0;
-                    await context.SaveLordsMixCountAsync().ConfigureAwait(false);
+                    await ResetLordsMixCountAsync(context).ConfigureAwait(false);
+                }
+
+                if (isStartup && !context.IsOwnerDefending)
+                {
+                    // Otherwise, a castle which was just taken in a requested battle would go back to its former owner.
+                    await CastleSiegeGuildSelector.SelectGuildsAsync(context).ConfigureAwait(false);
                 }
 
                 await CastleSiegeCrownMechanics.CheckResultAsync(context).ConfigureAwait(false);

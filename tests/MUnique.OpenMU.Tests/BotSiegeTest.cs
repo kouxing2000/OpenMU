@@ -547,6 +547,85 @@ internal class BotSiegeTest
     }
 
     /// <summary>
+    /// Tests that a siege can also be started while the weekly one goes on, as long as nobody attacks there, and that
+    /// the castle belongs to the winner afterwards.
+    /// </summary>
+    /// <param name="hour">The hour at which the siege is started.</param>
+    /// <param name="minute">The minute at which the siege is started.</param>
+    /// <param name="stateBefore">The state of the weekly siege at the start.</param>
+    /// <param name="stateAfter">The state of the weekly siege at the end.</param>
+    [TestCase(19, 0, CastleSiegeState.Ready, CastleSiegeState.Ready)]
+    [TestCase(20, 30, CastleSiegeState.Start, CastleSiegeState.Start)]
+    [TestCase(21, 58, CastleSiegeState.Start, CastleSiegeState.End)]
+    [TestCase(22, 3, CastleSiegeState.End, CastleSiegeState.RegisterGuild)]
+    public async ValueTask WeeklySiegeWithoutAttackersIsInterruptedAsync(int hour, int minute, CastleSiegeState stateBefore, CastleSiegeState stateAfter)
+    {
+        var environment = await BotSiegeTestEnvironment.CreateAsync(20).ConfigureAwait(false);
+        var siege = environment.Siege;
+        await CaptureAsync(true).ConfigureAwait(false);
+        var hostGuildId = siege.SiegeData.OwnerGuildId!.Value;
+        siege.Configuration.LordsMixLimitPeriod = LordsMixLimitPeriod.SiegeCycle;
+        siege.SiegeData.LordsMixCount = 2;
+        await siege.SaveLordsMixCountAsync().ConfigureAwait(false);
+
+        await environment.TickAsync(new DateTime(2026, 12, 26, hour, minute, 0) - environment.Now).ConfigureAwait(false);
+        Assert.That(siege.CurrentState, Is.EqualTo(stateBefore));
+        Assert.That(siege.FinalGuildList, Is.Not.Empty);
+        await CaptureAsync(false).ConfigureAwait(false);
+
+        var data = await environment.LoadDataAsync().ConfigureAwait(false);
+        Assert.Multiple(() =>
+        {
+            Assert.That(siege.CurrentState, Is.EqualTo(stateAfter));
+            Assert.That(siege.RequestedBattle, Is.Null);
+            Assert.That(data.IsOccupied, Is.True);
+            Assert.That(data.OwnerGuildId, Is.Not.EqualTo(hostGuildId));
+            Assert.That(siege.SiegeData.OwnerGuildId, Is.EqualTo(data.OwnerGuildId));
+            Assert.That(siege.FinalGuildList.ContainsKey(hostGuildId), Is.False);
+            Assert.That(siege.MiddleOwnerGuildId, Is.EqualTo(stateAfter == CastleSiegeState.RegisterGuild ? null : data.OwnerGuildId));
+        });
+
+        // The weekly cycle goes on as usual.
+        await environment.TickAsync(new DateTime(2026, 12, 26, 22, 20, 0) - environment.Now).ConfigureAwait(false);
+        Assert.That(siege.CurrentState, Is.EqualTo(CastleSiegeState.RegisterGuild));
+        Assert.That(siege.FinalGuildList, Is.Empty);
+        data = await environment.LoadDataAsync().ConfigureAwait(false);
+        Assert.That(data.OwnerGuildId, Is.EqualTo(siege.SiegeData.OwnerGuildId).And.Not.EqualTo(hostGuildId));
+        Assert.That(data.LordsMixCount, Is.Zero);
+
+        async ValueTask CaptureAsync(bool playerAttacks)
+        {
+            await environment.StartBattleAsync(playerAttacks).ConfigureAwait(false);
+            var captor = playerAttacks ? environment.Host : environment.Battle.Orders.First(order => order.IsAttacker).Bot;
+            await CastleSiegeCrownMechanics.ChangeWinnerGuildAsync(siege, captor, CastleSiegeJoinSide.Attack1).ConfigureAwait(false);
+            for (var i = 0; i < 20; i++)
+            {
+                await environment.TickAsync().ConfigureAwait(false);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Tests that the weekly siege isn't interrupted when a guild registered for it, and wants to attack.
+    /// </summary>
+    [Test]
+    public async ValueTask WeeklySiegeWithAttackersIsNotInterruptedAsync()
+    {
+        var environment = await BotSiegeTestEnvironment.CreateAsync(20).ConfigureAwait(false);
+        var siege = environment.Siege;
+        await environment.TickAsync(new DateTime(2026, 12, 26, 20, 30, 0) - environment.Now).ConfigureAwait(false);
+        Assert.That(siege.CurrentState, Is.EqualTo(CastleSiegeState.Start));
+        var attacker = new CastleSiegeGuildParticipant { GuildId = 9999, PersistentGuildId = Guid.NewGuid(), GuildName = "Raiders", Side = CastleSiegeJoinSide.Attack1, IsAllianceMaster = true };
+        siege.FinalGuildList[attacker.PersistentGuildId] = attacker;
+
+        var result = await environment.Handler.StartAsync(environment.Host, true, environment.Settings, environment.Now).ConfigureAwait(false);
+
+        Assert.That(result, Is.EqualTo(BotSiegeStartResult.BattleIsOngoing));
+        Assert.That(siege.RequestedBattle, Is.Null);
+        Assert.That(siege.CurrentState, Is.EqualTo(CastleSiegeState.Start));
+    }
+
+    /// <summary>
     /// Tests that the defenders win when the time is over, and that the registrations and the structures of
     /// the weekly siege are untouched by it.
     /// </summary>

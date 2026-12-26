@@ -78,11 +78,6 @@ internal sealed class BotSiegeHandler
             return BotSiegeStartResult.BattleIsOngoing;
         }
 
-        if (host.GuildStatus is not { Position: GuildPosition.GuildMaster } guildStatus)
-        {
-            return BotSiegeStartResult.NotGuildMaster;
-        }
-
         if (!IsFree(host))
         {
             return BotSiegeStartResult.PlayerIsBusy;
@@ -94,6 +89,12 @@ internal sealed class BotSiegeHandler
             || await this._gameContext.GetMapAsync((ushort)mapDefinition.Number).ConfigureAwait(false) is not { } map)
         {
             return BotSiegeStartResult.NotAvailable;
+        }
+
+        // It's checked last, because a player who isn't the master may become it to start the siege.
+        if (host.GuildStatus is not { Position: GuildPosition.GuildMaster } guildStatus)
+        {
+            return BotSiegeStartResult.NotGuildMaster;
         }
 
         var opponentGuildId = this.FindOpponentGuild(guildStatus.GuildId);

@@ -1541,7 +1541,7 @@ Inventory Extensions: {18}</value>
     <value>There is no castle siege on this server.</value>
   </data>
   <data name="SiegeNotGuildMaster" xml:space="preserve">
-    <value>Only a guild master can start a siege. With /leader, you become the master of your alliance.</value>
+    <value>Only a guild master can start a siege.</value>
   </data>
   <data name="SiegeOnlyStarterStopsFormat" xml:space="preserve">
     <value>Only {0}, who started the siege, can stop it.</value>

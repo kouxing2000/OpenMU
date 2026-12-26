@@ -39,6 +39,29 @@ internal class SiegeChatCommandTest
     }
 
     /// <summary>
+    /// Tests that a player who isn't a guild master becomes the leader of the ally camp, and starts the siege with
+    /// the same command. It doesn't happen when the siege can't start anyway.
+    /// </summary>
+    [Test]
+    public async ValueTask PlayerWithoutGuildBecomesLeaderAsync()
+    {
+        var environment = await BotSiegeTestEnvironment.CreateAsync(20, false).ConfigureAwait(false);
+        var player = environment.Host;
+        Assert.That(player.GuildStatus, Is.Null);
+
+        player.IsAlive = false;
+        await ExecuteAsync(player, "/siege").ConfigureAwait(false);
+        Assert.That(player.GuildStatus, Is.Null);
+        VerifyMessage(player, player.GetLocalizedMessage(nameof(PlayerMessage.SiegePlayerIsBusy)));
+
+        player.IsAlive = true;
+        await ExecuteAsync(player, "/siege").ConfigureAwait(false);
+        Assert.That(player.GuildStatus?.Position, Is.EqualTo(GuildPosition.GuildMaster));
+        Assert.That(environment.Handler.Siege, Is.Not.Null);
+        Assert.That(environment.Battle.Orders.Select(order => order.IsAttacker).Distinct().Count(), Is.EqualTo(2), "Bots fight on both sides.");
+    }
+
+    /// <summary>
     /// Tests that only the player who started the siege, and a game master, can stop it.
     /// </summary>
     [Test]
@@ -92,6 +115,7 @@ internal class SiegeChatCommandTest
     public async ValueTask MessageIsShownWithoutSiegeAsync(string command, string message)
     {
         var environment = await BotSiegeTestEnvironment.CreateAsync(20).ConfigureAwait(false);
+        environment.Guilds.Context.FeaturePlugIns.GetPlugIn<BotGuildPlugIn>()!.Configuration!.PlayerGuildName = string.Empty;
         var player = await environment.Guilds.AddHumanAsync("Other").ConfigureAwait(false);
 
         await ExecuteAsync(player, command).ConfigureAwait(false);

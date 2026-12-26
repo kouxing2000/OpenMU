@@ -26,14 +26,18 @@ public class LeaderChatCommandPlugIn : ChatCommandPlugInBase<EmptyChatCommandArg
     /// <inheritdoc/>
     public override CharacterStatus MinCharacterStatusRequirement => CharacterStatus.Normal;
 
-    /// <inheritdoc/>
-    protected override async ValueTask DoHandleCommandAsync(Player player, EmptyChatCommandArgs arguments)
+    /// <summary>
+    /// Makes the player the leader of the ally camp, and tells how it went.
+    /// </summary>
+    /// <param name="player">The player.</param>
+    /// <returns><c>true</c>, if the player is the leader now.</returns>
+    internal static async ValueTask<bool> TakeOverAsync(Player player)
     {
         if (player.GameContext is not IGameServerContext gameContext
             || gameContext.FeaturePlugIns.GetPlugIn<BotGuildPlugIn>() is not { } plugIn)
         {
             await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotLeaderNotAvailable)).ConfigureAwait(false);
-            return;
+            return false;
         }
 
         var (result, guildName) = await plugIn.TakeOverAllyLeadershipAsync(gameContext, player).ConfigureAwait(false);
@@ -63,7 +67,13 @@ public class LeaderChatCommandPlugIn : ChatCommandPlugInBase<EmptyChatCommandArg
                 // The plugin which denied it already told the reason.
                 break;
         }
+
+        return result is AllyLeadershipResult.Success or AllyLeadershipResult.IsLeaderAlready;
     }
+
+    /// <inheritdoc/>
+    protected override async ValueTask DoHandleCommandAsync(Player player, EmptyChatCommandArgs arguments)
+        => await TakeOverAsync(player).ConfigureAwait(false);
 
     /// <summary>
     /// Lets the bot guilds of the ally camp join right away, instead of with the next regular check.

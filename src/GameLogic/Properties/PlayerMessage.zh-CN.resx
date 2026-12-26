@@ -1394,7 +1394,7 @@
     <value>这个服务器没有攻城战。</value>
   </data>
   <data name="SiegeNotGuildMaster" xml:space="preserve">
-    <value>只有盟主才能发起攻城战。输入 /leader 可以成为你们联盟的盟主。</value>
+    <value>只有盟主才能发起攻城战。</value>
   </data>
   <data name="SiegeOnlyStarterStopsFormat" xml:space="preserve">
     <value>只有发起人 {0} 才能停止这场攻城战。</value>

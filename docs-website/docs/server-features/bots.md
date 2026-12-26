@@ -647,9 +647,9 @@ they were before. There is one field per game server, so only one match at a tim
 
 ### Besieging the castle
 
-With a chat command, a guild master can fight a castle siege against the bots at any time,
-without a registration, signs of lord, or a minimum level or guild size. With `/leader`,
-every player can become the guild master of the ally camp first.
+With a chat command, every player can fight a castle siege against the bots at any time,
+without a registration, signs of lord, or a minimum level or guild size. A player who isn't
+a guild master becomes the one of the ally camp by it, like with `/leader`.
 
 - **`/siege`** — the alliance of the player attacks, the enemy camp owns and defends the
   castle.
@@ -687,8 +687,12 @@ castle for three minutes. The winner owns the castle until the next siege, and a
 it in the next weekly one. Everything else belongs to the weekly siege and stays like it was:
 its schedule, registrations, marks, and the state and upgrades of the gates and statues.
 Nobody gets the reward of the weekly siege for it, and nothing is stored as long as the
-battle isn't decided, so a restart of the server just cancels it. While the weekly siege is
-prepared or fought, the command isn't available.
+battle isn't decided, so a restart of the server just cancels it.
+
+The command also works while the weekly siege is prepared or fought, as long as no guild
+attacks there: without attackers, the weekly siege can't be decided, so it's just interrupted
+and goes on afterwards. When a guild registered for it, the command isn't available until the
+weekly siege is over.
 
 The settings are part of the *Bots* feature plugin: `Siege: attacking bots`, `Siege:
 defending bots`, `Siege: guards of the crown`, `Siege: minutes of preparation`, `Siege:

@@ -1541,7 +1541,7 @@ Extensões de inventário: {18}</value>
     <value>Não há cerco ao castelo neste servidor.</value>
   </data>
   <data name="SiegeNotGuildMaster" xml:space="preserve">
-    <value>Só um mestre de guilda pode começar um cerco. Com /leader tornas-te o mestre da tua aliança.</value>
+    <value>Só um mestre de guilda pode começar um cerco.</value>
   </data>
   <data name="SiegeOnlyStarterStopsFormat" xml:space="preserve">
     <value>Só {0}, que começou o cerco, o pode interromper.</value>

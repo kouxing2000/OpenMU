@@ -59,7 +59,13 @@ public class SiegeChatCommandPlugIn : ChatCommandPlugInBase<SiegeChatCommandArgs
 
     private static async ValueTask StartAsync(Player player, BotSiegeHandler handler, BotConfiguration configuration, bool playerAttacks)
     {
-        var message = await handler.StartAsync(player, playerAttacks, configuration, DateTime.UtcNow).ConfigureAwait(false) switch
+        var result = await handler.StartAsync(player, playerAttacks, configuration, DateTime.UtcNow).ConfigureAwait(false);
+        if (result == BotSiegeStartResult.NotGuildMaster && await LeaderChatCommandPlugIn.TakeOverAsync(player).ConfigureAwait(false))
+        {
+            result = await handler.StartAsync(player, playerAttacks, configuration, DateTime.UtcNow).ConfigureAwait(false);
+        }
+
+        var message = result switch
         {
             BotSiegeStartResult.NotAvailable => nameof(PlayerMessage.SiegeNotAvailable),
             BotSiegeStartResult.BattleIsOngoing => nameof(PlayerMessage.SiegeIsOngoing),
