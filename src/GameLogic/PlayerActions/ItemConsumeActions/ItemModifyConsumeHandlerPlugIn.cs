@@ -41,7 +41,7 @@ public abstract class ItemModifyConsumeHandlerPlugIn : BaseConsumeHandlerPlugIn
             return false;
         }
 
-        if (!this.ModifyItem(targetItem, player.PersistenceContext))
+        if (!this.ModifyItem(targetItem, player.PersistenceContext, GuaranteedSuccessFeaturePlugIn.IsActive(player)))
         {
             return false;
         }
@@ -57,6 +57,7 @@ public abstract class ItemModifyConsumeHandlerPlugIn : BaseConsumeHandlerPlugIn
     /// </summary>
     /// <param name="item">The item.</param>
     /// <param name="persistenceContext">The persistence context.</param>
+    /// <param name="isSuccessGuaranteed">If set to <c>true</c>, the modification succeeds regardless of its success rate.</param>
     /// <returns>Flag indicating whether the modification of the item occured.</returns>
-    protected abstract bool ModifyItem(Item item, IContext persistenceContext);
+    protected abstract bool ModifyItem(Item item, IContext persistenceContext, bool isSuccessGuaranteed);
 }

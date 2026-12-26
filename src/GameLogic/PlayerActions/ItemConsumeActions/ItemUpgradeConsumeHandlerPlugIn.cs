@@ -66,7 +66,7 @@ public abstract class ItemUpgradeConsumeHandlerPlugIn : ItemModifyConsumeHandler
     public object CreateDefaultConfig() => this._defaultConfiguration.Clone();
 
     /// <inheritdoc/>
-    protected override bool ModifyItem(Item item, IContext persistenceContext)
+    protected override bool ModifyItem(Item item, IContext persistenceContext, bool isSuccessGuaranteed)
     {
         if (!this.ItemCanHaveOption(item))
         {
@@ -75,10 +75,10 @@ public abstract class ItemUpgradeConsumeHandlerPlugIn : ItemModifyConsumeHandler
 
         if (this.ItemHasOptionAlready(item))
         {
-            return this.TryUpgradeItemOption(item);
+            return this.TryUpgradeItemOption(item, isSuccessGuaranteed);
         }
 
-        return this.TryAddItemOption(item, persistenceContext);
+        return this.TryAddItemOption(item, persistenceContext, isSuccessGuaranteed);
     }
 
     /// <summary>
@@ -99,8 +99,9 @@ public abstract class ItemUpgradeConsumeHandlerPlugIn : ItemModifyConsumeHandler
     /// Tries to upgrade the item option.
     /// </summary>
     /// <param name="item">The item to upgrade.</param>
+    /// <param name="isSuccessGuaranteed">If set to <c>true</c>, the upgrade succeeds regardless of its success rate.</param>
     /// <returns>Flag indicating whether the item option was upgraded.</returns>
-    protected virtual bool TryUpgradeItemOption(Item item)
+    protected virtual bool TryUpgradeItemOption(Item item, bool isSuccessGuaranteed)
     {
         if (!this._configuration.IncreasesOption)
         {
@@ -115,7 +116,7 @@ public abstract class ItemUpgradeConsumeHandlerPlugIn : ItemModifyConsumeHandler
             return false;
         }
 
-        if (Rand.NextRandomBool(this._configuration.SuccessChance))
+        if (isSuccessGuaranteed || Rand.NextRandomBool(this._configuration.SuccessChance))
         {
             itemOption.Level++;
         }
@@ -161,14 +162,14 @@ public abstract class ItemUpgradeConsumeHandlerPlugIn : ItemModifyConsumeHandler
         }
     }
 
-    private bool TryAddItemOption(Item item, IContext persistenceContext)
+    private bool TryAddItemOption(Item item, IContext persistenceContext, bool isSuccessGuaranteed)
     {
         if (!this._configuration.AddsOption || item.Definition is null)
         {
             return false;
         }
 
-        if (Rand.NextRandomBool(this._configuration.SuccessChance))
+        if (isSuccessGuaranteed || Rand.NextRandomBool(this._configuration.SuccessChance))
         {
             var possibleOptions = item.Definition.PossibleItemOptions.
                 SelectMany(o => o.PossibleOptions).

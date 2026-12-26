@@ -2645,6 +2645,12 @@
   <data name="InitialItem_Duration_Description" xml:space="preserve">
     <value>The time for which the item is usable, starting when the character is created. 0 means that the item doesn't expire. A time-limited item can't be traded or stored, and it stays in the inventory without effect when it expired.</value>
   </data>
+  <data name="GuaranteedSuccessFeaturePlugIn_Name" xml:space="preserve">
+    <value>Guaranteed success</value>
+  </data>
+  <data name="GuaranteedSuccessFeaturePlugIn_Description" xml:space="preserve">
+    <value>While it is active, upgrading an item with a jewel, each crafting of the chaos machine and of the other crafting NPCs, refining stones and eating fruits always succeed. The configured success rates apply again when it is deactivated.</value>
+  </data>
   <data name="BotGuildPlugIn_Name" xml:space="preserve">
     <value>Bot guilds</value>
   </data>

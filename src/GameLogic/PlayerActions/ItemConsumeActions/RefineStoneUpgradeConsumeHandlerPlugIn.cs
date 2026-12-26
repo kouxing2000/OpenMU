@@ -24,11 +24,11 @@ public abstract class RefineStoneUpgradeConsumeHandlerPlugIn : ItemUpgradeConsum
     }
 
     /// <inheritdoc/>
-    protected override bool TryUpgradeItemOption(Item item)
+    protected override bool TryUpgradeItemOption(Item item, bool isSuccessGuaranteed)
     {
         if (this.Configuration is not { } configuration)
         {
-            return base.TryUpgradeItemOption(item);
+            return base.TryUpgradeItemOption(item, isSuccessGuaranteed);
         }
 
         var harmonyOption = item.ItemOptions.First(o => o.ItemOption?.OptionType == configuration.OptionType);
@@ -45,6 +45,6 @@ public abstract class RefineStoneUpgradeConsumeHandlerPlugIn : ItemUpgradeConsum
             }
         }
 
-        return base.TryUpgradeItemOption(item);
+        return base.TryUpgradeItemOption(item, isSuccessGuaranteed);
     }
 }

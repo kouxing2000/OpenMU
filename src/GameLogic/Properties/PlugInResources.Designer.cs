@@ -9642,6 +9642,12 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         /// <summary>Gets the localized InitialItem_Duration_Description text.</summary>
         public static string InitialItem_Duration_Description => ResourceManager.GetString("InitialItem_Duration_Description", resourceCulture)!;
 
+        /// <summary>Gets the localized GuaranteedSuccessFeaturePlugIn_Name text.</summary>
+        public static string GuaranteedSuccessFeaturePlugIn_Name => ResourceManager.GetString("GuaranteedSuccessFeaturePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized GuaranteedSuccessFeaturePlugIn_Description text.</summary>
+        public static string GuaranteedSuccessFeaturePlugIn_Description => ResourceManager.GetString("GuaranteedSuccessFeaturePlugIn_Description", resourceCulture)!;
+
         /// <summary>Gets the localized BotGuildPlugIn_Name text.</summary>
         public static string BotGuildPlugIn_Name => ResourceManager.GetString("BotGuildPlugIn_Name", resourceCulture)!;
 

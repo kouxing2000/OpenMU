@@ -78,6 +78,23 @@ public class ItemCraftingPreviewTests
     }
 
     /// <summary>
+    /// Tests that a crafting can't fail while the <see cref="GuaranteedSuccessFeaturePlugIn"/> is active, and that
+    /// it costs the same as before.
+    /// </summary>
+    [Test]
+    public async ValueTask GuaranteedSuccessKeepsThePriceAsync()
+    {
+        var (player, crafting, ingredient) = await PrepareAsync().ConfigureAwait(false);
+        player.GameContext.PlugInManager.RegisterPlugIn<IFeaturePlugIn, GuaranteedSuccessFeaturePlugIn>();
+        player.GameContext.PlugInManager.ActivatePlugIn<GuaranteedSuccessFeaturePlugIn>();
+
+        await new MoveItemAction().MoveItemAsync(player, ingredient.ItemSlot, Storages.Inventory, 0, Storages.ChaosMachine).ConfigureAwait(false);
+
+        Mock.Get(player.ViewPlugIns.GetPlugIn<IShowItemCraftingPreviewPlugIn>()!)
+            .Verify(p => p.ShowCraftingPreviewAsync(crafting, 100, Price, 1), Times.Once);
+    }
+
+    /// <summary>
     /// Tests that a crafting whose handler isn't a <see cref="BaseItemCraftingHandler"/>, but has its own preview,
     /// shows that preview.
     /// </summary>

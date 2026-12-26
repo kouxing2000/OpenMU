@@ -2098,6 +2098,12 @@
   <data name="KalimaGateOnKundunKilledPlugInConfiguration_WarpDelay_Name" xml:space="preserve">
     <value>入口开始传送前的延迟</value>
   </data>
+  <data name="GuaranteedSuccessFeaturePlugIn_Name" xml:space="preserve">
+    <value>必定成功</value>
+  </data>
+  <data name="GuaranteedSuccessFeaturePlugIn_Description" xml:space="preserve">
+    <value>启用后，用宝石强化装备、玛雅合成机和其他 NPC 的合成、提炼进化宝石、吃果实都必定成功。关闭后恢复原来设置的成功率。</value>
+  </data>
   <data name="BotGuildPlugIn_Name" xml:space="preserve">
     <value>电脑战盟</value>
   </data>

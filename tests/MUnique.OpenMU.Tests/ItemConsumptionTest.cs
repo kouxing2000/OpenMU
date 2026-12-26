@@ -148,6 +148,38 @@ public class ItemConsumptionTest
     }
 
     /// <summary>
+    /// Tests that jewels always succeed while the <see cref="GuaranteedSuccessFeaturePlugIn"/> is active.
+    /// </summary>
+    /// <param name="itemLevel">The level of the item.</param>
+    [TestCase(0)]
+    [TestCase(6)]
+    [TestCase(8)]
+    public async ValueTask JewelsSucceedWhenSuccessIsGuaranteedAsync(byte itemLevel)
+    {
+        var randomizer = new Mock<IRandomizer>();
+        randomizer.Setup(r => r.NextRandomBool(It.IsAny<int>())).Returns(false);
+        var player = await this.GetPlayerAsync().ConfigureAwait(false);
+        player.GameContext.PlugInManager.RegisterPlugIn<IFeaturePlugIn, GuaranteedSuccessFeaturePlugIn>();
+        player.GameContext.PlugInManager.ActivatePlugIn<GuaranteedSuccessFeaturePlugIn>();
+        var upgradeableItem = this.GetItemWithPossibleOption();
+        upgradeableItem.Level = itemLevel;
+        await player.Inventory!.AddItemAsync((byte)(ItemSlot + 1), upgradeableItem).ConfigureAwait(false);
+
+        var soul = this.GetItem();
+        await player.Inventory.AddItemAsync(ItemSlot, soul).ConfigureAwait(false);
+        await new SoulJewelConsumeHandlerPlugIn(randomizer.Object).ConsumeItemAsync(player, soul, upgradeableItem, FruitUsage.Undefined).ConfigureAwait(false);
+        Assert.That(upgradeableItem.Level, Is.EqualTo(itemLevel + 1));
+
+        for (var optionLevel = 1; optionLevel <= 2; optionLevel++)
+        {
+            var life = this.GetItem();
+            await player.Inventory.AddItemAsync(ItemSlot, life).ConfigureAwait(false);
+            await CreateLifeJewelHandler(0).ConsumeItemAsync(player, life, upgradeableItem, FruitUsage.Undefined).ConfigureAwait(false);
+            Assert.That(upgradeableItem.ItemOptions.Single().Level, Is.EqualTo(optionLevel));
+        }
+    }
+
+    /// <summary>
     /// Test if the jewel of life consumption increases the item option level by 1 until the maximum level is reached.
     /// </summary>
     /// <param name="numberOfOptions">The number of options.</param>

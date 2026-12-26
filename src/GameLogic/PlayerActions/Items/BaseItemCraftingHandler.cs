@@ -365,6 +365,11 @@ public abstract class BaseItemCraftingHandler : IItemCraftingHandler
             return (CraftingResult.NotEnoughMoney, items, [], [], 0);
         }
 
+        if (GuaranteedSuccessFeaturePlugIn.IsActive(player))
+        {
+            return (null, items, itemsOfRuns, successRates.Select(_ => (byte)100).ToArray(), (int)price);
+        }
+
         var bonus = player.Attributes?[Stats.CraftingBonusPercentage] ?? 0;
         return (null, items, itemsOfRuns, successRates.Select(rate => ApplyCraftingBonus(rate, bonus)).ToArray(), (int)price);
     }

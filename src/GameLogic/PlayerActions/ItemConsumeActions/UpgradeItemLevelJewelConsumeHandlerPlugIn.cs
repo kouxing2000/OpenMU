@@ -44,7 +44,7 @@ public abstract class UpgradeItemLevelJewelConsumeHandlerPlugIn<TConfig>
     public abstract object CreateDefaultConfig();
 
     /// <inheritdoc/>
-    protected override bool ModifyItem(Item item, IContext persistenceContext)
+    protected override bool ModifyItem(Item item, IContext persistenceContext, bool isSuccessGuaranteed)
     {
         if (!item.CanLevelBeUpgraded())
         {
@@ -80,7 +80,7 @@ public abstract class UpgradeItemLevelJewelConsumeHandlerPlugIn<TConfig>
             percent += this.Configuration.SuccessRateBonusWithLuckPercentage;
         }
 
-        if (this._randomizer.NextRandomBool(percent))
+        if (isSuccessGuaranteed || this._randomizer.NextRandomBool(percent))
         {
             item.Level += (byte)levelAmount;
         }

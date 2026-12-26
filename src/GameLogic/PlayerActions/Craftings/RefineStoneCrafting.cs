@@ -166,9 +166,10 @@ public class RefineStoneCrafting : SimpleItemCraftingHandler
     private async Task<List<Item>> CreateRefineStonesAsync(int count, int chance, byte refineStoneNumber, Player player)
     {
         var createdItems = new List<Item>();
+        var isSuccessGuaranteed = GuaranteedSuccessFeaturePlugIn.IsActive(player);
         for (int i = 0; i < count; i++)
         {
-            if (Rand.NextRandomBool(chance))
+            if (isSuccessGuaranteed || Rand.NextRandomBool(chance))
             {
                 var refineStone = player.PersistenceContext.CreateNew<Item>();
                 refineStone.Definition = player.GameContext.Configuration.Items.First(item => item.Group == 14 && item.Number == refineStoneNumber);

@@ -152,6 +152,11 @@ public class FruitConsumeHandlerPlugIn : BaseConsumeHandlerPlugIn
 
     private int GetSuccessPercentage(Player player, bool isAdding)
     {
+        if (GuaranteedSuccessFeaturePlugIn.IsActive(player))
+        {
+            return 100;
+        }
+
         var currentUseCount = isAdding
             ? player.SelectedCharacter!.UsedFruitPoints
             : player.SelectedCharacter!.UsedNegFruitPoints;

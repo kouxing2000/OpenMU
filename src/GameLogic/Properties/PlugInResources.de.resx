@@ -2316,4 +2316,10 @@
   <data name="InitialItemsConfiguration_Money_Description" xml:space="preserve">
     <value>Das Geld, das neu erstellte Charaktere erhalten.</value>
   </data>
+  <data name="GuaranteedSuccessFeaturePlugIn_Name" xml:space="preserve">
+    <value>Garantierter Erfolg</value>
+  </data>
+  <data name="GuaranteedSuccessFeaturePlugIn_Description" xml:space="preserve">
+    <value>Solange es aktiv ist, gelingen das Verbessern mit Juwelen, jede Kombination in der Chaosmaschine und bei den anderen Handwerkern, das Veredeln von Steinen und das Essen von Früchten immer. Wird es deaktiviert, gelten wieder die eingestellten Erfolgsraten.</value>
+  </data>
 </root>

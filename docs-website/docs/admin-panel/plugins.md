@@ -246,6 +246,17 @@ values; the configuration contains:
 The value is not limited by the game client: it doesn't display a success chance
 for these jewels, so a server owner can use any value between 0 and 1.
 
+## Guaranteed success
+
+The feature plugin *Guaranteed success* takes the risk out of every upgrade: while it is
+active, jewels and refine stones always succeed, and so do all craftings of the chaos machine
+and the other crafting NPCs, refining stones and eating fruits. It applies to bots, too.
+The configured success rates stay as they are and apply again when it is deactivated, and the
+price of a crafting is still based on them. It is deactivated by default.
+
+The original client calculates the success rate which it shows on its own, so it still shows
+the usual one.
+
 ## Writing your own plugin
 
 Implementing a plugin is documented next to the code, in the
