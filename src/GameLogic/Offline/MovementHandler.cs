@@ -76,7 +76,7 @@ public sealed class MovementHandler
     {
         if (this._player.CurrentMap is { } map && target.IsInRange(this.OriginPosition, this.HuntingRange))
         {
-            var walkTarget = GetApproachPoint(map, this._player.Position, target.Position, range);
+            var walkTarget = this.GetFreePoint(map, GetApproachPoint(map, this._player.Position, target.Position, range), target.Position, range);
             return await this.WalkToAsync(walkTarget).ConfigureAwait(false);
         }
 
@@ -118,6 +118,37 @@ public sealed class MovementHandler
         }
 
         return map.Terrain.GetRandomCoordinate(to, stopRange);
+    }
+
+    /// <summary>
+    /// Replaces the point by the closest free one from which the target is in range, when another player
+    /// stands there already or walks there. Otherwise, all who fight the same target would stand on one spot.
+    /// </summary>
+    private Point GetFreePoint(GameMap map, Point point, Point target, byte range)
+    {
+        // Who is still on the way counts, too, so it's not enough to look around the target.
+        var occupied = map.GetAttackablesInRange(target, Math.Max(range, this.HuntingRange))
+            .OfType<Player>()
+            .Where(player => !ReferenceEquals(player, this._player))
+            .Select(player => player.IsWalking ? player.WalkTarget : player.Position)
+            .ToHashSet();
+        if (!occupied.Contains(point))
+        {
+            return point;
+        }
+
+        var freePoints =
+            from x in Enumerable.Range(target.X - range, (2 * range) + 1)
+            from y in Enumerable.Range(target.Y - range, (2 * range) + 1)
+            where x is >= 0 and <= byte.MaxValue && y is >= 0 and <= byte.MaxValue
+            let candidate = new Point((byte)x, (byte)y)
+            where candidate != target
+                  && map.Terrain.WalkMap[x, y]
+                  && !map.Terrain.SafezoneMap[x, y]
+                  && !occupied.Contains(candidate)
+            orderby candidate.EuclideanDistanceTo(point)
+            select candidate;
+        return freePoints.Append(point).First();
     }
 
     /// <summary>

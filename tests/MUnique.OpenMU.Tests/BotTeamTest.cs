@@ -166,6 +166,53 @@ internal class BotTeamTest
     }
 
     /// <summary>
+    /// Tests that the bots don't stand on the same spot as the player or another bot, but around the player.
+    /// </summary>
+    [Test]
+    public async ValueTask TeamStandsAroundThePlayerAsync()
+    {
+        var (environment, _, player) = await CreateAsync(4, 200, 200).ConfigureAwait(false);
+        var team = (await BotTeamHandler.FormAsync(player, null).ConfigureAwait(false)).Members;
+        Assert.That(team, Has.Count.EqualTo(4));
+
+        var places = new List<Point>();
+        foreach (var bot in team)
+        {
+            await bot.MoveAsync(player.Position).ConfigureAwait(false);
+            await using var navigator = new BotNavigator(bot);
+            await navigator.TryFollowTeamLeaderAsync(environment.Map, false, false, CancellationToken.None).ConfigureAwait(false);
+            Assert.That(bot.IsWalking, Is.True);
+            places.Add(bot.WalkTarget);
+
+            await bot.StopWalkingAsync().ConfigureAwait(false);
+            await bot.MoveAsync(navigator.GetPlaceAroundLeader(environment.Map, player)).ConfigureAwait(false);
+            await navigator.TryFollowTeamLeaderAsync(environment.Map, false, false, CancellationToken.None).ConfigureAwait(false);
+            Assert.That(bot.IsWalking, Is.False, "It stays at its place.");
+        }
+
+        Assert.That(places, Is.Unique);
+        Assert.That(places.Select(place => place.EuclideanDistanceTo(player.Position)), Is.All.InRange(1, 2));
+    }
+
+    /// <summary>
+    /// Tests that two bots which fight the same target at close quarters don't walk to the same spot.
+    /// </summary>
+    [Test]
+    public async ValueTask FightersStandNextToEachOtherAsync()
+    {
+        var (_, bots, player) = await CreateAsync(2, 200, 200).ConfigureAwait(false);
+        foreach (var bot in bots)
+        {
+            await bot.MoveAsync(new Point((byte)(player.Position.X + 5), player.Position.Y)).ConfigureAwait(false);
+            bot.HuntingOrigin = player.Position;
+            Assert.That(await new MovementHandler(bot, new BotMuHelperSettings()).MoveCloserToTargetAsync(player, 1).ConfigureAwait(false), Is.True);
+        }
+
+        Assert.That(bots[0].WalkTarget, Is.Not.EqualTo(bots[1].WalkTarget));
+        Assert.That(bots.Select(bot => bot.WalkTarget.EuclideanDistanceTo(player.Position)), Is.All.InRange(1, 1.5));
+    }
+
+    /// <summary>
     /// Tests that the bot goes its own way when the player left the party.
     /// </summary>
     [Test]

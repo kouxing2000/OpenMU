@@ -213,7 +213,8 @@ internal sealed partial class BotNavigator
 
         if (this._player.GetDistanceTo(leader.Position) > allowedDistance)
         {
-            await this.TravelTowardAsync(map, leader.Position, cancellationToken).ConfigureAwait(false);
+            _ = await this.TravelTowardAsync(map, this.GetPlaceAroundLeader(map, leader), cancellationToken).ConfigureAwait(false)
+                || await this.TravelTowardAsync(map, leader.Position, cancellationToken).ConfigureAwait(false);
         }
 
         return true;

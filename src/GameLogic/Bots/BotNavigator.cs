@@ -770,22 +770,26 @@ internal sealed partial class BotNavigator : AsyncDisposable
     /// <param name="map">The shared map of the bot and its leader.</param>
     /// <param name="leader">The party leader to regroup with.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
+    /// <param name="place">The place of the bot around its leader; <c>null</c> for the position of the leader.</param>
     /// <returns>True if a walk or warp was performed; otherwise false.</returns>
     /// <remarks>
     /// The result is observed by focused regression tests. Production follower hunting returns after
     /// the regroup attempt regardless of whether an action was available.
     /// </remarks>
-    internal async ValueTask<bool> TryRegroupWithLeaderOnSameMapAsync(GameMap map, Player leader, CancellationToken cancellationToken)
+    internal async ValueTask<bool> TryRegroupWithLeaderOnSameMapAsync(GameMap map, Player leader, CancellationToken cancellationToken, Point? place = null)
     {
         // Discard any previous hunting destination before resolving the moving leader again. Only
         // publish the leader as a destination after a route was found and a walk was actually issued.
         this._hasDestination = false;
-        if (await this.TravelTowardAsync(map, leader.Position, cancellationToken).ConfigureAwait(false))
+        foreach (var destination in new[] { place ?? leader.Position, leader.Position }.Distinct())
         {
-            this._nextFollowWarpSearchUtc = DateTimeOffset.MinValue;
-            this._destination = leader.Position;
-            this._hasDestination = true;
-            return true;
+            if (await this.TravelTowardAsync(map, destination, cancellationToken).ConfigureAwait(false))
+            {
+                this._nextFollowWarpSearchUtc = DateTimeOffset.MinValue;
+                this._destination = destination;
+                this._hasDestination = true;
+                return true;
+            }
         }
 
         var now = this._timeProvider.GetUtcNow();
@@ -1228,17 +1232,19 @@ internal sealed partial class BotNavigator : AsyncDisposable
     internal async ValueTask EvaluateFollowerHuntingAsync(GameMap map, Player leader, bool inSafezone, CancellationToken cancellationToken)
     {
         // Tether combat to the leader, so the bot fights what is near him instead of wandering off.
-        this._player.HuntingOrigin = leader.Position;
+        var place = this.GetPlaceAroundLeader(map, leader);
+        this._player.HuntingOrigin = place;
         var distanceToLeader = this._player.GetDistanceTo(leader.Position);
+        var isOutOfPlace = distanceToLeader > PartyRegroupDistance || this.ShouldMakeRoom(leader, place);
 
         if (inSafezone)
         {
             // Nothing to fight in town, so the bot keeps up with its leader - also when he heads out to the
             // monsters at the gate. It used to stand still here and only moved when the stuck watchdog
             // fired: three steps every few seconds.
-            if (distanceToLeader > PartyRegroupDistance)
+            if (isOutOfPlace)
             {
-                _ = await this.TryRegroupWithLeaderOnSameMapAsync(map, leader, cancellationToken).ConfigureAwait(false);
+                _ = await this.TryRegroupWithLeaderOnSameMapAsync(map, leader, cancellationToken, place).ConfigureAwait(false);
                 return;
             }
 
@@ -1261,11 +1267,11 @@ internal sealed partial class BotNavigator : AsyncDisposable
 
         // Nothing to fight around the leader, or the bot fell so far behind that no fight explains it
         // (e.g. it holds for a monster it cannot reach while the leader runs on): close back into formation.
-        if (distanceToLeader > PartyRegroupDistance)
+        if (isOutOfPlace)
         {
             // The result is used by direct regression tests. This production flow returns after the
             // regroup attempt either way, so there is no subsequent behavior to condition on it.
-            _ = await this.TryRegroupWithLeaderOnSameMapAsync(map, leader, cancellationToken).ConfigureAwait(false);
+            _ = await this.TryRegroupWithLeaderOnSameMapAsync(map, leader, cancellationToken, place).ConfigureAwait(false);
             return;
         }
 
