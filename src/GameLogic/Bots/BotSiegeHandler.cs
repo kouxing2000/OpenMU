@@ -346,6 +346,19 @@ internal sealed class BotSiegeHandler
             await this.ShowToHumansAsync(siege, isLast ? nameof(PlayerMessage.SiegeLastLineBroken) : nameof(PlayerMessage.SiegeLineBrokenFormat), siege.Stage, siege.Field.GateLines.Count).ConfigureAwait(false);
         }
 
+        if (siege.Stage == siege.Field.GateLines.Count && this._logger.IsEnabled(LogLevel.Debug))
+        {
+            var inHall = siege.Orders.Where(order => order.Bot.IsAlive && siege.Field.IsInHall(order.Bot.Position)).ToList();
+            this._logger.LogDebug(
+                "Castle siege of '{Player}': {Attackers} attackers and {Defenders} defenders are in the hall, both switches taken: {AreSwitchesTaken}, crown: {CrownUser} {CrownTime}.",
+                siege.HostName,
+                inHall.Count(order => order.IsAttacker),
+                inHall.Count(order => !order.IsAttacker),
+                siege.AreSwitchesTaken,
+                siege.Context.CrownUser?.Name,
+                siege.Context.CrownAccumulatedTime);
+        }
+
         if (siege.AreSwitchesTaken && now >= this._nextSwitchMessageUtc)
         {
             this._nextSwitchMessageUtc = now + SwitchMessageInterval;
