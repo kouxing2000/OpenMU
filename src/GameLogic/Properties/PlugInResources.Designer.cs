@@ -9837,5 +9837,52 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         /// <summary>Gets the localized LookChatCommandPlugIn_Name text.</summary>
         public static string LookChatCommandPlugIn_Name => ResourceManager.GetString("LookChatCommandPlugIn_Name", resourceCulture)!;
 
+        /// <summary>Gets the localized BotConfiguration_SiegeDurationMinutes_Description text.</summary>
+        public static string BotConfiguration_SiegeDurationMinutes_Description => ResourceManager.GetString("BotConfiguration_SiegeDurationMinutes_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized BotConfiguration_SiegeDurationMinutes_Name text.</summary>
+        public static string BotConfiguration_SiegeDurationMinutes_Name => ResourceManager.GetString("BotConfiguration_SiegeDurationMinutes_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized BotConfiguration_SiegeEndsWithCapture_Description text.</summary>
+        public static string BotConfiguration_SiegeEndsWithCapture_Description => ResourceManager.GetString("BotConfiguration_SiegeEndsWithCapture_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized BotConfiguration_SiegeEndsWithCapture_Name text.</summary>
+        public static string BotConfiguration_SiegeEndsWithCapture_Name => ResourceManager.GetString("BotConfiguration_SiegeEndsWithCapture_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized BotConfiguration_SiegeHallGuards_Description text.</summary>
+        public static string BotConfiguration_SiegeHallGuards_Description => ResourceManager.GetString("BotConfiguration_SiegeHallGuards_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized BotConfiguration_SiegeHallGuards_Name text.</summary>
+        public static string BotConfiguration_SiegeHallGuards_Name => ResourceManager.GetString("BotConfiguration_SiegeHallGuards_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized BotConfiguration_SiegeMaximumAttackers_Description text.</summary>
+        public static string BotConfiguration_SiegeMaximumAttackers_Description => ResourceManager.GetString("BotConfiguration_SiegeMaximumAttackers_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized BotConfiguration_SiegeMaximumAttackers_Name text.</summary>
+        public static string BotConfiguration_SiegeMaximumAttackers_Name => ResourceManager.GetString("BotConfiguration_SiegeMaximumAttackers_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized BotConfiguration_SiegeMaximumDefenders_Description text.</summary>
+        public static string BotConfiguration_SiegeMaximumDefenders_Description => ResourceManager.GetString("BotConfiguration_SiegeMaximumDefenders_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized BotConfiguration_SiegeMaximumDefenders_Name text.</summary>
+        public static string BotConfiguration_SiegeMaximumDefenders_Name => ResourceManager.GetString("BotConfiguration_SiegeMaximumDefenders_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized BotConfiguration_SiegePreparationMinutes_Description text.</summary>
+        public static string BotConfiguration_SiegePreparationMinutes_Description => ResourceManager.GetString("BotConfiguration_SiegePreparationMinutes_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized BotConfiguration_SiegePreparationMinutes_Name text.</summary>
+        public static string BotConfiguration_SiegePreparationMinutes_Name => ResourceManager.GetString("BotConfiguration_SiegePreparationMinutes_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized BotConfiguration_SiegeStructureHealthPercent_Description text.</summary>
+        public static string BotConfiguration_SiegeStructureHealthPercent_Description => ResourceManager.GetString("BotConfiguration_SiegeStructureHealthPercent_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized BotConfiguration_SiegeStructureHealthPercent_Name text.</summary>
+        public static string BotConfiguration_SiegeStructureHealthPercent_Name => ResourceManager.GetString("BotConfiguration_SiegeStructureHealthPercent_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized SiegeChatCommandPlugIn_Description text.</summary>
+        public static string SiegeChatCommandPlugIn_Description => ResourceManager.GetString("SiegeChatCommandPlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized SiegeChatCommandPlugIn_Name text.</summary>
+        public static string SiegeChatCommandPlugIn_Name => ResourceManager.GetString("SiegeChatCommandPlugIn_Name", resourceCulture)!;
     }
 }

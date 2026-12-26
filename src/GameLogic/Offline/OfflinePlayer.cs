@@ -199,6 +199,12 @@ public class OfflinePlayer : Player
     internal Bots.BotSoccerMatch? SoccerMatch { get; set; }
 
     /// <summary>
+    /// Gets or sets the order to take part in a castle siege, set by <see cref="Bots.BotSiegeHandler"/> and
+    /// carried out by <see cref="Bots.BotNavigator"/> and the combat handler.
+    /// </summary>
+    internal Bots.BotSiegeOrder? SiegeOrder { get; set; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether the bot belongs to the team of the player who leads its party,
     /// set by <see cref="Bots.BotTeamHandler"/>. It follows the player everywhere then, see
     /// <see cref="Bots.BotNavigator"/>.

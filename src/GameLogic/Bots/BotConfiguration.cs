@@ -131,6 +131,54 @@ public class BotConfiguration
     public int PotionStockCharges { get; set; } = 60;
 
     /// <summary>
+    /// Gets or sets the highest number of bots which attack in a castle siege started by a player.
+    /// </summary>
+    [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_SiegeMaximumAttackers_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_SiegeMaximumAttackers_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]
+    [Range(1, 500)]
+    public int SiegeMaximumAttackers { get; set; } = 50;
+
+    /// <summary>
+    /// Gets or sets the highest number of bots which defend in a castle siege started by a player.
+    /// </summary>
+    [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_SiegeMaximumDefenders_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_SiegeMaximumDefenders_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]
+    [Range(1, 500)]
+    public int SiegeMaximumDefenders { get; set; } = 30;
+
+    /// <summary>
+    /// Gets or sets the number of defending bots which guard the hall with the crown from the beginning.
+    /// </summary>
+    [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_SiegeHallGuards_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_SiegeHallGuards_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]
+    [Range(0, 100)]
+    public int SiegeHallGuards { get; set; } = 8;
+
+    /// <summary>
+    /// Gets or sets the minutes between the request of a player for a castle siege and the start of the battle.
+    /// </summary>
+    [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_SiegePreparationMinutes_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_SiegePreparationMinutes_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]
+    [Range(1, 30)]
+    public int SiegePreparationMinutes { get; set; } = 3;
+
+    /// <summary>
+    /// Gets or sets the longest duration of the battle of a castle siege started by a player, in minutes.
+    /// </summary>
+    [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_SiegeDurationMinutes_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_SiegeDurationMinutes_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]
+    [Range(5, 240)]
+    public int SiegeDurationMinutes { get; set; } = 30;
+
+    /// <summary>
+    /// Gets or sets the health of the gates at the beginning of a castle siege started by a player, in percent of their maximum.
+    /// </summary>
+    [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_SiegeStructureHealthPercent_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_SiegeStructureHealthPercent_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]
+    [Range(1, 100)]
+    public int SiegeStructureHealthPercent { get; set; } = 100;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether a castle siege started by a player ends as soon as the castle was taken.
+    /// </summary>
+    [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_SiegeEndsWithCapture_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_SiegeEndsWithCapture_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]
+    public bool SiegeEndsWithCapture { get; set; } = true;
+
+    /// <summary>
     /// Gets or sets the maps bots never warp to: they don't pick them as hunting grounds, don't follow
     /// a party leader there, don't enter events held on them, and a bot which logs in on one leaves it.
     /// Players are not affected. Empty by default; servers use it for maps where a bot does more harm

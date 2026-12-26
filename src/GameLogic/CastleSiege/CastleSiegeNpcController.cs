@@ -213,6 +213,36 @@ public sealed class CastleSiegeNpcController
     }
 
     /// <summary>
+    /// Restores all defense structures, also the destroyed ones. They appear with the next <see cref="PrepareAsync"/>.
+    /// </summary>
+    /// <param name="healthPercent">The health of the structures, in percent of their maximum.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    internal async ValueTask RebuildStructuresAsync(int healthPercent)
+    {
+        await this.DespawnAllAsync().ConfigureAwait(false);
+        foreach (var runtime in this.GetRuntimeSnapshot())
+        {
+            if (runtime.PersistedState is { } state)
+            {
+                state.CurrentHp = Math.Max(1, (int)((long)this.GetMaximumHealth(runtime) * healthPercent / 100));
+                runtime.IsAlive = true;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Forgets the state of the defense structures, so that it's taken from the siege data when they're needed again.
+    /// They have to be despawned already.
+    /// </summary>
+    internal void ForgetStructures()
+    {
+        lock (this._runtimeLock)
+        {
+            this._context.ActiveNpcs.Clear();
+        }
+    }
+
+    /// <summary>
     /// Determines whether the straight line between two points crosses the area of a closed gate.
     /// </summary>
     /// <param name="from">The start point.</param>

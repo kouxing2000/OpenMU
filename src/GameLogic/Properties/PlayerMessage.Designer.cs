@@ -4078,5 +4078,292 @@ namespace MUnique.OpenMU.GameLogic.Properties {
             }
         }
 
+        /// <summary>
+        ///   Looks up a localized string similar to Castle Siege guild registration is open..
+        /// </summary>
+        public static string CastleSiegeGuildRegistrationOpen {
+            get {
+                return ResourceManager.GetString("CastleSiegeGuildRegistrationOpen", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Castle Siege is in progress..
+        /// </summary>
+        public static string CastleSiegeIsInProgress {
+            get {
+                return ResourceManager.GetString("CastleSiegeIsInProgress", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Castle Siege preparations are in progress..
+        /// </summary>
+        public static string CastleSiegeIsPrepared {
+            get {
+                return ResourceManager.GetString("CastleSiegeIsPrepared", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Castle Siege mark registration is open..
+        /// </summary>
+        public static string CastleSiegeMarkRegistrationOpen {
+            get {
+                return ResourceManager.GetString("CastleSiegeMarkRegistrationOpen", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Castle Siege starts in {0} minute(s)..
+        /// </summary>
+        public static string CastleSiegeStartsInFormat {
+            get {
+                return ResourceManager.GetString("CastleSiegeStartsInFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The siege begins in {0} minute(s). You attack with {1} bots, {2} bots defend the castle..
+        /// </summary>
+        public static string SiegeAttackStartedFormat {
+            get {
+                return ResourceManager.GetString("SiegeAttackStartedFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The siege has begun! The attackers have {0} minutes to break through {1} lines of gates and take the crown..
+        /// </summary>
+        public static string SiegeBattleStartedFormat {
+            get {
+                return ResourceManager.GetString("SiegeBattleStartedFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The siege was stopped. Nobody won..
+        /// </summary>
+        public static string SiegeCancelled {
+            get {
+                return ResourceManager.GetString("SiegeCancelled", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The siege is over: The defenders have held the castle!.
+        /// </summary>
+        public static string SiegeCastleHeld {
+            get {
+                return ResourceManager.GetString("SiegeCastleHeld", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The siege is over: The attackers have taken the castle!.
+        /// </summary>
+        public static string SiegeCastleTaken {
+            get {
+                return ResourceManager.GetString("SiegeCastleTaken", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The siege begins in {0} minute(s). {1} bots attack the castle, you defend it with {2} bots..
+        /// </summary>
+        public static string SiegeDefenseStartedFormat {
+            get {
+                return ResourceManager.GetString("SiegeDefenseStartedFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Break one gate of each line and enter the hall behind the last one. While your allies hold both switches, stand at the crown for {0} seconds..
+        /// </summary>
+        public static string SiegeHowToAttackFormat {
+            get {
+                return ResourceManager.GetString("SiegeHowToAttackFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Hold the gates, and keep the attackers away from the two switches and the crown in the hall. /siege status shows how it goes..
+        /// </summary>
+        public static string SiegeHowToDefend {
+            get {
+                return ResourceManager.GetString("SiegeHowToDefend", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to There is a siege already. Use /siege status to see how it goes..
+        /// </summary>
+        public static string SiegeIsOngoing {
+            get {
+                return ResourceManager.GetString("SiegeIsOngoing", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The last line is broken! The way to the hall with the crown is free..
+        /// </summary>
+        public static string SiegeLastLineBroken {
+            get {
+                return ResourceManager.GetString("SiegeLastLineBroken", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Line {0} of {1} is broken!.
+        /// </summary>
+        public static string SiegeLineBrokenFormat {
+            get {
+                return ResourceManager.GetString("SiegeLineBrokenFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to There is no alliance of bots which could be your opponent right now..
+        /// </summary>
+        public static string SiegeNoOpponents {
+            get {
+                return ResourceManager.GetString("SiegeNoOpponents", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to There is no siege at the moment..
+        /// </summary>
+        public static string SiegeNone {
+            get {
+                return ResourceManager.GetString("SiegeNone", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to There is no castle siege on this server..
+        /// </summary>
+        public static string SiegeNotAvailable {
+            get {
+                return ResourceManager.GetString("SiegeNotAvailable", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Only a guild master can start a siege. With /leader, you become the master of your alliance..
+        /// </summary>
+        public static string SiegeNotGuildMaster {
+            get {
+                return ResourceManager.GetString("SiegeNotGuildMaster", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Only {0}, who started the siege, can stop it..
+        /// </summary>
+        public static string SiegeOnlyStarterStopsFormat {
+            get {
+                return ResourceManager.GetString("SiegeOnlyStarterStopsFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to You can't start a siege during a guild war, a duel or an event..
+        /// </summary>
+        public static string SiegePlayerIsBusy {
+            get {
+                return ResourceManager.GetString("SiegePlayerIsBusy", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The siege takes at most {0} from now on. Bots: {1} attackers, {2} defenders..
+        /// </summary>
+        public static string SiegeStatusFightingFormat {
+            get {
+                return ResourceManager.GetString("SiegeStatusFightingFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Switches: {0} / {1}. Crown: {2} of {3} seconds..
+        /// </summary>
+        public static string SiegeStatusHallFormat {
+            get {
+                return ResourceManager.GetString("SiegeStatusHallFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to broken.
+        /// </summary>
+        public static string SiegeStatusLineBroken {
+            get {
+                return ResourceManager.GetString("SiegeStatusLineBroken", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Line {0}: {1}.
+        /// </summary>
+        public static string SiegeStatusLineFormat {
+            get {
+                return ResourceManager.GetString("SiegeStatusLineFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The siege begins in {0}. Bots: {1} attackers, {2} defenders..
+        /// </summary>
+        public static string SiegeStatusPreparingFormat {
+            get {
+                return ResourceManager.GetString("SiegeStatusPreparingFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to attackers.
+        /// </summary>
+        public static string SiegeSwitchOfAttackers {
+            get {
+                return ResourceManager.GetString("SiegeSwitchOfAttackers", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to defenders.
+        /// </summary>
+        public static string SiegeSwitchOfDefenders {
+            get {
+                return ResourceManager.GetString("SiegeSwitchOfDefenders", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to nobody.
+        /// </summary>
+        public static string SiegeSwitchOfNobody {
+            get {
+                return ResourceManager.GetString("SiegeSwitchOfNobody", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The attackers hold both switches. Whoever of them stays at the crown for {0} seconds takes the castle!.
+        /// </summary>
+        public static string SiegeSwitchesTakenFormat {
+            get {
+                return ResourceManager.GetString("SiegeSwitchesTakenFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Use /siege to attack the castle, /siege defend to defend it, /siege status to see how it goes, and /siege stop to end it..
+        /// </summary>
+        public static string SiegeUsage {
+            get {
+                return ResourceManager.GetString("SiegeUsage", resourceCulture);
+            }
+        }
     }
 }

@@ -140,7 +140,7 @@ public sealed class BotManager
         // A guild master has to stay reachable for the requests of the players, a fighter for its war, and a
         // member of a team for its leader.
         var key = this._bots
-            .Where(entry => entry.Value.GuildStatus?.Position != GuildPosition.GuildMaster && entry.Value is { GuildWarContext: null, IsTeamMember: false })
+            .Where(entry => entry.Value.GuildStatus?.Position != GuildPosition.GuildMaster && entry.Value is { GuildWarContext: null, SiegeOrder: null, IsTeamMember: false })
             .Select(entry => entry.Key)
             .ToList()
             .SelectRandom();
@@ -256,7 +256,7 @@ public sealed class BotManager
     public async ValueTask FormPartiesAsync(IGameContext gameContext)
     {
         var candidates = this._bots.Values
-            .Where(b => b.Party is null && b.Attributes is not null && b.MarketShift is null && b.GuildWarContext is null)
+            .Where(b => b.Party is null && b.Attributes is not null && b.MarketShift is null && b.GuildWarContext is null && b.SiegeOrder is null)
             .OrderBy(BotResetHandler.GetEffectiveLevel)
             .ToList();
 

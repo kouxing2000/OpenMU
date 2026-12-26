@@ -1483,4 +1483,100 @@ Extensões de inventário: {18}</value>
   <data name="LookNothingIsEquippedFormat" xml:space="preserve">
     <value>{0} não tem nada equipado.</value>
   </data>
+  <data name="CastleSiegeGuildRegistrationOpen" xml:space="preserve">
+    <value>O registo de guildas para o cerco ao castelo está aberto.</value>
+  </data>
+  <data name="CastleSiegeIsInProgress" xml:space="preserve">
+    <value>O cerco ao castelo está em curso.</value>
+  </data>
+  <data name="CastleSiegeIsPrepared" xml:space="preserve">
+    <value>O cerco ao castelo está a ser preparado.</value>
+  </data>
+  <data name="CastleSiegeMarkRegistrationOpen" xml:space="preserve">
+    <value>O registo de marcas para o cerco ao castelo está aberto.</value>
+  </data>
+  <data name="CastleSiegeStartsInFormat" xml:space="preserve">
+    <value>O cerco ao castelo começa em {0} minuto(s).</value>
+  </data>
+  <data name="SiegeAttackStartedFormat" xml:space="preserve">
+    <value>O cerco começa em {0} minuto(s). Atacas com {1} bots, {2} bots defendem o castelo.</value>
+  </data>
+  <data name="SiegeBattleStartedFormat" xml:space="preserve">
+    <value>O cerco começou! Os atacantes têm {0} minutos para romper {1} linhas de portões e tomar a coroa.</value>
+  </data>
+  <data name="SiegeCancelled" xml:space="preserve">
+    <value>O cerco foi interrompido. Ninguém ganhou.</value>
+  </data>
+  <data name="SiegeCastleHeld" xml:space="preserve">
+    <value>O cerco acabou: os defensores aguentaram o castelo!</value>
+  </data>
+  <data name="SiegeCastleTaken" xml:space="preserve">
+    <value>O cerco acabou: os atacantes tomaram o castelo!</value>
+  </data>
+  <data name="SiegeDefenseStartedFormat" xml:space="preserve">
+    <value>O cerco começa em {0} minuto(s). {1} bots atacam o castelo, defendes com {2} bots.</value>
+  </data>
+  <data name="SiegeHowToAttackFormat" xml:space="preserve">
+    <value>Destrói um portão de cada linha e entra no salão atrás da última. Enquanto os teus aliados ocupam os dois interruptores, fica junto à coroa {0} segundos.</value>
+  </data>
+  <data name="SiegeHowToDefend" xml:space="preserve">
+    <value>Defende os portões e afasta os atacantes dos dois interruptores e da coroa do salão. /siege status mostra a situação.</value>
+  </data>
+  <data name="SiegeIsOngoing" xml:space="preserve">
+    <value>Já há um cerco. Usa /siege status para ver a situação.</value>
+  </data>
+  <data name="SiegeLastLineBroken" xml:space="preserve">
+    <value>A última linha caiu! O caminho para o salão da coroa está livre.</value>
+  </data>
+  <data name="SiegeLineBrokenFormat" xml:space="preserve">
+    <value>A linha {0} de {1} caiu!</value>
+  </data>
+  <data name="SiegeNoOpponents" xml:space="preserve">
+    <value>De momento não há nenhuma aliança de bots que possa ser tua adversária.</value>
+  </data>
+  <data name="SiegeNone" xml:space="preserve">
+    <value>De momento não há nenhum cerco.</value>
+  </data>
+  <data name="SiegeNotAvailable" xml:space="preserve">
+    <value>Não há cerco ao castelo neste servidor.</value>
+  </data>
+  <data name="SiegeNotGuildMaster" xml:space="preserve">
+    <value>Só um mestre de guilda pode começar um cerco. Com /leader tornas-te o mestre da tua aliança.</value>
+  </data>
+  <data name="SiegeOnlyStarterStopsFormat" xml:space="preserve">
+    <value>Só {0}, que começou o cerco, o pode interromper.</value>
+  </data>
+  <data name="SiegePlayerIsBusy" xml:space="preserve">
+    <value>Não podes começar um cerco durante uma guerra de guildas, um duelo ou um evento.</value>
+  </data>
+  <data name="SiegeStatusFightingFormat" xml:space="preserve">
+    <value>O cerco dura no máximo mais {0}. Bots: {1} atacantes, {2} defensores.</value>
+  </data>
+  <data name="SiegeStatusHallFormat" xml:space="preserve">
+    <value>Interruptores: {0} / {1}. Coroa: {2} de {3} segundos.</value>
+  </data>
+  <data name="SiegeStatusLineBroken" xml:space="preserve">
+    <value>destruída</value>
+  </data>
+  <data name="SiegeStatusLineFormat" xml:space="preserve">
+    <value>Linha {0}: {1}</value>
+  </data>
+  <data name="SiegeStatusPreparingFormat" xml:space="preserve">
+    <value>O cerco começa em {0}. Bots: {1} atacantes, {2} defensores.</value>
+  </data>
+  <data name="SiegeSwitchOfAttackers" xml:space="preserve">
+    <value>atacantes</value>
+  </data>
+  <data name="SiegeSwitchOfDefenders" xml:space="preserve">
+    <value>defensores</value>
+  </data>
+  <data name="SiegeSwitchOfNobody" xml:space="preserve">
+    <value>ninguém</value>
+  </data>
+  <data name="SiegeSwitchesTakenFormat" xml:space="preserve">
+    <value>Os atacantes ocupam os dois interruptores. Quem ficar {0} segundos junto à coroa toma o castelo!</value>
+  </data>
+  <data name="SiegeUsage" xml:space="preserve">
+    <value>Usa /siege para atacar o castelo, /siege defend para o defender, /siege status para ver a situação e /siege stop para o terminar.</value>
+  </data>
 </root>

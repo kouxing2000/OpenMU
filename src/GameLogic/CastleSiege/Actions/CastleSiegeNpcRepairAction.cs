@@ -60,7 +60,7 @@ public static class CastleSiegeNpcRepairAction
         await context.ExecutionLock.WaitAsync().ConfigureAwait(false);
         try
         {
-            if (context.CurrentState == CastleSiegeState.Start)
+            if (context.CurrentState == CastleSiegeState.Start || context.RequestedBattle is not null)
             {
                 return (CastleSiegeNpcOperationResult.Failed, 0, 0);
             }

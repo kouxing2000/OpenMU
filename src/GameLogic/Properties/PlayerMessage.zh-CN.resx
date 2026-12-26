@@ -1336,4 +1336,100 @@
   <data name="LookNothingIsEquippedFormat" xml:space="preserve">
     <value>{0} 身上没有装备。</value>
   </data>
+  <data name="CastleSiegeGuildRegistrationOpen" xml:space="preserve">
+    <value>攻城战的战盟报名已开始。</value>
+  </data>
+  <data name="CastleSiegeIsInProgress" xml:space="preserve">
+    <value>攻城战正在进行。</value>
+  </data>
+  <data name="CastleSiegeIsPrepared" xml:space="preserve">
+    <value>攻城战正在准备。</value>
+  </data>
+  <data name="CastleSiegeMarkRegistrationOpen" xml:space="preserve">
+    <value>攻城战的标记登记已开始。</value>
+  </data>
+  <data name="CastleSiegeStartsInFormat" xml:space="preserve">
+    <value>攻城战将在 {0} 分钟后开始。</value>
+  </data>
+  <data name="SiegeAttackStartedFormat" xml:space="preserve">
+    <value>攻城战 {0} 分钟后开打。你们攻城，{1} 名电脑盟友同行，敌方 {2} 名电脑守城。</value>
+  </data>
+  <data name="SiegeBattleStartedFormat" xml:space="preserve">
+    <value>攻城战开始！攻方有 {0} 分钟，要打破 {1} 层城门并夺取皇冠。</value>
+  </data>
+  <data name="SiegeCancelled" xml:space="preserve">
+    <value>攻城战已停止，没有分出胜负。</value>
+  </data>
+  <data name="SiegeCastleHeld" xml:space="preserve">
+    <value>攻城战结束：守方守住了城堡！</value>
+  </data>
+  <data name="SiegeCastleTaken" xml:space="preserve">
+    <value>攻城战结束：攻方夺下了城堡！</value>
+  </data>
+  <data name="SiegeDefenseStartedFormat" xml:space="preserve">
+    <value>攻城战 {0} 分钟后开打。敌方 {1} 名电脑攻城，你们守城，{2} 名电脑盟友同守。</value>
+  </data>
+  <data name="SiegeHowToAttackFormat" xml:space="preserve">
+    <value>每层打破一道城门，再从最里面的传送点进皇冠大厅。盟友占住两个开关时，你站到皇冠旁守住 {0} 秒。</value>
+  </data>
+  <data name="SiegeHowToDefend" xml:space="preserve">
+    <value>守住城门，别让敌人占住大厅里的两个开关和皇冠。/siege status 查看战况。</value>
+  </data>
+  <data name="SiegeIsOngoing" xml:space="preserve">
+    <value>已经有一场攻城战了。输入 /siege status 查看战况。</value>
+  </data>
+  <data name="SiegeLastLineBroken" xml:space="preserve">
+    <value>最后一层城门被打破了！通往皇冠大厅的路打开了。</value>
+  </data>
+  <data name="SiegeLineBrokenFormat" xml:space="preserve">
+    <value>第 {0} 层城门被打破了！（共 {1} 层）</value>
+  </data>
+  <data name="SiegeNoOpponents" xml:space="preserve">
+    <value>目前没有可以当对手的电脑联盟。</value>
+  </data>
+  <data name="SiegeNone" xml:space="preserve">
+    <value>目前没有攻城战。</value>
+  </data>
+  <data name="SiegeNotAvailable" xml:space="preserve">
+    <value>这个服务器没有攻城战。</value>
+  </data>
+  <data name="SiegeNotGuildMaster" xml:space="preserve">
+    <value>只有盟主才能发起攻城战。输入 /leader 可以成为你们联盟的盟主。</value>
+  </data>
+  <data name="SiegeOnlyStarterStopsFormat" xml:space="preserve">
+    <value>只有发起人 {0} 才能停止这场攻城战。</value>
+  </data>
+  <data name="SiegePlayerIsBusy" xml:space="preserve">
+    <value>盟战、决斗或活动期间不能发起攻城战。</value>
+  </data>
+  <data name="SiegeStatusFightingFormat" xml:space="preserve">
+    <value>攻城战进行中，最多还剩 {0}。电脑玩家：攻方 {1} 人，守方 {2} 人。</value>
+  </data>
+  <data name="SiegeStatusHallFormat" xml:space="preserve">
+    <value>开关：{0} / {1}。皇冠：已守 {2} 秒，共需 {3} 秒。</value>
+  </data>
+  <data name="SiegeStatusLineBroken" xml:space="preserve">
+    <value>已打破</value>
+  </data>
+  <data name="SiegeStatusLineFormat" xml:space="preserve">
+    <value>第 {0} 层城门：{1}</value>
+  </data>
+  <data name="SiegeStatusPreparingFormat" xml:space="preserve">
+    <value>攻城战 {0} 后开打。电脑玩家：攻方 {1} 人，守方 {2} 人。</value>
+  </data>
+  <data name="SiegeSwitchOfAttackers" xml:space="preserve">
+    <value>攻方占着</value>
+  </data>
+  <data name="SiegeSwitchOfDefenders" xml:space="preserve">
+    <value>守方占着</value>
+  </data>
+  <data name="SiegeSwitchOfNobody" xml:space="preserve">
+    <value>没人</value>
+  </data>
+  <data name="SiegeSwitchesTakenFormat" xml:space="preserve">
+    <value>攻方占住了两个开关！攻方有人在皇冠旁守住 {0} 秒就能夺城。</value>
+  </data>
+  <data name="SiegeUsage" xml:space="preserve">
+    <value>/siege 攻城，/siege defend 守城，/siege status 查看战况，/siege stop 结束。</value>
+  </data>
 </root>

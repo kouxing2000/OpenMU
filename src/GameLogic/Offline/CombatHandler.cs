@@ -8,6 +8,7 @@ using System.Collections.Concurrent;
 using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.Bots;
+using MUnique.OpenMU.GameLogic.CastleSiege.NPC;
 using MUnique.OpenMU.GameLogic.MuHelper;
 using MUnique.OpenMU.GameLogic.NPC;
 using MUnique.OpenMU.GameLogic.PlayerActions.Skills;
@@ -310,7 +311,9 @@ public sealed class CombatHandler
             }
         }
 
-        byte attackRange = this.GetEffectiveAttackRange();
+        byte attackRange = this._currentTarget is CastleSiegeAttackableNpc && this._player.SiegeOrder is { } siegeOrder
+            ? siegeOrder.StructureRange
+            : this.GetEffectiveAttackRange();
         if (!this.IsTargetInAttackRange(this._currentTarget, attackRange))
         {
             if (await this._movementHandler.MoveCloserToTargetAsync(this._currentTarget, attackRange).ConfigureAwait(false))
@@ -564,6 +567,13 @@ public sealed class CombatHandler
         this._tickBestSkill = null;
         this._tickBestSkillComputed = false;
 
+        // In a castle siege, there is nothing else to fight than the opponents and the structures.
+        if (this._player.SiegeOrder is { } siegeOrder)
+        {
+            this.TargetSiegeOpponent(siegeOrder);
+            return;
+        }
+
         // At war, the opponents have priority over everything else.
         if (this.IsBot && this.TryTargetWarOpponent())
         {
@@ -654,6 +664,22 @@ public sealed class CombatHandler
         this._nearbyMonsterCount = opponents.Count;
         this._targetsAroundCurrent = CountPackAround(target, opponents);
         return true;
+    }
+
+    /// <summary>
+    /// Targets an opponent of a castle siege, or the gate which the bot has to destroy if there is none.
+    /// </summary>
+    private void TargetSiegeOpponent(BotSiegeOrder order)
+    {
+        var attackRange = this.GetEffectiveAttackRange();
+        order.AttackRange = attackRange;
+        var range = order.Task?.HoldsPlace == true ? attackRange : this.HuntingRange;
+        this._currentTarget = (IAttackable?)order.Siege.FindOpponent(this._player, range, attackRange, this._currentTarget, this.IsMarkedAsUnreachable)
+                              ?? order.Siege.FindStructure(order);
+        this._targetsAroundCurrent = this._currentTarget is Player opponent
+            ? this._player.CurrentMap!.GetAttackablesInRange(opponent.Position, AreaSkillClusterRange).OfType<Player>().Count(player => BotWarRules.AreOpponents(this._player, player))
+            : 1;
+        this._nearbyMonsterCount = this._targetsAroundCurrent;
     }
 
     private bool IsMarkedAsUnreachable(IAttackable target)
@@ -844,9 +870,10 @@ public sealed class CombatHandler
             await monster.AttackByAsync(this._player, skillEntry, isCombo).ConfigureAwait(false);
         }
 
-        if (target is Destructible { IsAlive: true } obstacle)
+        if (target is AttackableNpcBase and not Monster && target.IsAlive)
         {
-            await obstacle.AttackByAsync(this._player, skillEntry, isCombo).ConfigureAwait(false);
+            // A gate or statue
+            await target.AttackByAsync(this._player, skillEntry, isCombo).ConfigureAwait(false);
         }
 
         // A player target is hit by the area skill as well. Outside of free-for-all events ONLY the

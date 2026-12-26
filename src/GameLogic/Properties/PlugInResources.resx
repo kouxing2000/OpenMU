@@ -2840,4 +2840,52 @@
   <data name="LookChatCommandPlugIn_Name" xml:space="preserve">
     <value>Look chat command</value>
   </data>
+  <data name="BotConfiguration_SiegeDurationMinutes_Description" xml:space="preserve">
+    <value>The longest time of a battle started with '/siege'. If the attackers don't take the castle until then, the defenders win.</value>
+  </data>
+  <data name="BotConfiguration_SiegeDurationMinutes_Name" xml:space="preserve">
+    <value>Siege: minutes of battle</value>
+  </data>
+  <data name="BotConfiguration_SiegeEndsWithCapture_Description" xml:space="preserve">
+    <value>When set, a battle started with '/siege' ends as soon as the attackers took the castle. Otherwise, the sides change and the battle goes on until its time is over.</value>
+  </data>
+  <data name="BotConfiguration_SiegeEndsWithCapture_Name" xml:space="preserve">
+    <value>Siege: ends when the castle is taken</value>
+  </data>
+  <data name="BotConfiguration_SiegeHallGuards_Description" xml:space="preserve">
+    <value>The number of defending bots which guard the hall with the crown and its switches from the beginning.</value>
+  </data>
+  <data name="BotConfiguration_SiegeHallGuards_Name" xml:space="preserve">
+    <value>Siege: guards of the crown</value>
+  </data>
+  <data name="BotConfiguration_SiegeMaximumAttackers_Description" xml:space="preserve">
+    <value>The highest number of bots which attack in a castle siege started with '/siege'. The strongest ones of the alliance are chosen.</value>
+  </data>
+  <data name="BotConfiguration_SiegeMaximumAttackers_Name" xml:space="preserve">
+    <value>Siege: attacking bots</value>
+  </data>
+  <data name="BotConfiguration_SiegeMaximumDefenders_Description" xml:space="preserve">
+    <value>The highest number of bots which defend in a castle siege started with '/siege'. The fewer they are, the sooner the castle falls.</value>
+  </data>
+  <data name="BotConfiguration_SiegeMaximumDefenders_Name" xml:space="preserve">
+    <value>Siege: defending bots</value>
+  </data>
+  <data name="BotConfiguration_SiegePreparationMinutes_Description" xml:space="preserve">
+    <value>The time between '/siege' and the start of the battle.</value>
+  </data>
+  <data name="BotConfiguration_SiegePreparationMinutes_Name" xml:space="preserve">
+    <value>Siege: minutes of preparation</value>
+  </data>
+  <data name="BotConfiguration_SiegeStructureHealthPercent_Description" xml:space="preserve">
+    <value>The health which the gates have at the beginning of a battle started with '/siege', in percent of their maximum.</value>
+  </data>
+  <data name="BotConfiguration_SiegeStructureHealthPercent_Name" xml:space="preserve">
+    <value>Siege: health of the gates (%)</value>
+  </data>
+  <data name="SiegeChatCommandPlugIn_Description" xml:space="preserve">
+    <value>Handles the chat command '/siege [defend|status|stop]'. Starts a castle siege between the alliance of the player and the alliance of the other bots at any time.</value>
+  </data>
+  <data name="SiegeChatCommandPlugIn_Name" xml:space="preserve">
+    <value>Siege chat command</value>
+  </data>
 </root>

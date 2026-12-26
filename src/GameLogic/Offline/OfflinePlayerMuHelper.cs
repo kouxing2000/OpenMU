@@ -214,14 +214,20 @@ public sealed class OfflinePlayerMuHelper : AsyncDisposable
 
         await this._healingHandler.PerformHealthRecoveryAsync().ConfigureAwait(false);
         await this._combatHandler.PerformDrainLifeRecoveryAsync().ConfigureAwait(false);
-        await this._itemPickupHandler.PickupItemsAsync().ConfigureAwait(false);
+
+        // In a castle siege, nobody collects items or goes back to a hunting ground.
+        var isInSiege = this._player.SiegeOrder is not null;
+        if (!isInSiege)
+        {
+            await this._itemPickupHandler.PickupItemsAsync().ConfigureAwait(false);
+        }
 
         if (this._player.IsWalking)
         {
             return;
         }
 
-        if (!await this._movementHandler.RegroupAsync().ConfigureAwait(false))
+        if (!isInSiege && !await this._movementHandler.RegroupAsync().ConfigureAwait(false))
         {
             return;
         }

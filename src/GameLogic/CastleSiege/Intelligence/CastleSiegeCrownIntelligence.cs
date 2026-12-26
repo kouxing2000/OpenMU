@@ -68,7 +68,8 @@ public sealed class CastleSiegeCrownIntelligence : CastleSiegeNpcIntelligenceBas
             .OfType<Player>()
             .Where(player => player.IsAlive
                              && player.CurrentMap == crown.CurrentMap
-                             && this._context.GetPlayerJoinSide(player) is not (CastleSiegeJoinSide.None or CastleSiegeJoinSide.Defense))
+                             && this._context.GetPlayerJoinSide(player) is not (CastleSiegeJoinSide.None or CastleSiegeJoinSide.Defense)
+                             && this._context.RequestedBattle?.CanSealCrown?.Invoke(player) is not false)
             .ToList();
         var currentUser = this._context.CrownUser;
         this._context.CrownUser = currentUser is not null && candidates.Contains(currentUser)

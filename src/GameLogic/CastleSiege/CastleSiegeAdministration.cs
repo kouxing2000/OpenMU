@@ -152,7 +152,7 @@ public sealed class CastleSiegeAdministration
                 return CastleSiegeAdministrationResult.Failed(CastleSiegeAdministrationError.NotInitialized);
             }
 
-            if (context.CurrentState == CastleSiegeState.Start)
+            if (context.CurrentState == CastleSiegeState.Start || context.RequestedBattle is not null)
             {
                 return CastleSiegeAdministrationResult.Failed(CastleSiegeAdministrationError.OwnerChangeDuringBattle);
             }

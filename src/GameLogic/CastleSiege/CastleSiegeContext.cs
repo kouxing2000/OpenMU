@@ -142,9 +142,22 @@ public class CastleSiegeContext : IEventStateProvider
     public TimeSpan RemainingTime => this.GetRemainingTime(this._timeProvider.GetUtcNow().UtcDateTime);
 
     /// <summary>
+    /// Gets a value indicating whether the owner of the castle is selected as its defender. It isn't when the castle was
+    /// taken in a requested battle, after the guilds of the weekly siege were selected.
+    /// </summary>
+    internal bool IsOwnerDefending
+        => this.SiegeData is not { IsOccupied: true, OwnerGuildId: { } ownerGuildId }
+           || this.FinalGuildList.GetValueOrDefault(ownerGuildId)?.Side == CastleSiegeJoinSide.Defense;
+
+    /// <summary>
     /// Gets a snapshot of the Life Stones which are currently placed by participating guilds.
     /// </summary>
     internal IReadOnlyCollection<CastleSiegeLifeStone> LifeStones => this._lifeStones.Values.ToArray();
+
+    /// <summary>
+    /// Gets or sets the battle which is held on request instead of the weekly schedule, or <c>null</c> if there is none.
+    /// </summary>
+    internal CastleSiegeRequestedBattle? RequestedBattle { get; set; }
 
     /// <summary>
     /// Gets or sets the player whose active Crown attempt was announced to the client.
@@ -343,7 +356,7 @@ public class CastleSiegeContext : IEventStateProvider
     /// </summary>
     public async ValueTask SaveOwnerAsync()
     {
-        if (this.SiegeData is null)
+        if (this.SiegeData is null || this.RequestedBattle is { IsCaptured: null })
         {
             return;
         }
@@ -363,7 +376,7 @@ public class CastleSiegeContext : IEventStateProvider
     /// <returns>A task that represents the asynchronous save operation.</returns>
     public async ValueTask SaveFinalGuildListAsync()
     {
-        if (this.SiegeData is null)
+        if (this.SiegeData is null || this.RequestedBattle is not null)
         {
             return;
         }
@@ -400,7 +413,7 @@ public class CastleSiegeContext : IEventStateProvider
     /// </summary>
     public async ValueTask SaveNpcStatesAsync()
     {
-        if (this.SiegeData is null)
+        if (this.SiegeData is null || this.RequestedBattle is not null)
         {
             return;
         }
@@ -458,6 +471,43 @@ public class CastleSiegeContext : IEventStateProvider
 
         await context.SaveChangesAsync().ConfigureAwait(false);
         this.RegisteredGuilds.Clear();
+    }
+
+    /// <summary>
+    /// Keeps the owner and the structures of the castle, so that they can be restored after the requested battle.
+    /// </summary>
+    /// <param name="battle">The requested battle.</param>
+    internal void KeepStateBeforeBattle(CastleSiegeRequestedBattle battle)
+    {
+        battle.FormerData = new CastleSiegeData();
+        CopyScalarState(this.SiegeData!, battle.FormerData);
+        battle.FormerNpcStates = this.SiegeData!.NpcStates.Select(source =>
+        {
+            var state = new CastleSiegeNpcState();
+            CopyNpcState(source, state);
+            return state;
+        }).ToList();
+    }
+
+    /// <summary>
+    /// Restores the structures of the castle after the requested battle, and the owner if nobody won it.
+    /// </summary>
+    /// <param name="battle">The requested battle.</param>
+    internal void RestoreStateBeforeBattle(CastleSiegeRequestedBattle battle)
+    {
+        if (battle is { IsCaptured: null, FormerData: { } formerData })
+        {
+            CopyScalarState(formerData, this.SiegeData!);
+        }
+
+        var formerStates = battle.FormerNpcStates.ToDictionary(GetNpcKey);
+        foreach (var state in this.SiegeData!.NpcStates)
+        {
+            if (formerStates.TryGetValue(GetNpcKey(state), out var formerState))
+            {
+                CopyNpcState(formerState, state);
+            }
+        }
     }
 
     /// <summary>
@@ -725,6 +775,17 @@ public class CastleSiegeContext : IEventStateProvider
     /// <returns>The gate of the side's respawn area, or <see langword="null"/> if the side has none.</returns>
     internal ExitGate? GetRespawnGate(CastleSiegeJoinSide side)
     {
+        var gateOfBattle = side switch
+        {
+            CastleSiegeJoinSide.Defense => this.RequestedBattle?.DefenseRespawnGate,
+            CastleSiegeJoinSide.Attack1 or CastleSiegeJoinSide.Attack2 or CastleSiegeJoinSide.Attack3 => this.RequestedBattle?.AttackRespawnGate,
+            _ => null,
+        };
+        if (gateOfBattle is not null)
+        {
+            return gateOfBattle;
+        }
+
         var area = side switch
         {
             CastleSiegeJoinSide.Defense => this.Configuration.DefenseRespawnArea,

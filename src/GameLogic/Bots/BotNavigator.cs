@@ -457,6 +457,20 @@ internal sealed partial class BotNavigator : AsyncDisposable
     }
 
     /// <summary>
+    /// Creates a path finder which finds the way across a whole map.
+    /// </summary>
+    /// <returns>The path finder.</returns>
+    internal static PathFinder CreateTravelPathFinder()
+    {
+        return new PathFinder(new FullGridNetwork(true))
+        {
+            Heuristic = new ManhattanTravelHeuristic(),
+            HeuristicEstimate = TravelHeuristicWeight,
+            SearchLimit = TravelSearchLimit,
+        };
+    }
+
+    /// <summary>
     /// Rates a spawn area as a hunting ground for a bot standing at the given point.
     /// </summary>
     /// <param name="area">The spawn area.</param>
@@ -1381,16 +1395,6 @@ internal sealed partial class BotNavigator : AsyncDisposable
         base.Dispose(disposing);
     }
 
-    private static PathFinder CreateTravelPathFinder()
-    {
-        return new PathFinder(new FullGridNetwork(true))
-        {
-            Heuristic = new ManhattanTravelHeuristic(),
-            HeuristicEstimate = TravelHeuristicWeight,
-            SearchLimit = TravelSearchLimit,
-        };
-    }
-
     private static ConcurrentBag<PathFinder> CreateTravelPathFinderPool()
     {
         var pool = new ConcurrentBag<PathFinder>();
@@ -1702,6 +1706,12 @@ internal sealed partial class BotNavigator : AsyncDisposable
 
         // So does a soccer match, and it comes first: the match is a kind of guild war, too.
         if (await this.TryPlaySoccerAsync(map, cancellationToken).ConfigureAwait(false))
+        {
+            return;
+        }
+
+        // A castle siege against the alliance of a player is a war of its own.
+        if (await this.TryFightSiegeAsync(map, stuck, cancellationToken).ConfigureAwait(false))
         {
             return;
         }

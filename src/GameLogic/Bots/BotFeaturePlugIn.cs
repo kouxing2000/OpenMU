@@ -125,11 +125,12 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
             {
                 await state.GetGatheringHandler(gameContext).UpdateAsync(configuration.FollowMode, DateTime.UtcNow).ConfigureAwait(false);
                 await state.GetSoccerHandler(gameContext).UpdateAsync(DateTime.UtcNow).ConfigureAwait(false);
+                await state.GetSiegeHandler(gameContext).UpdateAsync(DateTime.UtcNow).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
                 // The maintenance has to run anyway.
-                gameContext.LoggerFactory.CreateLogger<BotFeaturePlugIn>().LogError(ex, "The bots which are called to a player or play soccer couldn't be updated.");
+                gameContext.LoggerFactory.CreateLogger<BotFeaturePlugIn>().LogError(ex, "The bots which are called to a player, play soccer or besiege the castle couldn't be updated.");
             }
 
             await this.RunMaintenanceAsync(gameContext, state).ConfigureAwait(false);
@@ -189,6 +190,16 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
     internal static BotSoccerHandler? GetSoccerHandler(IGameContext gameContext)
         => gameContext.FeaturePlugIns.GetPlugIn<BotFeaturePlugIn>() is { Configuration.Enabled: true } plugIn
             ? plugIn._states.GetOrAdd(gameContext, _ => new ServerState()).GetSoccerHandler(gameContext)
+            : null;
+
+    /// <summary>
+    /// Gets the handler which runs the castle sieges between players and bots.
+    /// </summary>
+    /// <param name="gameContext">The game context.</param>
+    /// <returns>The handler, or <c>null</c> if the game server has no bots.</returns>
+    internal static BotSiegeHandler? GetSiegeHandler(IGameContext gameContext)
+        => gameContext.FeaturePlugIns.GetPlugIn<BotFeaturePlugIn>() is { Configuration.Enabled: true } plugIn
+            ? plugIn._states.GetOrAdd(gameContext, _ => new ServerState()).GetSiegeHandler(gameContext)
             : null;
 
     /// <summary>
@@ -657,10 +668,11 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
         foreach (var bot in state.Manager.Bots)
         {
             // Not while it hunts with a human (the restart would desert the group), fights in a guild
-            // war, sits in an NPC dialog or lies dead - like a due reset, the evolution simply happens
+            // war or a castle siege, sits in an NPC dialog or lies dead - like a due reset, the evolution simply happens
             // on a later pass.
             if (BotPartyHandler.HasHumanCompanion(bot)
                 || bot.GuildWarContext is not null
+                || bot.SiegeOrder is not null
                 || bot.PlayerState.CurrentState != PlayerState.EnteredWorld
                 || !bot.IsAlive)
             {
@@ -824,6 +836,8 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
 
         private BotSoccerHandler? _soccerHandler;
 
+        private BotSiegeHandler? _siegeHandler;
+
         /// <summary>
         /// Gets the bots this server animates.
         /// </summary>
@@ -892,5 +906,13 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
         /// <returns>The handler.</returns>
         public BotSoccerHandler GetSoccerHandler(IGameContext gameContext)
             => LazyInitializer.EnsureInitialized(ref this._soccerHandler, () => new BotSoccerHandler(gameContext, gameContext.LoggerFactory.CreateLogger<BotSoccerHandler>()));
+
+        /// <summary>
+        /// Gets the handler which runs the castle sieges between players and bots.
+        /// </summary>
+        /// <param name="gameContext">The game context.</param>
+        /// <returns>The handler.</returns>
+        public BotSiegeHandler GetSiegeHandler(IGameContext gameContext)
+            => LazyInitializer.EnsureInitialized(ref this._siegeHandler, () => new BotSiegeHandler(gameContext, gameContext.LoggerFactory.CreateLogger<BotSiegeHandler>()));
     }
 }

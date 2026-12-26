@@ -2299,4 +2299,52 @@
   <data name="LookChatCommandPlugIn_Name" xml:space="preserve">
     <value>查看装备聊天命令</value>
   </data>
+  <data name="BotConfiguration_SiegeDurationMinutes_Description" xml:space="preserve">
+    <value>用 /siege 开始的攻城战最多打多久。到时间还没夺下城堡，就算守方胜。</value>
+  </data>
+  <data name="BotConfiguration_SiegeDurationMinutes_Name" xml:space="preserve">
+    <value>攻城战：战斗时间（分钟）</value>
+  </data>
+  <data name="BotConfiguration_SiegeEndsWithCapture_Description" xml:space="preserve">
+    <value>勾选后，攻方夺下城堡，用 /siege 开始的攻城战就立即结束。否则攻守互换，一直打到时间结束。</value>
+  </data>
+  <data name="BotConfiguration_SiegeEndsWithCapture_Name" xml:space="preserve">
+    <value>攻城战：夺城后立即结束</value>
+  </data>
+  <data name="BotConfiguration_SiegeHallGuards_Description" xml:space="preserve">
+    <value>从一开始就守在皇冠大厅（皇冠和两个开关）的电脑玩家人数。</value>
+  </data>
+  <data name="BotConfiguration_SiegeHallGuards_Name" xml:space="preserve">
+    <value>攻城战：皇冠大厅守军人数</value>
+  </data>
+  <data name="BotConfiguration_SiegeMaximumAttackers_Description" xml:space="preserve">
+    <value>用 /siege 开始的攻城战里，最多有多少名电脑玩家攻城。优先选联盟里最强的。</value>
+  </data>
+  <data name="BotConfiguration_SiegeMaximumAttackers_Name" xml:space="preserve">
+    <value>攻城战：攻方电脑人数</value>
+  </data>
+  <data name="BotConfiguration_SiegeMaximumDefenders_Description" xml:space="preserve">
+    <value>用 /siege 开始的攻城战里，最多有多少名电脑玩家守城。人越少，城堡越快被攻下。</value>
+  </data>
+  <data name="BotConfiguration_SiegeMaximumDefenders_Name" xml:space="preserve">
+    <value>攻城战：守方电脑人数</value>
+  </data>
+  <data name="BotConfiguration_SiegePreparationMinutes_Description" xml:space="preserve">
+    <value>从输入 /siege 到开打之间的时间。</value>
+  </data>
+  <data name="BotConfiguration_SiegePreparationMinutes_Name" xml:space="preserve">
+    <value>攻城战：准备时间（分钟）</value>
+  </data>
+  <data name="BotConfiguration_SiegeStructureHealthPercent_Description" xml:space="preserve">
+    <value>用 /siege 开始的攻城战里，城门开始时的血量，按最大血量的百分比计算。</value>
+  </data>
+  <data name="BotConfiguration_SiegeStructureHealthPercent_Name" xml:space="preserve">
+    <value>攻城战：城门血量（%）</value>
+  </data>
+  <data name="SiegeChatCommandPlugIn_Description" xml:space="preserve">
+    <value>处理聊天命令“/siege [defend|status|stop]”。随时开始一场攻城战：玩家的联盟对敌方的电脑联盟。</value>
+  </data>
+  <data name="SiegeChatCommandPlugIn_Name" xml:space="preserve">
+    <value>攻城战聊天命令</value>
+  </data>
 </root>

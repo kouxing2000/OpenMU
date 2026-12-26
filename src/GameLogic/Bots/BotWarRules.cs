@@ -5,10 +5,11 @@
 namespace MUnique.OpenMU.GameLogic.Bots;
 
 using MUnique.OpenMU.GameLogic.GuildWar;
+using MUnique.OpenMU.GameLogic.Offline;
 
 /// <summary>
 /// The one place which tells the bots whether they are at war, and against whom. Whatever chooses a
-/// target or a way for a bot asks here instead of looking at the guild war itself.
+/// target or a way for a bot asks here instead of looking at the guild war or the castle siege itself.
 /// </summary>
 internal static class BotWarRules
 {
@@ -17,7 +18,7 @@ internal static class BotWarRules
     /// </summary>
     /// <param name="bot">The bot.</param>
     /// <returns><c>true</c>, if the bot is at war; otherwise, <c>false</c>.</returns>
-    public static bool IsAtWar(Player bot) => bot.IsInStartedGuildWar();
+    public static bool IsAtWar(Player bot) => bot.IsInStartedGuildWar() || bot is OfflinePlayer { SiegeOrder: not null };
 
     /// <summary>
     /// Determines whether the bot is at war with the other player.
@@ -25,7 +26,9 @@ internal static class BotWarRules
     /// <param name="bot">The bot.</param>
     /// <param name="other">The other player.</param>
     /// <returns><c>true</c>, if both fight against each other; otherwise, <c>false</c>.</returns>
-    public static bool AreOpponents(Player bot, Player other) => bot.IsGuildWarOpponent(other);
+    public static bool AreOpponents(Player bot, Player other)
+        => bot.IsGuildWarOpponent(other)
+           || (bot is OfflinePlayer { SiegeOrder.Siege: { } siege } && siege.AreOpponents(bot, other));
 
     /// <summary>
     /// Determines whether the bot can strike the other player right now, because they are opponents and

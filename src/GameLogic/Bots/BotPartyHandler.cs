@@ -58,7 +58,7 @@ internal static class BotPartyHandler
             return false;
         }
 
-        if (BotWarRules.IsAtWar(bot) && !ReferenceEquals(bot.GuildWarContext, requester.GuildWarContext))
+        if (BotWarRules.IsAtWar(bot) && (bot.SiegeOrder is not null || !ReferenceEquals(bot.GuildWarContext, requester.GuildWarContext)))
         {
             // At war, only the comrades matter - an opponent could take the bot out of the battle otherwise.
             return false;
@@ -167,6 +167,7 @@ internal static class BotPartyHandler
            && bot.GuildWarContext is null
            && bot.DuelRoom is null
            && bot.SoccerMatch is null
+           && bot.SiegeOrder is null
            && bot.MarketShift is null
            && bot.EventMeeting is null
            && !HasHumanCompanion(bot);

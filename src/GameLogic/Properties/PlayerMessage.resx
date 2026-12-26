@@ -1483,4 +1483,100 @@ Inventory Extensions: {18}</value>
   <data name="LookNothingIsEquippedFormat" xml:space="preserve">
     <value>{0} wears nothing.</value>
   </data>
+  <data name="CastleSiegeGuildRegistrationOpen" xml:space="preserve">
+    <value>Castle Siege guild registration is open.</value>
+  </data>
+  <data name="CastleSiegeIsInProgress" xml:space="preserve">
+    <value>Castle Siege is in progress.</value>
+  </data>
+  <data name="CastleSiegeIsPrepared" xml:space="preserve">
+    <value>Castle Siege preparations are in progress.</value>
+  </data>
+  <data name="CastleSiegeMarkRegistrationOpen" xml:space="preserve">
+    <value>Castle Siege mark registration is open.</value>
+  </data>
+  <data name="CastleSiegeStartsInFormat" xml:space="preserve">
+    <value>Castle Siege starts in {0} minute(s).</value>
+  </data>
+  <data name="SiegeAttackStartedFormat" xml:space="preserve">
+    <value>The siege begins in {0} minute(s). You attack with {1} bots, {2} bots defend the castle.</value>
+  </data>
+  <data name="SiegeBattleStartedFormat" xml:space="preserve">
+    <value>The siege has begun! The attackers have {0} minutes to break through {1} lines of gates and take the crown.</value>
+  </data>
+  <data name="SiegeCancelled" xml:space="preserve">
+    <value>The siege was stopped. Nobody won.</value>
+  </data>
+  <data name="SiegeCastleHeld" xml:space="preserve">
+    <value>The siege is over: The defenders have held the castle!</value>
+  </data>
+  <data name="SiegeCastleTaken" xml:space="preserve">
+    <value>The siege is over: The attackers have taken the castle!</value>
+  </data>
+  <data name="SiegeDefenseStartedFormat" xml:space="preserve">
+    <value>The siege begins in {0} minute(s). {1} bots attack the castle, you defend it with {2} bots.</value>
+  </data>
+  <data name="SiegeHowToAttackFormat" xml:space="preserve">
+    <value>Break one gate of each line and enter the hall behind the last one. While your allies hold both switches, stand at the crown for {0} seconds.</value>
+  </data>
+  <data name="SiegeHowToDefend" xml:space="preserve">
+    <value>Hold the gates, and keep the attackers away from the two switches and the crown in the hall. /siege status shows how it goes.</value>
+  </data>
+  <data name="SiegeIsOngoing" xml:space="preserve">
+    <value>There is a siege already. Use /siege status to see how it goes.</value>
+  </data>
+  <data name="SiegeLastLineBroken" xml:space="preserve">
+    <value>The last line is broken! The way to the hall with the crown is free.</value>
+  </data>
+  <data name="SiegeLineBrokenFormat" xml:space="preserve">
+    <value>Line {0} of {1} is broken!</value>
+  </data>
+  <data name="SiegeNoOpponents" xml:space="preserve">
+    <value>There is no alliance of bots which could be your opponent right now.</value>
+  </data>
+  <data name="SiegeNone" xml:space="preserve">
+    <value>There is no siege at the moment.</value>
+  </data>
+  <data name="SiegeNotAvailable" xml:space="preserve">
+    <value>There is no castle siege on this server.</value>
+  </data>
+  <data name="SiegeNotGuildMaster" xml:space="preserve">
+    <value>Only a guild master can start a siege. With /leader, you become the master of your alliance.</value>
+  </data>
+  <data name="SiegeOnlyStarterStopsFormat" xml:space="preserve">
+    <value>Only {0}, who started the siege, can stop it.</value>
+  </data>
+  <data name="SiegePlayerIsBusy" xml:space="preserve">
+    <value>You can't start a siege during a guild war, a duel or an event.</value>
+  </data>
+  <data name="SiegeStatusFightingFormat" xml:space="preserve">
+    <value>The siege takes at most {0} from now on. Bots: {1} attackers, {2} defenders.</value>
+  </data>
+  <data name="SiegeStatusHallFormat" xml:space="preserve">
+    <value>Switches: {0} / {1}. Crown: {2} of {3} seconds.</value>
+  </data>
+  <data name="SiegeStatusLineBroken" xml:space="preserve">
+    <value>broken</value>
+  </data>
+  <data name="SiegeStatusLineFormat" xml:space="preserve">
+    <value>Line {0}: {1}</value>
+  </data>
+  <data name="SiegeStatusPreparingFormat" xml:space="preserve">
+    <value>The siege begins in {0}. Bots: {1} attackers, {2} defenders.</value>
+  </data>
+  <data name="SiegeSwitchOfAttackers" xml:space="preserve">
+    <value>attackers</value>
+  </data>
+  <data name="SiegeSwitchOfDefenders" xml:space="preserve">
+    <value>defenders</value>
+  </data>
+  <data name="SiegeSwitchOfNobody" xml:space="preserve">
+    <value>nobody</value>
+  </data>
+  <data name="SiegeSwitchesTakenFormat" xml:space="preserve">
+    <value>The attackers hold both switches. Whoever of them stays at the crown for {0} seconds takes the castle!</value>
+  </data>
+  <data name="SiegeUsage" xml:space="preserve">
+    <value>Use /siege to attack the castle, /siege defend to defend it, /siege status to see how it goes, and /siege stop to end it.</value>
+  </data>
 </root>

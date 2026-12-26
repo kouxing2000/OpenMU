@@ -135,6 +135,37 @@ public static class CastleSiegeGuildSelector
         await context.SaveFinalGuildListAsync().ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// Selects the alliances of the two guilds which fight a requested battle against each other.
+    /// </summary>
+    /// <param name="context">The Castle Siege context.</param>
+    /// <param name="gameServerContext">The context of the game server.</param>
+    /// <param name="battle">The requested battle.</param>
+    /// <returns><c>true</c>, if both sides exist; otherwise, <c>false</c>.</returns>
+    internal static async ValueTask<bool> SelectGuildsAsync(CastleSiegeContext context, IGameServerContext gameServerContext, CastleSiegeRequestedBattle battle)
+    {
+        context.FinalGuildList.Clear();
+        return await AddAsync(battle.DefendingGuildId, CastleSiegeJoinSide.Defense).ConfigureAwait(false)
+               && await AddAsync(battle.AttackingGuildId, CastleSiegeJoinSide.Attack1).ConfigureAwait(false);
+
+        async ValueTask<bool> AddAsync(uint guildId, CastleSiegeJoinSide side)
+        {
+            var guildServer = gameServerContext.GuildServer;
+            foreach (var guild in await guildServer.GetAllianceGuildsAsync(guildId).ConfigureAwait(false))
+            {
+                if (await guildServer.IsAllianceMasterAsync(guild.Id).ConfigureAwait(false))
+                {
+                    guildId = guild.Id;
+                    break;
+                }
+            }
+
+            return await guildServer.GetPersistentGuildIdAsync(guildId).ConfigureAwait(false) is { } persistentGuildId
+                   && await guildServer.GetGuildAsync(guildId).ConfigureAwait(false) is { Name: { Length: > 0 } guildName }
+                   && await AddGuildAndAllianceAsync(context, gameServerContext, guildId, persistentGuildId, guildName, side, 0).ConfigureAwait(false);
+        }
+    }
+
     private static CastleSiegeGuildParticipant CreateParticipant(
         uint runtimeGuildId,
         Guid persistentGuildId,

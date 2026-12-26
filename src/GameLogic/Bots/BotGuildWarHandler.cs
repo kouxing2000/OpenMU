@@ -198,6 +198,7 @@ internal sealed class BotGuildWarHandler
     {
         return bot.Account?.IsBot == true
                && bot.GuildWarContext is null
+               && bot.SiegeOrder is null
                && bot.PlayerState.CurrentState == PlayerState.EnteredWorld
                && bot.IsAlive
                && bot.CurrentMiniGame is null

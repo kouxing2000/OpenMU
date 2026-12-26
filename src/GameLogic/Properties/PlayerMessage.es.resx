@@ -1483,4 +1483,100 @@ Extensiones de inventario: {18}</value>
   <data name="LookNothingIsEquippedFormat" xml:space="preserve">
     <value>{0} no lleva nada equipado.</value>
   </data>
+  <data name="CastleSiegeGuildRegistrationOpen" xml:space="preserve">
+    <value>El registro de gremios para el asedio al castillo está abierto.</value>
+  </data>
+  <data name="CastleSiegeIsInProgress" xml:space="preserve">
+    <value>El asedio al castillo está en curso.</value>
+  </data>
+  <data name="CastleSiegeIsPrepared" xml:space="preserve">
+    <value>El asedio al castillo se está preparando.</value>
+  </data>
+  <data name="CastleSiegeMarkRegistrationOpen" xml:space="preserve">
+    <value>El registro de marcas para el asedio al castillo está abierto.</value>
+  </data>
+  <data name="CastleSiegeStartsInFormat" xml:space="preserve">
+    <value>El asedio al castillo empieza en {0} minuto(s).</value>
+  </data>
+  <data name="SiegeAttackStartedFormat" xml:space="preserve">
+    <value>El asedio empieza en {0} minuto(s). Atacas con {1} bots, {2} bots defienden el castillo.</value>
+  </data>
+  <data name="SiegeBattleStartedFormat" xml:space="preserve">
+    <value>¡El asedio ha empezado! Los atacantes tienen {0} minutos para romper {1} líneas de puertas y tomar la corona.</value>
+  </data>
+  <data name="SiegeCancelled" xml:space="preserve">
+    <value>El asedio se ha detenido. Nadie ha ganado.</value>
+  </data>
+  <data name="SiegeCastleHeld" xml:space="preserve">
+    <value>El asedio ha terminado: ¡los defensores han resistido!</value>
+  </data>
+  <data name="SiegeCastleTaken" xml:space="preserve">
+    <value>El asedio ha terminado: ¡los atacantes han tomado el castillo!</value>
+  </data>
+  <data name="SiegeDefenseStartedFormat" xml:space="preserve">
+    <value>El asedio empieza en {0} minuto(s). {1} bots atacan el castillo, lo defiendes con {2} bots.</value>
+  </data>
+  <data name="SiegeHowToAttackFormat" xml:space="preserve">
+    <value>Rompe una puerta de cada línea y entra en la sala tras la última. Mientras tus aliados ocupan ambos interruptores, quédate junto a la corona {0} segundos.</value>
+  </data>
+  <data name="SiegeHowToDefend" xml:space="preserve">
+    <value>Defiende las puertas y aleja a los atacantes de los dos interruptores y de la corona de la sala. /siege status muestra la situación.</value>
+  </data>
+  <data name="SiegeIsOngoing" xml:space="preserve">
+    <value>Ya hay un asedio. Usa /siege status para ver la situación.</value>
+  </data>
+  <data name="SiegeLastLineBroken" xml:space="preserve">
+    <value>¡La última línea ha caído! El camino a la sala de la corona está libre.</value>
+  </data>
+  <data name="SiegeLineBrokenFormat" xml:space="preserve">
+    <value>¡La línea {0} de {1} ha caído!</value>
+  </data>
+  <data name="SiegeNoOpponents" xml:space="preserve">
+    <value>Ahora mismo no hay ninguna alianza de bots que pueda ser tu oponente.</value>
+  </data>
+  <data name="SiegeNone" xml:space="preserve">
+    <value>No hay ningún asedio en este momento.</value>
+  </data>
+  <data name="SiegeNotAvailable" xml:space="preserve">
+    <value>No hay asedio al castillo en este servidor.</value>
+  </data>
+  <data name="SiegeNotGuildMaster" xml:space="preserve">
+    <value>Solo un maestro de gremio puede empezar un asedio. Con /leader te conviertes en el maestro de tu alianza.</value>
+  </data>
+  <data name="SiegeOnlyStarterStopsFormat" xml:space="preserve">
+    <value>Solo {0}, que empezó el asedio, puede detenerlo.</value>
+  </data>
+  <data name="SiegePlayerIsBusy" xml:space="preserve">
+    <value>No puedes empezar un asedio durante una guerra de gremios, un duelo o un evento.</value>
+  </data>
+  <data name="SiegeStatusFightingFormat" xml:space="preserve">
+    <value>Al asedio le quedan como máximo {0}. Bots: {1} atacantes, {2} defensores.</value>
+  </data>
+  <data name="SiegeStatusHallFormat" xml:space="preserve">
+    <value>Interruptores: {0} / {1}. Corona: {2} de {3} segundos.</value>
+  </data>
+  <data name="SiegeStatusLineBroken" xml:space="preserve">
+    <value>rota</value>
+  </data>
+  <data name="SiegeStatusLineFormat" xml:space="preserve">
+    <value>Línea {0}: {1}</value>
+  </data>
+  <data name="SiegeStatusPreparingFormat" xml:space="preserve">
+    <value>El asedio empieza en {0}. Bots: {1} atacantes, {2} defensores.</value>
+  </data>
+  <data name="SiegeSwitchOfAttackers" xml:space="preserve">
+    <value>atacantes</value>
+  </data>
+  <data name="SiegeSwitchOfDefenders" xml:space="preserve">
+    <value>defensores</value>
+  </data>
+  <data name="SiegeSwitchOfNobody" xml:space="preserve">
+    <value>nadie</value>
+  </data>
+  <data name="SiegeSwitchesTakenFormat" xml:space="preserve">
+    <value>Los atacantes ocupan ambos interruptores. ¡Quien permanezca {0} segundos junto a la corona toma el castillo!</value>
+  </data>
+  <data name="SiegeUsage" xml:space="preserve">
+    <value>Usa /siege para atacar el castillo, /siege defend para defenderlo, /siege status para ver la situación y /siege stop para terminarlo.</value>
+  </data>
 </root>

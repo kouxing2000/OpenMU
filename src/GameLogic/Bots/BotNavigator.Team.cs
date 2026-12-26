@@ -100,7 +100,7 @@ internal sealed partial class BotNavigator
         this.AbandonErrandsOfTeamMember();
         if (!leader.IsAlive
             || leader.CurrentMap is not { } leaderMap
-            || !BotGatheringHandler.IsPlaceAllowed(leader))
+            || (this._player.SiegeOrder is null && !BotGatheringHandler.IsPlaceAllowed(leader)))
         {
             // The bot waits until the leader respawned or left the event. It enters an event together with
             // the leader, see BotMiniGameHandler.

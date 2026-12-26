@@ -615,6 +615,56 @@ the next goal decides, for at most two more minutes. The match is cancelled when
 human player was on the field for 30 seconds. Afterwards everybody returns to where
 they were before. There is one field per game server, so only one match at a time.
 
+### Besieging the castle
+
+With a chat command, a guild master can fight a castle siege against the bots at any time,
+without a registration, signs of lord, or a minimum level or guild size. With `/leader`,
+every player can become the guild master of the ally camp first.
+
+- **`/siege`** — the alliance of the player attacks, the enemy camp owns and defends the
+  castle.
+- **`/siege defend`** — the other way round.
+- **`/siege status`** — the remaining time, the number of bots per side, the health of the
+  gates per line, and who holds the switches and the crown.
+- **`/siege stop`** — ends it without a winner. Only the player who started it, and game
+  masters can do that.
+
+The player and the bots of both alliances are brought to the castle at once, up to 50
+attackers and 30 defenders, the strongest first. After three minutes of preparation the
+battle begins. It takes at most 30 minutes, and ends earlier when the attackers take the
+castle.
+
+The attackers have to break one gate of each of the three lines, then the portal behind
+the last one leads into the hall with the crown. All bots attack the same gate: the one
+which is damaged already, otherwise the closest one to the player. In the hall, two of them
+stand on the switches, and others replace them when they die. The crown is left to the
+player for two minutes; if no player takes it, a bot does. Bots which just fight beside it
+don't seal it.
+
+The defenders who hit from a distance, like elves and wizards, stand right behind the first
+line which isn't broken, because they are the only ones who reach the attackers over a closed
+gate. The others wait in the second row, or guard the next lines and the hall. When they die,
+they return to the line under attack.
+
+Both sides, including the players, respawn at similar distances to the gate under attack:
+about 30 steps for the attackers and 20 for the defenders, so nobody is back in the fight at
+once. When the last gate is broken, both come from the area in front of it, on opposite
+sides, and have to walk to the hall. The weekly siege keeps the fixed respawn areas of the
+game.
+
+The bots return to where they were afterwards. It's cancelled when no player was at the
+castle for three minutes. The winner owns the castle until the next siege, and also defends
+it in the next weekly one. Everything else belongs to the weekly siege and stays like it was:
+its schedule, registrations, marks, and the state and upgrades of the gates and statues.
+Nobody gets the reward of the weekly siege for it, and nothing is stored as long as the
+battle isn't decided, so a restart of the server just cancels it. While the weekly siege is
+prepared or fought, the command isn't available.
+
+The settings are part of the *Bots* feature plugin: `Siege: attacking bots`, `Siege:
+defending bots`, `Siege: guards of the crown`, `Siege: minutes of preparation`, `Siege:
+minutes of battle`, `Siege: health of the gates (%)` and `Siege: ends when the castle is
+taken`.
+
 ### Switching PvP
 
 The feature plugin *PvP switch* and its chat command let every player decide

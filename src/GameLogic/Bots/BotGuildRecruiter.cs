@@ -90,7 +90,7 @@ internal sealed class BotGuildRecruiter
             BotCamp.Enemy => BotRecruitmentResult.IsEnemy,
             null => BotRecruitmentResult.NotFound,
             _ when guildStatus.Position == GuildPosition.GuildMaster => BotRecruitmentResult.IsGuildMaster,
-            _ when bot.GuildWarContext is not null => BotRecruitmentResult.IsAtWar,
+            _ when bot.GuildWarContext is not null || BotWarRules.IsAtWar(bot) => BotRecruitmentResult.IsAtWar,
             _ => BotRecruitmentResult.Success,
         };
     }

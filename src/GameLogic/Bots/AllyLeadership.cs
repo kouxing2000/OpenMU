@@ -62,7 +62,7 @@ internal sealed class AllyLeadership
         }
 
         var members = guildId is null ? [] : await this.GetMembersInGameAsync(guildId.Value).ConfigureAwait(false);
-        if (player.GuildWarContext is not null || members.Any(member => member.GuildWarContext is not null))
+        if (player.GuildWarContext is not null || members.Any(member => member.GuildWarContext is not null || BotWarRules.IsAtWar(member)))
         {
             return (AllyLeadershipResult.IsAtWar, guildName);
         }
