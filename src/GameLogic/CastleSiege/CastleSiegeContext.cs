@@ -490,6 +490,21 @@ public class CastleSiegeContext : IEventStateProvider
     }
 
     /// <summary>
+    /// Gives the taxes and the tribute back to the owner before the requested battle, who handed the castle over for it
+    /// and took it back.
+    /// </summary>
+    /// <param name="battle">The requested battle.</param>
+    internal void RestoreEconomyOfReturningOwner(CastleSiegeRequestedBattle battle)
+    {
+        if (battle.FormerData is { IsOccupied: true, OwnerGuildId: { } formerOwnerId } formerData
+            && formerOwnerId != battle.InitialOwnerGuildId
+            && formerOwnerId == this.SiegeData?.OwnerGuildId)
+        {
+            CopyScalarState(formerData, this.SiegeData);
+        }
+    }
+
+    /// <summary>
     /// Restores the structures of the castle after the requested battle, and the owner if nobody won it.
     /// </summary>
     /// <param name="battle">The requested battle.</param>

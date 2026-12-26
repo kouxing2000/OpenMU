@@ -42,6 +42,7 @@ public sealed class CastleSiegeTaxRateChangeAction
                 else
                 {
                     if (context.CurrentState != CastleSiegeState.Start
+                        && context.RequestedBattle is null
                         && IsValid(taxType, taxRate))
                     {
                         switch (taxType)

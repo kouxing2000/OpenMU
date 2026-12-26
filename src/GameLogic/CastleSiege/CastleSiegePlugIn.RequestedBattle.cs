@@ -157,6 +157,7 @@ public partial class CastleSiegePlugIn
                 break;
             case CastleSiegeState.Start:
                 battle.IsCaptured = context.MiddleOwnerGuildId != battle.InitialOwnerGuildId;
+                context.RestoreEconomyOfReturningOwner(battle);
                 await this.ChangeStateAsync(context, new(CastleSiegeState.End, utcNow, utcNow + RequestedBattleResultDuration), logger).ConfigureAwait(false);
                 break;
             default:
@@ -175,6 +176,7 @@ public partial class CastleSiegePlugIn
 
         var utcNow = this._timeProvider.GetUtcNow().UtcDateTime;
         context.SetPeriod(context.Schedule.GetCurrentEventPeriod(utcNow));
+        await CleanUpMissedCycleEndAsync(context, logger).ConfigureAwait(false);
         this.ConfigureNotifications(context, utcNow);
         await this.OnEnterStateAsync(context, true, false).ConfigureAwait(false);
         await this.BroadcastStateUpdateAsync(context).ConfigureAwait(false);

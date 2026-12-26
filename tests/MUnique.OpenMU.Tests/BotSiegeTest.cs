@@ -12,6 +12,7 @@ using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.Bots;
 using MUnique.OpenMU.GameLogic.CastleSiege;
+using MUnique.OpenMU.GameLogic.CastleSiege.Actions;
 using MUnique.OpenMU.GameLogic.CastleSiege.Intelligence;
 using MUnique.OpenMU.GameLogic.CastleSiege.NPC;
 using MUnique.OpenMU.GameLogic.Offline;
@@ -666,6 +667,106 @@ internal class BotSiegeTest
         }
 
         Assert.That(team, Has.All.Matches<OfflinePlayer>(bot => bot.SiegeOrder is null && bot.CurrentMap?.Definition.Number == 0));
+    }
+
+    /// <summary>
+    /// Tests that a castle lord who takes the castle back in a siege started by the lord keeps the tribute and the taxes,
+    /// and that neither can be changed meanwhile, because nothing of it is stored.
+    /// </summary>
+    [Test]
+    public async ValueTask LordKeepsTributeAndTaxesAsync()
+    {
+        var environment = await BotSiegeTestEnvironment.CreateAsync(20).ConfigureAwait(false);
+        var siege = environment.Siege;
+        await environment.StartBattleAsync().ConfigureAwait(false);
+        await CaptureAsync().ConfigureAwait(false);
+        environment.Guilds.Context.Configuration.MaximumInventoryMoney = int.MaxValue;
+        siege.SiegeData.TributeMoney = 5_000_000;
+        siege.SiegeData.TaxStore = 3;
+        await siege.SaveOwnerAsync().ConfigureAwait(false);
+
+        await environment.StartBattleAsync().ConfigureAwait(false);
+        siege.SiegeData.TributeMoney = 1000;
+        Assert.That(await new CastleSiegeTributeWithdrawAction().WithdrawAsync(environment.Host, siege, 1000).ConfigureAwait(false), Is.False);
+        await CaptureAsync().ConfigureAwait(false);
+
+        var data = await environment.LoadDataAsync().ConfigureAwait(false);
+        Assert.Multiple(() =>
+        {
+            Assert.That(siege.RequestedBattle, Is.Null);
+            Assert.That(data.TributeMoney, Is.EqualTo(5_000_000));
+            Assert.That(data.TaxStore, Is.EqualTo(3));
+        });
+
+        async ValueTask CaptureAsync()
+        {
+            await CastleSiegeCrownMechanics.ChangeWinnerGuildAsync(siege, environment.Host, CastleSiegeJoinSide.Attack1).ConfigureAwait(false);
+            for (var i = 0; i < 20; i++)
+            {
+                await environment.TickAsync().ConfigureAwait(false);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Tests that the lord can't withdraw the tribute while a requested siege is prepared, because it would come back
+    /// when the siege is canceled.
+    /// </summary>
+    [Test]
+    public async ValueTask TributeStaysDuringRequestedSiegeAsync()
+    {
+        var environment = await BotSiegeTestEnvironment.CreateAsync(20).ConfigureAwait(false);
+        var siege = environment.Siege;
+        await environment.StartBattleAsync().ConfigureAwait(false);
+        await CastleSiegeCrownMechanics.ChangeWinnerGuildAsync(siege, environment.Host, CastleSiegeJoinSide.Attack1).ConfigureAwait(false);
+        for (var i = 0; i < 20; i++)
+        {
+            await environment.TickAsync().ConfigureAwait(false);
+        }
+
+        environment.Guilds.Context.Configuration.MaximumInventoryMoney = int.MaxValue;
+        siege.SiegeData.TributeMoney = 5_000_000;
+        await siege.SaveOwnerAsync().ConfigureAwait(false);
+        await environment.StartAsync(false).ConfigureAwait(false);
+        var action = new CastleSiegeTributeWithdrawAction();
+        Assert.That(siege.SiegeData.TributeMoney, Is.EqualTo(5_000_000));
+        Assert.That(await action.WithdrawAsync(environment.Host, siege, 5_000_000).ConfigureAwait(false), Is.False);
+
+        await environment.Handler.StopAsync().ConfigureAwait(false);
+        Assert.That(await action.WithdrawAsync(environment.Host, siege, 5_000_000).ConfigureAwait(false), Is.True);
+        Assert.That(siege.SiegeData.TributeMoney, Is.Zero);
+    }
+
+    /// <summary>
+    /// Tests that the guilds of the weekly siege don't stay selected when its end passed during a requested siege.
+    /// </summary>
+    [Test]
+    public async ValueTask MissedEndOfTheWeeklyCycleIsCleanedUpAsync()
+    {
+        var environment = await BotSiegeTestEnvironment.CreateAsync(20).ConfigureAwait(false);
+        var siege = environment.Siege;
+        await environment.StartBattleAsync().ConfigureAwait(false);
+        await CastleSiegeCrownMechanics.ChangeWinnerGuildAsync(siege, environment.Host, CastleSiegeJoinSide.Attack1).ConfigureAwait(false);
+        for (var i = 0; i < 20; i++)
+        {
+            await environment.TickAsync().ConfigureAwait(false);
+        }
+
+        Assert.That((await environment.LoadDataAsync().ConfigureAwait(false)).Guilds, Is.Not.Empty);
+
+        // It's over on Sunday, when the next cycle has begun.
+        environment.Settings.SiegeDurationMinutes = 480;
+        await environment.TickAsync(new DateTime(2026, 12, 26, 17, 57, 0) - environment.Now).ConfigureAwait(false);
+        await environment.StartBattleAsync(false).ConfigureAwait(false);
+        for (var minute = 0; minute < 490 && siege.RequestedBattle is not null; minute++)
+        {
+            await environment.TickAsync(TimeSpan.FromMinutes(1)).ConfigureAwait(false);
+        }
+
+        Assert.That(siege.RequestedBattle, Is.Null);
+        Assert.That(siege.CurrentState, Is.LessThan(CastleSiegeState.Notify));
+        Assert.That((await environment.LoadDataAsync().ConfigureAwait(false)).Guilds, Is.Empty);
+        Assert.That(siege.FinalGuildList, Is.Empty);
     }
 
     /// <summary>

@@ -30,7 +30,7 @@ public sealed class CastleSiegeHuntZoneToggleAction
             await context.ExecutionLock.WaitAsync().ConfigureAwait(false);
             try
             {
-                if (context.CurrentState != CastleSiegeState.Start)
+                if (context.CurrentState != CastleSiegeState.Start && context.RequestedBattle is null)
                 {
                     if (context.SiegeData.IsOccupied
                         && ownerGuildId is not null

@@ -36,7 +36,9 @@ public sealed class CastleSiegeTributeWithdrawAction
                 }
                 else
                 {
-                    if (amount is > 0 and <= int.MaxValue
+                    // During a requested battle, nothing of the economy is stored, so the money would come back with a canceled one.
+                    if (context.RequestedBattle is null
+                        && amount is > 0 and <= int.MaxValue
                         && amount <= context.SiegeData.TributeMoney
                         && player.TryAddMoney((int)amount))
                     {

@@ -350,7 +350,7 @@ public partial class CastleSiegePlugIn : IPeriodicTaskPlugIn, IObjectAddedToMapP
 
     /// <summary>
     /// Clears the registrations and the selected guilds of the previous cycle, if the server
-    /// wasn't running when that cycle ended.
+    /// wasn't running when that cycle ended, or a requested battle took longer.
     /// </summary>
     /// <remarks>
     /// The selected guilds are only persisted from <see cref="CastleSiegeState.Notify"/> until <see cref="CastleSiegeState.EndCycle"/>,
@@ -366,7 +366,7 @@ public partial class CastleSiegePlugIn : IPeriodicTaskPlugIn, IObjectAddedToMapP
         }
 
         logger.LogWarning(
-            "Castle Siege started in state {state} with {count} selected guilds of the previous cycle; the server wasn't running at its end. Clearing the registrations and selected guilds.",
+            "Castle Siege started in state {state} with {count} selected guilds of the previous cycle; its end was missed. Clearing the registrations and selected guilds.",
             context.CurrentState,
             context.SiegeData.Guilds.Count);
         await context.ClearRegistrationsAsync().ConfigureAwait(false);
