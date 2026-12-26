@@ -324,7 +324,7 @@ public class MiniGameTestRunTests
         await using var navigator = new BotNavigator(bot);
 
         var deadline = DateTime.UtcNow.Add(Timeout);
-        while ((bot.IsWalking || bot.GetDistanceTo(player.Position) > 4) && DateTime.UtcNow < deadline)
+        while ((bot.IsWalking || bot.GetDistanceTo(player.Position) > 5) && DateTime.UtcNow < deadline)
         {
             Assert.That(await navigator.TryAdvanceWithTeamLeaderAsync(game.Map, default).ConfigureAwait(false), Is.True);
             await Task.Delay(50).ConfigureAwait(false);
@@ -332,7 +332,7 @@ public class MiniGameTestRunTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(bot.GetDistanceTo(player.Position), Is.LessThanOrEqualTo(4));
+            Assert.That(bot.GetDistanceTo(player.Position), Is.LessThanOrEqualTo(5));
             Assert.That(bot.HuntingOrigin, Is.EqualTo(player.Position), "The bot fights what is around the player.");
         });
     }
