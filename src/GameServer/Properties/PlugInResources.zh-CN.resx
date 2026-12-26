@@ -2110,6 +2110,12 @@
   <data name="CastleSiegeRegisteredGuildListPlugIn_Description" xml:space="preserve">
     <value>向游戏客户端发送攻城战已报名战盟列表信息。</value>
   </data>
+  <data name="CastleSiegeBattleStatePlugIn_Name" xml:space="preserve">
+    <value>攻城战开战状态显示</value>
+  </data>
+  <data name="CastleSiegeBattleStatePlugIn_Description" xml:space="preserve">
+    <value>告诉游戏客户端攻城战何时开始和结束，这样玩家可以直接攻击敌方。</value>
+  </data>
   <data name="CastleSiegeJoinSidePlugIn_Name" xml:space="preserve">
     <value>攻城战阵营分配显示</value>
   </data>

@@ -799,6 +799,24 @@ namespace MUnique.OpenMU.GameServer.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Tells the game client when the Castle Siege battle starts and ends, so that the player can attack the other sides.
+        /// </summary>
+        public static string CastleSiegeBattleStatePlugIn_Description {
+            get {
+                return ResourceManager.GetString("CastleSiegeBattleStatePlugIn_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Castle Siege Battle State View.
+        /// </summary>
+        public static string CastleSiegeBattleStatePlugIn_Name {
+            get {
+                return ResourceManager.GetString("CastleSiegeBattleStatePlugIn_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Forwards an alliance master&apos;s directional guild command to same-side players..
         /// </summary>
         public static string CastleSiegeCommandPlugIn_Description {

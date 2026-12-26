@@ -70,6 +70,10 @@ public class CastleSiegePlugIn : IPeriodicTaskPlugIn, IObjectAddedToMapPlugIn, I
         {
             context.TrackPlayer(player, map);
             await this.SynchronizePlayerAsync(player, map, context).ConfigureAwait(false);
+            if (context.Configuration.CastleSiegeMapDefinition?.Number == map.Definition.Number)
+            {
+                await CastleSiegeBattleNotifier.SynchronizePlayerAsync(context, player, this._timeProvider.GetUtcNow().UtcDateTime).ConfigureAwait(false);
+            }
         }
     }
 
@@ -335,11 +339,11 @@ public class CastleSiegePlugIn : IPeriodicTaskPlugIn, IObjectAddedToMapPlugIn, I
     }
 
     /// <summary>
-    /// Broadcasts a state update to players on the Castle Siege map.
+    /// Broadcasts whether the battle is going on, after the state changed.
     /// </summary>
     /// <param name="context">The Castle Siege context.</param>
-    /// <remarks>The packet-backed implementation is added with the Castle Siege network view phase.</remarks>
-    protected virtual ValueTask BroadcastStateUpdateAsync(CastleSiegeContext context) => ValueTask.CompletedTask;
+    protected virtual ValueTask BroadcastStateUpdateAsync(CastleSiegeContext context)
+        => CastleSiegeBattleNotifier.BroadcastAsync(context, this._timeProvider.GetUtcNow().UtcDateTime);
 
     /// <summary>
     /// Clears the registrations and the selected guilds of the previous cycle, if the server

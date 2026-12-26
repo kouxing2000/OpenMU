@@ -2163,6 +2163,12 @@
   <data name="CastleSiegeRegisteredGuildListPlugIn_Description" xml:space="preserve">
     <value>Sendet die aktuellen Gildenregistrierungen von Castle Siege an den Spielclient.</value>
   </data>
+  <data name="CastleSiegeBattleStatePlugIn_Name" xml:space="preserve">
+    <value>Castle Siege: Ansicht des Kampfstatus</value>
+  </data>
+  <data name="CastleSiegeBattleStatePlugIn_Description" xml:space="preserve">
+    <value>Teilt dem Spielclient mit, wann die Schlacht von Castle Siege beginnt und endet, damit der Spieler die anderen Seiten angreifen kann.</value>
+  </data>
   <data name="CastleSiegeJoinSidePlugIn_Name" xml:space="preserve">
     <value>Castle Siege: Ansicht der Seitenzuweisung</value>
   </data>

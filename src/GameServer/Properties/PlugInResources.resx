@@ -2193,6 +2193,12 @@
   <data name="CastleSiegeRegisteredGuildListPlugIn_Description" xml:space="preserve">
     <value>Sends the current Castle Siege guild registrations to the game client.</value>
   </data>
+  <data name="CastleSiegeBattleStatePlugIn_Name" xml:space="preserve">
+    <value>Castle Siege Battle State View</value>
+  </data>
+  <data name="CastleSiegeBattleStatePlugIn_Description" xml:space="preserve">
+    <value>Tells the game client when the Castle Siege battle starts and ends, so that the player can attack the other sides.</value>
+  </data>
   <data name="CastleSiegeJoinSidePlugIn_Name" xml:space="preserve">
     <value>Castle Siege Join Side View</value>
   </data>

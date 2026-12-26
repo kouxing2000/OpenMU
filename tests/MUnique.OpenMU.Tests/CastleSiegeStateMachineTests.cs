@@ -1145,6 +1145,7 @@ public class CastleSiegeStateMachineTests
         gameContext.SetupGet(game => game.ServerTimeZone).Returns(TimeZoneInfo.Utc);
         gameContext
             .Setup(game => game.SendGlobalNotificationAsync(It.IsAny<string>()))
+        gameContext.Setup(game => game.GetPlayersAsync()).ReturnsAsync([]);
             .Callback<string>(notifications.Add)
             .Returns(ValueTask.CompletedTask);
 

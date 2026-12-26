@@ -33,6 +33,7 @@ public class CastleSiegeCrownRemoteViewTests
         Assert.That(player.Connection, Is.Null);
 
         await new CastleSiegeCrownStatePlugIn(player).ShowCrownStateAsync(true).ConfigureAwait(false);
+        await new CastleSiegeBattleStatePlugIn(player).ShowBattleStateAsync(true, TimeSpan.FromMinutes(30)).ConfigureAwait(false);
         await new CastleSiegeCrownAccessStatePlugIn(player)
             .ShowCrownAccessStateAsync(CrownAccessState.Attempt, TimeSpan.Zero)
             .ConfigureAwait(false);
@@ -44,6 +45,21 @@ public class CastleSiegeCrownRemoteViewTests
             .ConfigureAwait(false);
 
         Assert.That(output.Length, Is.EqualTo(outputLengthAfterDisconnect));
+    }
+
+    /// <summary>
+    /// Verifies that the client is told about the start with the remaining time, and about the end of the battle.
+    /// </summary>
+    [Test]
+    public async ValueTask SerializeBattleStateAsync()
+    {
+        var (player, output) = PlayerTestHelper.CreateRemotePlayer();
+        var plugIn = new CastleSiegeBattleStatePlugIn(player);
+
+        await plugIn.ShowBattleStateAsync(true, new TimeSpan(1, 29, 30)).ConfigureAwait(false);
+        await plugIn.ShowBattleStateAsync(false, TimeSpan.Zero).ConfigureAwait(false);
+
+        Assert.That(output.ToArray(), Is.EqualTo(new byte[] { 0xC1, 5, 0xB2, 0x17, 1, 0xC1, 6, 0xB2, 0x1E, 1, 30, 0xC1, 5, 0xB2, 0x17, 0 }));
     }
 
     /// <summary>
