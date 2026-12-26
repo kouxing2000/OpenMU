@@ -26,7 +26,7 @@ using MUnique.OpenMU.GameLogic.Attributes;
 ///   <item><description>
 ///     The best weapon (of the build's fighting style) and armor pieces the bot can find at its level:
 ///     monster drops whose drop level and level requirement don't exceed the character level, counted as
-///     dropped (+0, no options) - event rewards like the Archangel weapons are not found while hunting.
+///     the merchants sell them, or else as dropped (+0, no options) - event rewards like the Archangel weapons are not found while hunting.
 ///     A candidate which would raise the cost of all planned gear beyond
 ///     <see cref="CandidateBudgetPercent"/> % of the bot's points (counting what the requirements take
 ///     beyond the build's own investment) is skipped - otherwise the top set of a class (e.g. the Titan
@@ -234,20 +234,37 @@ internal static class BotGearPlanner
         var byBuild = CandidatesByConfiguration.GetValue(configuration, _ => new ConcurrentDictionary<(CharacterClass Class, int Variant), Candidate[]>());
         return byBuild.GetOrAdd(
             (characterClass, BotBuild.GetVariant(characterName)),
-            _ => configuration.Items
-                .Where(d => d.DropsFromMonsters
-                            && d.QualifiedCharacters.Contains(characterClass)
-                            && IsPlannedGear(d, includeShields: false)
-                            && (d.Group > LastWeaponGroup || BotProgression.IsPreferredWeaponGroup(characterClass, characterName, (byte)d.Group)))
-                .Select(d => ToCandidate(d, configuration, characterClass))
-                .ToArray());
+            _ => CreateCandidates(configuration, characterClass, characterName));
     }
 
-    /// <summary>The candidate as it would drop at its lowest: +0, without options.</summary>
-    private static Candidate ToCandidate(ItemDefinition definition, GameConfiguration configuration, CharacterClass characterClass)
+    private static Candidate[] CreateCandidates(GameConfiguration configuration, CharacterClass characterClass, string characterName)
     {
-        var requirements = GetBaseStatRequirements(new TemporaryItem { Definition = definition }, configuration, characterClass, out var levelRequirement);
-        return new Candidate(definition, requirements, levelRequirement);
+        var offers = configuration.Monsters
+            .Where(m => m is { ObjectKind: NpcObjectKind.PassiveNpc, MerchantStore: not null })
+            .SelectMany(m => m.MerchantStore!.Items)
+            .Where(i => i.Definition is not null)
+            .ToLookup(i => i.Definition!);
+        return configuration.Items
+            .Where(d => d.DropsFromMonsters
+                        && d.QualifiedCharacters.Contains(characterClass)
+                        && IsPlannedGear(d, includeShields: false)
+                        && (d.Group > LastWeaponGroup || BotProgression.IsPreferredWeaponGroup(characterClass, characterName, (byte)d.Group)))
+            .Select(d => ToCandidate(d, offers[d], configuration, characterClass))
+            .ToArray();
+    }
+
+    /// <summary>
+    /// The candidate as the merchants sell it, with the lowest requirements among their offers, because the bot
+    /// can count on them. If nobody sells it, as it would drop at its lowest: +0, without options.
+    /// </summary>
+    private static Candidate ToCandidate(ItemDefinition definition, IEnumerable<Item> offers, GameConfiguration configuration, CharacterClass characterClass)
+    {
+        return offers
+            .DefaultIfEmpty(new TemporaryItem { Definition = definition })
+            .Select(item => new Candidate(definition, GetBaseStatRequirements(item, configuration, characterClass, out var levelRequirement), levelRequirement))
+            .OrderBy(candidate => candidate.Requirements.Values.Sum())
+            .ThenBy(candidate => candidate.LevelRequirement)
+            .First();
     }
 
     /// <summary>The minimums of the worn gear: its requirements one item level up.</summary>
