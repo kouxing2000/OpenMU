@@ -349,6 +349,16 @@ public sealed partial class GameServer : IGameServer, IDisposable, IAsyncDisposa
         player.GuildStatus = guildStatus;
         await player.ForEachWorldObserverAsync<IAssignPlayersToGuildPlugIn>(p => p.AssignPlayerToGuildAsync(player, true), true).ConfigureAwait(false);
         await this.Context.RegisterGuildMemberAsync(player).ConfigureAwait(false);
+
+        // The players around might have come into view before the own guild was known, so it wasn't
+        // possible to tell who of them is a rival.
+        await player.InvokeViewPlugInAsync<IAssignPlayersToGuildPlugIn>(async p =>
+        {
+            if (await GetVisibleGuildMembersAsync(player).ConfigureAwait(false) is { Count: > 0 } guildMembers)
+            {
+                await p.AssignPlayersToGuildAsync(guildMembers, false).ConfigureAwait(false);
+            }
+        }).ConfigureAwait(false);
         return true;
     }
 
@@ -444,6 +454,14 @@ public sealed partial class GameServer : IGameServer, IDisposable, IAsyncDisposa
     public async ValueTask GuildHostilityChangedAsync(uint guildIdA, IReadOnlyList<uint> allianceGuildIdsA, uint guildIdB, IReadOnlyList<uint> allianceGuildIdsB, bool created)
     {
         this._gameContext.UpdateGuildHostility(guildIdA, allianceGuildIdsA, guildIdB, allianceGuildIdsB, created);
+
+        // The players who see each other have to know that they are rivals now, or not anymore.
+        foreach (var guildId in allianceGuildIdsA.Concat(allianceGuildIdsB).Distinct())
+        {
+            await this._gameContext.ForEachGuildPlayerAsync(
+                guildId,
+                member => member.ForEachWorldObserverAsync<IAssignPlayersToGuildPlugIn>(p => p.AssignPlayerToGuildAsync(member, false), false).AsTask()).ConfigureAwait(false);
+        }
     }
 
     /// <inheritdoc />
@@ -495,6 +513,13 @@ public sealed partial class GameServer : IGameServer, IDisposable, IAsyncDisposa
         {
             this.Dispose();
         }
+    }
+
+    private static async ValueTask<IList<Player>> GetVisibleGuildMembersAsync(Player player)
+    {
+        // Players see each other mutually, so the observers are the ones who are visible.
+        using var readLock = await player.ObserverLock.ReaderLockAsync().ConfigureAwait(false);
+        return player.Observers.OfType<Player>().Where(p => !ReferenceEquals(p, player) && p.GuildStatus is not null).ToList();
     }
 
     /// <summary>

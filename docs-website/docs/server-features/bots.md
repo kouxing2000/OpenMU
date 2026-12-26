@@ -548,6 +548,7 @@ are stored, listed and ranked like the ones of players, and found once.
 - The two alliances are **hostile** to each other. Their members can be attacked
   at any time without becoming a player killer. The bots never start such a fight
   outside of a war, but they defend themselves.
+  The game client shows the names of the enemies in red, and attacks them without the Ctrl key.
 
 **The leader of the allies.** With `/leader`, every player can lead the ally camp
 with any character, without level or other requirements. The character becomes the

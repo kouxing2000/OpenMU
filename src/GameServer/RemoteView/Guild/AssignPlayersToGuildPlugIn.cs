@@ -8,6 +8,7 @@ using System.Runtime.InteropServices;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.Views;
 using MUnique.OpenMU.GameLogic.Views.Guild;
+using MUnique.OpenMU.Interfaces;
 using MUnique.OpenMU.Network;
 using MUnique.OpenMU.Network.Packets.ServerToClient;
 using MUnique.OpenMU.Network.PlugIns;
@@ -96,6 +97,11 @@ public class AssignPlayersToGuildPlugIn : IAssignPlayersToGuildPlugIn
         await connection.SendAsync(Write).ConfigureAwait(false);
     }
 
+    private bool IsRival(GuildMemberStatus guildStatus)
+        => this._player.GuildStatus is { } ownGuildStatus
+           && this._player.GameContext is IGameServerContext gameContext
+           && gameContext.AreGuildsRival(ownGuildStatus.GuildId, guildStatus.GuildId);
+
     private void SetGuildPlayerBlock(AssignCharacterToGuildRef.GuildMemberRelationRef playerBlock, Player guildPlayer, bool appearsNew)
     {
         if (guildPlayer.GuildStatus is null)
@@ -105,6 +111,12 @@ public class AssignPlayersToGuildPlugIn : IAssignPlayersToGuildPlugIn
 
         playerBlock.GuildId = guildPlayer.GuildStatus.GuildId;
         playerBlock.Role = guildPlayer.GuildStatus.Position.Convert();
+        if (this.IsRival(guildPlayer.GuildStatus))
+        {
+            // The client marks the player as an enemy, who can be attacked without holding the control key.
+            playerBlock.GuildRelationship = (byte)GuildRelationship.Rival;
+        }
+
         playerBlock.PlayerId = guildPlayer.GetId(this._player);
         playerBlock.IsPlayerAppearingNew = appearsNew;
     }
