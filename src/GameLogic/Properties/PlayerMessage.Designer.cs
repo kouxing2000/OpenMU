@@ -4349,7 +4349,7 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to The attackers hold both switches. Whoever of them stays at the crown for {0} seconds takes the castle!.
+        ///   Looks up a localized string similar to The attackers hold both switches. They take the castle after {0} seconds at the crown, interruptions don't reset the time..
         /// </summary>
         public static string SiegeSwitchesTakenFormat {
             get {

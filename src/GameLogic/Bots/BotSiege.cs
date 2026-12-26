@@ -57,15 +57,16 @@ internal sealed class BotSiege
     private const int CampAdvanceForHall = 10;
 
     /// <summary>
-    /// How long the bots leave the crown to the players, after they got hold of both switches.
+    /// How long the bots leave the crown to the players, after they got hold of both switches for the first time.
     /// </summary>
-    private static readonly TimeSpan CrownPatience = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan CrownPatience = TimeSpan.FromMinutes(1);
 
     private readonly OfflinePlayer?[] _switchHolders = new OfflinePlayer?[2];
     private readonly List<BotSiegeOrder> _orders = [];
     private (Point Gate, bool IsBroken)? _camps;
     private OfflinePlayer? _crownTaker;
     private DateTime? _switchesTakenUtc;
+    private Guid? _ownerGuildId;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="BotSiege"/> class.
@@ -491,17 +492,17 @@ internal sealed class BotSiege
             }
         }
 
-        if (bots.Count == 0)
+        if (this._ownerGuildId != this.Context.MiddleOwnerGuildId)
         {
+            // The castle was taken, and the battle goes on with other attackers.
+            this._ownerGuildId = this.Context.MiddleOwnerGuildId;
             this._switchesTakenUtc = null;
         }
-        else if (this.AreSwitchesTaken)
+
+        // The players have their chance once. If it began anew each time when the attackers in the hall died, nobody might ever take the crown.
+        if (this.AreSwitchesTaken)
         {
             this._switchesTakenUtc ??= now;
-        }
-        else
-        {
-            // The attackers have been there already, or they still have to take the switches.
         }
 
         if (this._crownTaker is { } taker && !bots.Contains(taker))

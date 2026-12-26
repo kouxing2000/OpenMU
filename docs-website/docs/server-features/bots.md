@@ -668,8 +668,9 @@ The attackers have to break one gate of each of the three lines, then the portal
 the last one leads into the hall with the crown. All bots attack the same gate: the one
 which is damaged already, otherwise the closest one to the player. In the hall, two of them
 stand on the switches, and others replace them when they die. The crown is left to the
-player for two minutes; if no player takes it, a bot does. Bots which just fight beside it
-don't seal it.
+player for one minute after the attackers held both switches the first time; if no player
+takes it, a bot does. The time at the crown adds up, so it isn't lost when somebody dies
+there. Bots which just fight beside it don't seal it.
 
 The defenders who hit from a distance, like elves and wizards, stand right behind the first
 line which isn't broken, because they are the only ones who reach the attackers over a closed

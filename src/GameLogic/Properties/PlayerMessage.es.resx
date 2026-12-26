@@ -1574,7 +1574,7 @@ Extensiones de inventario: {18}</value>
     <value>nadie</value>
   </data>
   <data name="SiegeSwitchesTakenFormat" xml:space="preserve">
-    <value>Los atacantes ocupan ambos interruptores. ¡Quien permanezca {0} segundos junto a la corona toma el castillo!</value>
+    <value>Los atacantes ocupan ambos interruptores. Toman el castillo tras {0} segundos junto a la corona; las interrupciones no reinician el tiempo.</value>
   </data>
   <data name="SiegeUsage" xml:space="preserve">
     <value>Usa /siege para atacar el castillo, /siege defend para defenderlo, /siege status para ver la situación y /siege stop para terminarlo.</value>

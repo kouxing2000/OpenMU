@@ -1427,7 +1427,7 @@
     <value>没人</value>
   </data>
   <data name="SiegeSwitchesTakenFormat" xml:space="preserve">
-    <value>攻方占住了两个开关！攻方有人在皇冠旁守住 {0} 秒就能夺城。</value>
+    <value>攻方占住了两个开关！在皇冠旁累计守住 {0} 秒就能夺城，中断不清零。</value>
   </data>
   <data name="SiegeUsage" xml:space="preserve">
     <value>/siege 攻城，/siege defend 守城，/siege status 查看战况，/siege stop 结束。</value>

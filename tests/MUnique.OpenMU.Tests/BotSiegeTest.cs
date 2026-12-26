@@ -408,15 +408,45 @@ internal class BotSiegeTest
         environment.Siege.IsCrownAvailable = true;
         await environment.Handler.UpdateAsync(environment.Now).ConfigureAwait(false);
         Assert.That(GetHolders(), Has.Count.EqualTo(2), "The player should get the crown.");
-        await environment.Handler.UpdateAsync(environment.Now.AddSeconds(121)).ConfigureAwait(false);
+        await environment.Handler.UpdateAsync(environment.Now.AddSeconds(61)).ConfigureAwait(false);
         Assert.That(GetHolders(), Has.Count.EqualTo(3), "The player doesn't want the crown.");
         Assert.That(battle.Orders.Count(order => order.Task is { HoldsPlace: true } task && BotSiegeField.GetDistance(task.Place, battle.Field.Crown) <= 1), Is.EqualTo(1));
 
         await environment.PlaceAsync(environment.Host, battle.Field.GetPlaceInHall(battle.Field.Crown, 0, 1, 0)).ConfigureAwait(false);
-        await environment.Handler.UpdateAsync(environment.Now.AddSeconds(122)).ConfigureAwait(false);
+        await environment.Handler.UpdateAsync(environment.Now.AddSeconds(62)).ConfigureAwait(false);
         Assert.That(GetHolders(), Has.Count.EqualTo(2), "The player is at the crown now.");
 
         List<OfflinePlayer> GetHolders() => battle.Orders.Where(order => order is { IsAttacker: true, Task.HoldsPlace: true }).Select(order => order.Bot).ToList();
+    }
+
+    /// <summary>
+    /// Tests that the crown isn't left to the player for another while when all attackers in the hall died meanwhile.
+    /// Otherwise, nobody would ever take it when the defenders are strong.
+    /// </summary>
+    [Test]
+    public async ValueTask CrownIsTakenAfterAttackersDiedInHallAsync()
+    {
+        var environment = await CreateBattleInHallAsync().ConfigureAwait(false);
+        var battle = environment.Battle;
+        var attackers = battle.Orders.Where(order => order.IsAttacker && battle.Field.IsInHall(order.Bot.Position)).ToList();
+        Assert.That(attackers, Is.Not.Empty);
+
+        environment.Siege.IsCrownAvailable = true;
+        await environment.Handler.UpdateAsync(environment.Now).ConfigureAwait(false);
+        Assert.That(HasCrownTaker(), Is.False, "The player should get the crown.");
+
+        environment.Siege.IsCrownAvailable = false;
+        attackers.ForEach(order => order.Bot.IsAlive = false);
+        await environment.Handler.UpdateAsync(environment.Now.AddSeconds(30)).ConfigureAwait(false);
+        Assert.That(attackers, Has.All.Matches<BotSiegeOrder>(order => order.Task is null));
+
+        attackers.ForEach(order => order.Bot.IsAlive = true);
+        await environment.Handler.UpdateAsync(environment.Now.AddSeconds(59)).ConfigureAwait(false);
+        Assert.That(HasCrownTaker(), Is.False);
+        await environment.Handler.UpdateAsync(environment.Now.AddSeconds(61)).ConfigureAwait(false);
+        Assert.That(HasCrownTaker(), Is.True, "The player had the time to take it.");
+
+        bool HasCrownTaker() => attackers.Any(order => order.Task is { HoldsPlace: true } task && BotSiegeField.GetDistance(task.Place, battle.Field.Crown) <= 1);
     }
 
     /// <summary>
@@ -444,7 +474,7 @@ internal class BotSiegeTest
         await environment.PlaceAsync(environment.Host, new Point(175, 203)).ConfigureAwait(false);
         siege.IsCrownAvailable = true;
         await environment.Handler.UpdateAsync(environment.Now).ConfigureAwait(false);
-        await environment.Handler.UpdateAsync(environment.Now.AddSeconds(121)).ConfigureAwait(false);
+        await environment.Handler.UpdateAsync(environment.Now.AddSeconds(61)).ConfigureAwait(false);
         var taker = battle.Orders.Single(order => order is { IsAttacker: true, Task.HoldsPlace: true } && BotSiegeField.GetDistance(order.Task!.Place, battle.Field.Crown) <= 1).Bot;
         await environment.PlaceAsync(taker, place).ConfigureAwait(false);
         await intelligence.TickAsync().ConfigureAwait(false);

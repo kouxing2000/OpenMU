@@ -1574,7 +1574,7 @@ Inventory Extensions: {18}</value>
     <value>nobody</value>
   </data>
   <data name="SiegeSwitchesTakenFormat" xml:space="preserve">
-    <value>The attackers hold both switches. Whoever of them stays at the crown for {0} seconds takes the castle!</value>
+    <value>The attackers hold both switches. They take the castle after {0} seconds at the crown, interruptions don't reset the time.</value>
   </data>
   <data name="SiegeUsage" xml:space="preserve">
     <value>Use /siege to attack the castle, /siege defend to defend it, /siege status to see how it goes, and /siege stop to end it.</value>
