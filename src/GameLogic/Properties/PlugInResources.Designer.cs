@@ -9936,6 +9936,12 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         /// <summary>Gets the localized LookChatCommandPlugIn_Description text.</summary>
         public static string LookChatCommandPlugIn_Description => ResourceManager.GetString("LookChatCommandPlugIn_Description", resourceCulture)!;
 
+        /// <summary>Gets the localized RegularTeamAtLoginPlugIn_Description text.</summary>
+        public static string RegularTeamAtLoginPlugIn_Description => ResourceManager.GetString("RegularTeamAtLoginPlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized RegularTeamAtLoginPlugIn_Name text.</summary>
+        public static string RegularTeamAtLoginPlugIn_Name => ResourceManager.GetString("RegularTeamAtLoginPlugIn_Name", resourceCulture)!;
+
         /// <summary>Gets the localized LookChatCommandPlugIn_Name text.</summary>
         public static string LookChatCommandPlugIn_Name => ResourceManager.GetString("LookChatCommandPlugIn_Name", resourceCulture)!;
 

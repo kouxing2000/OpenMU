@@ -30,6 +30,7 @@ public class TeamChatCommandPlugIn : ChatCommandPlugInBase<TeamChatCommandArgs>
     /// <inheritdoc/>
     protected override async ValueTask DoHandleCommandAsync(Player player, TeamChatCommandArgs arguments)
     {
+        RegularTeamAtLoginPlugIn.Cancel(player);
         if (string.Equals(arguments.Bots, "off", StringComparison.OrdinalIgnoreCase))
         {
             var message = await BotTeamHandler.DismissAsync(player).ConfigureAwait(false)
@@ -74,7 +75,10 @@ public class TeamChatCommandPlugIn : ChatCommandPlugInBase<TeamChatCommandArgs>
                 if (result.NewRegulars.Count > 0)
                 {
                     await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamRegularsFormat), string.Join(", ", result.NewRegulars.Select(member => member.Name))).ConfigureAwait(false);
-                    await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamRegularsHowTo)).ConfigureAwait(false);
+                    var howTo = player.GameContext.PlugInManager.IsPlugInActive(typeof(RegularTeamAtLoginPlugIn))
+                        ? nameof(PlayerMessage.TeamRegularsAtLogin)
+                        : nameof(PlayerMessage.TeamRegularsHowTo);
+                    await player.ShowLocalizedBlueMessageAsync(howTo).ConfigureAwait(false);
                 }
 
                 await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamHowTo)).ConfigureAwait(false);

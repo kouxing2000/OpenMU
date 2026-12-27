@@ -2275,6 +2275,12 @@
   <data name="SoccerChatCommandPlugIn_Description" xml:space="preserve">
     <value>处理聊天命令 /soccer [每队人数]：挑选等级相近的电脑玩家组成两队，在足球场开始比赛。/soccer off 结束比赛。</value>
   </data>
+  <data name="RegularTeamAtLoginPlugIn_Name" xml:space="preserve">
+    <value>固定班底自动归队</value>
+  </data>
+  <data name="RegularTeamAtLoginPlugIn_Description" xml:space="preserve">
+    <value>角色每次进入游戏，他的固定班底就自动加入队伍，不用输入 /team。要先在电脑玩家的设置里打开固定班底。</value>
+  </data>
   <data name="TeamChatCommandPlugIn_Name" xml:space="preserve">
     <value>小队聊天命令</value>
   </data>

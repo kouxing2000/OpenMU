@@ -25,8 +25,9 @@ internal static class BotTeamHandler
     /// </summary>
     /// <param name="leader">The player who leads the team.</param>
     /// <param name="count">The wanted number of bots, or <c>null</c> to fill the party.</param>
+    /// <param name="onlyRegulars">If set to <c>true</c>, only the regular team comes back (see <see cref="BotRegularTeam"/>), and the other bots of the party stay as they are.</param>
     /// <returns>The result.</returns>
-    public static async ValueTask<BotTeamResult> FormAsync(Player leader, int? count)
+    public static async ValueTask<BotTeamResult> FormAsync(Player leader, int? count, bool onlyRegulars = false)
     {
         if (!leader.IsAlive
             || leader.PlayerState.CurrentState != PlayerState.EnteredWorld
@@ -50,11 +51,12 @@ internal static class BotTeamHandler
             return new BotTeamResult(BotTeamStatus.PartyIsFull, []);
         }
 
-        foreach (var bot in team)
+        foreach (var bot in team.Where(bot => !onlyRegulars || bot.RegularLeaderName == leader.Name))
         {
             bot.IsTeamMember = true;
         }
 
+        var joined = new List<OfflinePlayer>();
         var wanted = Math.Clamp((count ?? int.MaxValue) - team.Count, 0, Math.Max(freePlaces, 0));
         if (wanted > 0)
         {
@@ -62,12 +64,17 @@ internal static class BotTeamHandler
             var bots = (await BotGuildFounder.GetBotsAsync(gameContext).ConfigureAwait(false)).Where(BotPartyHandler.IsAvailable).ToList();
             var camps = BotCamps.Get(gameContext);
             var picked = BotTeamPicker.Pick(leader, members, bots.Where(bot => bot.RegularLeaderName == leader.Name), camps, wanted);
-            picked.AddRange(BotTeamPicker.Pick(leader, [.. members, .. picked], bots.Where(bot => bot.RegularLeaderName is null && bot.FormerRegularLeaderName != leader.Name), camps, wanted - picked.Count));
+            if (!onlyRegulars)
+            {
+                picked.AddRange(BotTeamPicker.Pick(leader, [.. members, .. picked], bots.Where(bot => bot.RegularLeaderName is null && bot.FormerRegularLeaderName != leader.Name), camps, wanted - picked.Count));
+            }
+
             foreach (var bot in picked)
             {
                 if (await JoinAsync(leader, bot).ConfigureAwait(false))
                 {
                     team.Add(bot);
+                    joined.Add(bot);
                 }
             }
         }
@@ -77,10 +84,15 @@ internal static class BotTeamHandler
             return new BotTeamResult(BotTeamStatus.NobodyIsFree, []);
         }
 
-        leader.Logger.LogInformation("Team of '{Player}': {Members}.", leader.Name, string.Join(", ", team.Select(bot => $"{bot.Name} ({bot.Level})")));
+        if (joined.Count > 0 || !onlyRegulars)
+        {
+            leader.Logger.LogInformation("Team of '{Player}': {Members}.", leader.Name, string.Join(", ", team.Select(bot => $"{bot.Name} ({bot.Level})")));
+        }
+
         return new BotTeamResult(BotTeamStatus.Success, team)
         {
-            NewRegulars = await BotRegularTeam.AddAsync(leader, team).ConfigureAwait(false),
+            Joined = joined,
+            NewRegulars = onlyRegulars ? [] : await BotRegularTeam.AddAsync(leader, team).ConfigureAwait(false),
         };
     }
 

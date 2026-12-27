@@ -8,6 +8,8 @@ using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.Bots;
 using MUnique.OpenMU.GameLogic.PlayerActions.Messenger;
+using MUnique.OpenMU.GameLogic.PlugIns;
+using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
 using MUnique.OpenMU.Tests.QuestScenarios;
 
 /// <summary>
@@ -170,6 +172,86 @@ internal class BotRegularTeamTest
         Assert.That(team.Members, Has.Count.EqualTo(4));
         Assert.That(team.NewRegulars, Is.Empty);
         Assert.That(team.Members.Select(bot => bot.RegularLeaderName), Is.All.Null);
+    }
+
+    /// <summary>
+    /// Tests that only the regulars come by themselves when their leader enters the game, and that nobody is called
+    /// before the player could get the old party back.
+    /// </summary>
+    [Test]
+    public async ValueTask RegularsComeAtLoginAsync()
+    {
+        await using var scenario = await CreateScenarioAsync(30).ConfigureAwait(false);
+        await CreateCompanionsAsync(scenario).ConfigureAwait(false);
+        var regulars = (await BotTeamHandler.FormAsync(scenario.Player, 2).ConfigureAwait(false)).Members;
+        await BotTeamHandler.DismissAsync(scenario.Player).ConfigureAwait(false);
+        var plugIn = await EnterGameAsync(scenario).ConfigureAwait(false);
+
+        await plugIn.UpdateAsync(scenario.GameContext, DateTime.UtcNow).ConfigureAwait(false);
+        Assert.That(scenario.Player.Party, Is.Null);
+
+        await plugIn.UpdateAsync(scenario.GameContext, DateTime.UtcNow + RegularTeamAtLoginPlugIn.FirstCallDelay).ConfigureAwait(false);
+        Assert.That(scenario.Player.Party?.PartyMaster, Is.SameAs(scenario.Player));
+        Assert.That(scenario.Player.Party?.PartyList.Skip(1), Is.EquivalentTo(regulars));
+        Assert.That(regulars.Select(bot => bot.IsTeamMember), Is.All.True);
+
+        // They aren't called again, so the player can send them away.
+        await BotTeamHandler.DismissAsync(scenario.Player).ConfigureAwait(false);
+        await plugIn.UpdateAsync(scenario.GameContext, DateTime.UtcNow + TimeSpan.FromMinutes(1)).ConfigureAwait(false);
+        Assert.That(scenario.Player.Party, Is.Null);
+    }
+
+    /// <summary>
+    /// Tests that a regular which enters the game after its leader comes, too, but not after a long time.
+    /// </summary>
+    /// <param name="minutes">The number of minutes until the regular is there.</param>
+    /// <param name="expectedCount">The expected number of regulars in the party.</param>
+    [TestCase(1, 2)]
+    [TestCase(10, 1)]
+    public async ValueTask LateRegularIsCalledForAWhileAsync(int minutes, int expectedCount)
+    {
+        await using var scenario = await CreateScenarioAsync(30).ConfigureAwait(false);
+        await CreateCompanionsAsync(scenario).ConfigureAwait(false);
+        var regulars = (await BotTeamHandler.FormAsync(scenario.Player, 2).ConfigureAwait(false)).Members;
+        await BotTeamHandler.DismissAsync(scenario.Player).ConfigureAwait(false);
+        var plugIn = await EnterGameAsync(scenario).ConfigureAwait(false);
+
+        regulars[0].IsAlive = false;
+        await plugIn.UpdateAsync(scenario.GameContext, DateTime.UtcNow + TimeSpan.FromSeconds(10)).ConfigureAwait(false);
+        Assert.That(scenario.Player.Party?.PartyList.Skip(1), Is.EqualTo(new[] { regulars[1] }));
+
+        var later = DateTime.UtcNow + TimeSpan.FromMinutes(minutes);
+        await plugIn.UpdateAsync(scenario.GameContext, later - TimeSpan.FromSeconds(10)).ConfigureAwait(false);
+        regulars[0].IsAlive = true;
+        await plugIn.UpdateAsync(scenario.GameContext, later).ConfigureAwait(false);
+        Assert.That(scenario.Player.Party?.PartyList.OfType<BotPlayer>().Count(), Is.EqualTo(expectedCount));
+    }
+
+    /// <summary>
+    /// Tests that the command to send the team away also stops the call, and that nobody comes to a character without a regular team.
+    /// </summary>
+    [Test]
+    public async ValueTask NobodyComesUnwantedAsync()
+    {
+        await using var scenario = await CreateScenarioAsync(30).ConfigureAwait(false);
+        await CreateCompanionsAsync(scenario).ConfigureAwait(false);
+        var plugIn = await EnterGameAsync(scenario).ConfigureAwait(false);
+        await plugIn.UpdateAsync(scenario.GameContext, DateTime.UtcNow + TimeSpan.FromSeconds(10)).ConfigureAwait(false);
+        Assert.That(scenario.Player.Party, Is.Null);
+
+        await BotTeamHandler.FormAsync(scenario.Player, 2).ConfigureAwait(false);
+        await BotTeamHandler.DismissAsync(scenario.Player).ConfigureAwait(false);
+        await EnterGameAsync(scenario).ConfigureAwait(false);
+        await new TeamChatCommandPlugIn().HandleCommandAsync(scenario.Player, "/team off").ConfigureAwait(false);
+        await plugIn.UpdateAsync(scenario.GameContext, DateTime.UtcNow + TimeSpan.FromSeconds(10)).ConfigureAwait(false);
+        Assert.That(scenario.Player.Party, Is.Null);
+    }
+
+    private static async ValueTask<RegularTeamAtLoginPlugIn> EnterGameAsync(QuestScenario scenario)
+    {
+        var plugIn = scenario.GameContext.PlugInManager.GetActivePlugInsOf<IPlayerStateChangedPlugIn>().OfType<RegularTeamAtLoginPlugIn>().Single();
+        await plugIn.PlayerStateChangedAsync(scenario.Player, PlayerState.CharacterSelection, PlayerState.EnteredWorld).ConfigureAwait(false);
+        return plugIn;
     }
 
     private static async ValueTask<QuestScenario> CreateScenarioAsync(short level)

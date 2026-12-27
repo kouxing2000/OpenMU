@@ -1462,6 +1462,9 @@ Extensiones de inventario: {18}</value>
   <data name="TeamRegularsFormat" xml:space="preserve">
     <value>Tu equipo fijo: {0}.</value>
   </data>
+  <data name="TeamRegularsAtLogin" xml:space="preserve">
+    <value>Se unirán a ti cada vez que entres en el juego. Para recibir a otro, borra a uno de tu lista de amigos.</value>
+  </data>
   <data name="TeamRegularsHowTo" xml:space="preserve">
     <value>Serán los primeros en venir cuando los llames. Para recibir a otro, borra a uno de tu lista de amigos.</value>
   </data>

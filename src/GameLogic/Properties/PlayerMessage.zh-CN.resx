@@ -234,6 +234,9 @@
   <data name="TeamRegularsFormat" xml:space="preserve">
     <value>固定班底：{0}。</value>
   </data>
+  <data name="TeamRegularsAtLogin" xml:space="preserve">
+    <value>以后你一进游戏，他们就自动归队。想换人就删好友。</value>
+  </data>
   <data name="TeamRegularsHowTo" xml:space="preserve">
     <value>以后 /team 优先叫回他们，想换人就删好友。</value>
   </data>

@@ -4187,6 +4187,15 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to They join you whenever you enter the game. To get somebody else, delete one from your friend list..
+        /// </summary>
+        public static string TeamRegularsAtLogin {
+            get {
+                return ResourceManager.GetString("TeamRegularsAtLogin", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to They come first at your next calls. To get somebody else, delete one from your friend list..
         /// </summary>
         public static string TeamRegularsHowTo {

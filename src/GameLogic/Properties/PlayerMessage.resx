@@ -1462,6 +1462,9 @@ Inventory Extensions: {18}</value>
   <data name="TeamRegularsFormat" xml:space="preserve">
     <value>Your regular team: {0}.</value>
   </data>
+  <data name="TeamRegularsAtLogin" xml:space="preserve">
+    <value>They join you whenever you enter the game. To get somebody else, delete one from your friend list.</value>
+  </data>
   <data name="TeamRegularsHowTo" xml:space="preserve">
     <value>They come first at your next calls. To get somebody else, delete one from your friend list.</value>
   </data>

@@ -1462,6 +1462,9 @@ Extensões de inventário: {18}</value>
   <data name="TeamRegularsFormat" xml:space="preserve">
     <value>A sua equipa fixa: {0}.</value>
   </data>
+  <data name="TeamRegularsAtLogin" xml:space="preserve">
+    <value>Eles se juntarão a você sempre que entrar no jogo. Para receber outro, apague um da sua lista de amigos.</value>
+  </data>
   <data name="TeamRegularsHowTo" xml:space="preserve">
     <value>Serão os primeiros a vir quando os chamar. Para receber outro, apague um da sua lista de amigos.</value>
   </data>

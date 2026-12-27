@@ -2820,6 +2820,12 @@
   <data name="SoccerChatCommandPlugIn_Description" xml:space="preserve">
     <value>Handles the chat command '/soccer [players per team]'. Puts together two teams of bots with a similar level, and starts a match on the soccer field. '/soccer off' ends it.</value>
   </data>
+  <data name="RegularTeamAtLoginPlugIn_Name" xml:space="preserve">
+    <value>Regular team at login</value>
+  </data>
+  <data name="RegularTeamAtLoginPlugIn_Description" xml:space="preserve">
+    <value>Brings the regular team of a character into its party whenever it enters the game. It only works with the option for regular teams of the bots.</value>
+  </data>
   <data name="TeamChatCommandPlugIn_Name" xml:space="preserve">
     <value>Team chat command</value>
   </data>

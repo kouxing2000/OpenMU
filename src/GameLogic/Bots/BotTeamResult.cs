@@ -14,6 +14,11 @@ using MUnique.OpenMU.GameLogic.Offline;
 internal sealed record BotTeamResult(BotTeamStatus Status, IReadOnlyList<OfflinePlayer> Members)
 {
     /// <summary>
+    /// Gets the members which weren't in the party before.
+    /// </summary>
+    public IReadOnlyList<OfflinePlayer> Joined { get; init; } = [];
+
+    /// <summary>
     /// Gets the bots which belong to the regular team of the player from now on, see <see cref="BotRegularTeam"/>.
     /// </summary>
     public IReadOnlyList<OfflinePlayer> NewRegulars { get; init; } = [];

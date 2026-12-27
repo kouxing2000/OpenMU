@@ -102,7 +102,10 @@ internal static class BotRegularTeam
     /// <summary>
     /// Counts the bots of the regular team, also the ones which aren't in the game at the moment.
     /// </summary>
-    private static async ValueTask<int> CountAsync(IGameContext gameContext, Guid characterId)
+    /// <param name="gameContext">The game context.</param>
+    /// <param name="characterId">The identifier of the character who leads the team.</param>
+    /// <returns>The number of bots.</returns>
+    public static async ValueTask<int> CountAsync(IGameContext gameContext, Guid characterId)
     {
         using var friendContext = gameContext.PersistenceContextProvider.CreateNewFriendServerContext();
         var friends = (await friendContext.GetFriendNamesAsync(characterId).ConfigureAwait(false)).ToList();
