@@ -175,14 +175,33 @@ internal static class BotChatComposer
 
     /// <summary>
     /// Determines whether the message mentions the name as a whole word, ignoring case and
-    /// punctuation - "hi Serael!" mentions Serael, "Seraelion" does not.
+    /// punctuation - "hi Serael!" mentions Serael, "Seraelion" does not. Chinese and Japanese don't separate
+    /// their words, so such a name is found anywhere in the message.
     /// </summary>
     /// <param name="message">The chat message.</param>
     /// <param name="name">The character name.</param>
     /// <returns><c>true</c>, if the message mentions the name.</returns>
     internal static bool MentionsName(string message, string name)
-        => Normalize(name) is { Length: > 0 } normalizedName
-           && $" {Normalize(message)} ".Contains($" {normalizedName} ", StringComparison.Ordinal);
+    {
+        var normalizedName = Normalize(name);
+        if (normalizedName.Length == 0)
+        {
+            return false;
+        }
+
+        var normalizedMessage = Normalize(message);
+        for (var start = normalizedMessage.IndexOf(normalizedName, StringComparison.Ordinal);
+             start >= 0;
+             start = normalizedMessage.IndexOf(normalizedName, start + 1, StringComparison.Ordinal))
+        {
+            if (IsWordBoundary(normalizedMessage, start) && IsWordBoundary(normalizedMessage, start + normalizedName.Length))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /// <summary>
     /// Determines whether the message contains one of the comma-separated keywords as whole words,
@@ -265,6 +284,22 @@ internal static class BotChatComposer
         candidates.RemoveAll(candidate => ReferenceEquals(candidate, previous));
         return candidates;
     }
+
+    /// <summary>
+    /// Determines whether a word can start or end at the index of a normalized text.
+    /// </summary>
+    private static bool IsWordBoundary(string text, int index)
+        => index == 0
+           || index == text.Length
+           || !IsLetterOfSeparatedWord(text[index - 1])
+           || !IsLetterOfSeparatedWord(text[index]);
+
+    /// <summary>
+    /// Determines whether the character belongs to a script which separates its words by spaces, unlike the
+    /// Japanese syllables and the Chinese characters.
+    /// </summary>
+    private static bool IsLetterOfSeparatedWord(char character)
+        => character is not (' ' or (>= '\u3040' and <= '\u30ff') or (>= '\u3400' and <= '\u4dbf') or (>= '\u4e00' and <= '\u9fff'));
 
     private static IEnumerable<string> GetKeywords(string? keywords)
         => (keywords ?? string.Empty)

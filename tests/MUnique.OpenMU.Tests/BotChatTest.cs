@@ -538,6 +538,24 @@ public class BotChatTest
     }
 
     /// <summary>
+    /// A bot notices a Chinese name without spaces around it. The Latin letters of a mixed name still have to be a whole word.
+    /// </summary>
+    /// <param name="message">The message.</param>
+    /// <param name="name">The name.</param>
+    /// <param name="expected">The expected result.</param>
+    [TestCase("夜无痕你好", "夜无痕", true)]
+    [TestCase("你好，夜无痕！", "夜无痕", true)]
+    [TestCase("夜里有风", "夜无痕", false)]
+    [TestCase("小k来打怪", "小K", true)]
+    [TestCase("小King来打怪", "小K", false)]
+    [TestCase("叫Serael过来", "Serael", true)]
+    [TestCase("小King和小K", "小K", true)]
+    public void RecognizesChineseNames(string message, string name, bool expected)
+    {
+        Assert.That(BotChatComposer.MentionsName(message, name), Is.EqualTo(expected));
+    }
+
+    /// <summary>
     /// The default configuration knows the basic small talk: a "how are you" gets a fitting answer.
     /// </summary>
     [Test]
