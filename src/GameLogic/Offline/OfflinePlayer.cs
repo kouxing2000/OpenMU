@@ -212,6 +212,18 @@ public class OfflinePlayer : Player
     internal bool IsTeamMember { get; set; }
 
     /// <summary>
+    /// Gets or sets the name of the character to whose regular team the bot belongs, or <c>null</c> if it belongs
+    /// to nobody, see <see cref="Bots.BotRegularTeam"/>.
+    /// </summary>
+    internal string? RegularLeaderName { get; set; }
+
+    /// <summary>
+    /// Gets or sets the name of the character which sent the bot away from its regular team, so that it gets
+    /// somebody else at the next call.
+    /// </summary>
+    internal string? FormerRegularLeaderName { get; set; }
+
+    /// <summary>
     /// Gets the least range in which the bot looks for monsters, no matter what its settings say.
     /// </summary>
     internal byte MinimumHuntingRange => this.IsTeamMember ? (byte)Bots.BotMuHelperSettings.TeamHuntingRange : (byte)0;

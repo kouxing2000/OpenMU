@@ -566,15 +566,15 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
     private async ValueTask SpawnCompanionsAsync(GameContext gameContext, ServerState state, BotConfiguration configuration, ILogger logger)
     {
         var companions = state.Manager.Bots.Where(BotCompanions.IsCompanion).ToList();
-        var levels = companions
+        var withStages = companions
             .GroupBy(bot => bot.Account)
-            .Select(account => account.Select(bot => (bot.SelectedCharacter?.CharacterSlot ?? 0, bot.Level)).ToList())
-            .Where(BotCompanions.HasStages)
-            .SelectMany(account => account.Select(character => character.Level))
+            .Where(account => BotCompanions.HasStages(account.Select(bot => (bot.SelectedCharacter?.CharacterSlot ?? 0, bot.Level))))
+            .SelectMany(account => account)
             .ToList();
+        var levels = withStages.Where(bot => bot.RegularLeaderName is null).Select(bot => bot.Level).ToList();
         if (configuration.CompanionMaximumLevel <= 0
             || state.Partition is not { IsGenerator: true }
-            || (companions.Count > 0 && BotCompanions.GetMissing(configuration.CompanionMaximumLevel, configuration.CompanionsPerStage, levels).Sum() == 0))
+            || (companions.Count > 0 && BotCompanions.GetMissing(configuration.CompanionMaximumLevel, configuration.CompanionsPerStage, levels, withStages.Count - levels.Count).Sum() == 0))
         {
             return;
         }

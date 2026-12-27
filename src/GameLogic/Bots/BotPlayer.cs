@@ -61,7 +61,14 @@ public sealed class BotPlayer : OfflinePlayer
     public bool AwaitsFaultRestart { get; set; }
 
     /// <inheritdoc />
-    internal override bool IsGainingExperience => !BotCompanions.IsCompanion(this) || BotPartyHandler.HasHumanCompanion(this);
+    /// <remarks>
+    /// A member of a regular team stays at the level of its leader: it only catches up while the leader plays without it.
+    /// </remarks>
+    internal override bool IsGainingExperience
+        => BotPartyHandler.HasHumanCompanion(this)
+           || (this.RegularLeaderName is { } leaderName
+               ? this.GameContext.GetPlayerByCharacterName(leaderName) is { } leader && this.Level < leader.Level
+               : !BotCompanions.IsCompanion(this));
 
     /// <inheritdoc />
     /// <remarks>

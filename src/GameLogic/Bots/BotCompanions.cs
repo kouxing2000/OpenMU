@@ -78,11 +78,12 @@ internal static class BotCompanions
     /// <param name="maximumLevel">The highest level for which there should be companions.</param>
     /// <param name="companionsPerStage">The number of companions which should be ready per stage.</param>
     /// <param name="levels">The levels of the existing companions, of the accounts which have stages.</param>
+    /// <param name="regularsCount">The number of other companions, which belong to the regular team of a character. They need a replacement.</param>
     /// <returns>The number of missing companions, in the order of <see cref="GetStages"/>.</returns>
-    public static IReadOnlyList<int> GetMissing(int maximumLevel, int companionsPerStage, IReadOnlyCollection<int> levels)
+    public static IReadOnlyList<int> GetMissing(int maximumLevel, int companionsPerStage, IReadOnlyCollection<int> levels, int regularsCount = 0)
     {
         var stages = GetStages(maximumLevel);
-        var free = Math.Max(0, (stages.Count * companionsPerStage * MaximumSurplusFactor) - levels.Count);
+        var free = Math.Max(0, (stages.Count * companionsPerStage * MaximumSurplusFactor) - levels.Count - regularsCount);
         var result = new List<int>();
         foreach (var (minimum, maximum) in stages)
         {

@@ -54,8 +54,8 @@ public class TeamChatCommandPlugIn : ChatCommandPlugInBase<TeamChatCommandArgs>
             count = number;
         }
 
-        var (status, members) = await BotTeamHandler.FormAsync(player, count).ConfigureAwait(false);
-        switch (status)
+        var result = await BotTeamHandler.FormAsync(player, count).ConfigureAwait(false);
+        switch (result.Status)
         {
             case BotTeamStatus.PlayerIsBusy:
                 await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamPlayerIsBusy)).ConfigureAwait(false);
@@ -70,7 +70,12 @@ public class TeamChatCommandPlugIn : ChatCommandPlugInBase<TeamChatCommandArgs>
                 await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamNobodyIsFree)).ConfigureAwait(false);
                 break;
             default:
-                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamFormedFormat), string.Join(", ", members.Select(member => $"{member.Name} {member.Level}"))).ConfigureAwait(false);
+                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamFormedFormat), string.Join(", ", result.Members.Select(member => $"{member.Name} {member.Level}"))).ConfigureAwait(false);
+                if (result.NewRegulars.Count > 0)
+                {
+                    await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamRegularsFormat), string.Join(", ", result.NewRegulars.Select(member => member.Name))).ConfigureAwait(false);
+                }
+
                 await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamHowTo)).ConfigureAwait(false);
                 break;
         }

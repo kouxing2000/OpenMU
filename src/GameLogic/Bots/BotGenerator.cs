@@ -223,6 +223,7 @@ internal sealed class BotGenerator
         using var context = this._gameContext.PersistenceContextProvider.CreateNewPlayerContext(gameConfiguration);
         var characters = new List<(string LoginName, byte Slot)>();
         var companions = new List<(int Level, CharacterClass? Class, string Name)>();
+        var regularsCount = 0;
         var usedGear = new Dictionary<ItemDefinition, int>();
         var accountIndex = 1;
         while (await context.GetAccountByLoginNameAsync(BotCompanions.GetLoginName(accountIndex), cancellationToken).ConfigureAwait(false) is { } account)
@@ -230,7 +231,17 @@ internal sealed class BotGenerator
             var levels = account.Characters.ToDictionary(character => character.CharacterSlot, character => (int)(character.Attributes.FirstOrDefault(a => a.Definition == Stats.Level)?.Value ?? 1));
             if (BotCompanions.HasStages(levels.Select(entry => (entry.Key, entry.Value))))
             {
-                companions.AddRange(account.Characters.Select(character => (levels[character.CharacterSlot], character.CharacterClass, character.Name)));
+                foreach (var character in account.Characters)
+                {
+                    if (await BotRegularTeam.FindLeaderNameAsync(this._gameContext, character.Id).ConfigureAwait(false) is null)
+                    {
+                        companions.Add((levels[character.CharacterSlot], character.CharacterClass, character.Name));
+                    }
+                    else
+                    {
+                        regularsCount++;
+                    }
+                }
             }
 
             foreach (var character in account.Characters)
@@ -245,7 +256,7 @@ internal sealed class BotGenerator
         var resetConfiguration = BotResetHandler.GetResetConfiguration(this._gameContext);
         var reservedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var stages = BotCompanions.GetStages(maximumLevel);
-        var missing = BotCompanions.GetMissing(maximumLevel, companionsPerStage, companions.Select(companion => companion.Level).ToList());
+        var missing = BotCompanions.GetMissing(maximumLevel, companionsPerStage, companions.Select(companion => companion.Level).ToList(), regularsCount);
         for (var i = 0; i < missing.Max(); i++)
         {
             cancellationToken.ThrowIfCancellationRequested();

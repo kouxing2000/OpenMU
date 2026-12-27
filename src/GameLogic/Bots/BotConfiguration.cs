@@ -158,6 +158,13 @@ public class BotConfiguration
     public bool EqualFights { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether each character has a regular team: the bots which came at its first
+    /// call come first at the next calls, too, and don't join the team of another character (see <see cref="BotRegularTeam"/>).
+    /// </summary>
+    [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_RegularTeams_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_RegularTeams_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]
+    public bool RegularTeams { get; set; }
+
+    /// <summary>
     /// Gets or sets the highest number of bots which attack in a castle siege started by a player.
     /// </summary>
     [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_SiegeMaximumAttackers_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_SiegeMaximumAttackers_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]

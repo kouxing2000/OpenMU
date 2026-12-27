@@ -1411,6 +1411,9 @@ Inventory Extensions: {18}</value>
   <data name="TeamFormedFormat" xml:space="preserve">
     <value>Your team: {0}.</value>
   </data>
+  <data name="TeamRegularsFormat" xml:space="preserve">
+    <value>Your regular team from now on: {0}. They come first at your next calls. Delete one from your friend list to get somebody else.</value>
+  </data>
   <data name="TeamHowTo" xml:space="preserve">
     <value>They follow you everywhere. /bc takes them into Blood Castle, /ds into Devil Square, /team off sends them away.</value>
   </data>

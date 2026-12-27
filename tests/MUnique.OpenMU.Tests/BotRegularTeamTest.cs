@@ -1,0 +1,170 @@
+// <copyright file="BotRegularTeamTest.cs" company="MUnique">
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// </copyright>
+
+namespace MUnique.OpenMU.Tests;
+
+using MUnique.OpenMU.GameLogic;
+using MUnique.OpenMU.GameLogic.Attributes;
+using MUnique.OpenMU.GameLogic.Bots;
+using MUnique.OpenMU.GameLogic.PlayerActions.Messenger;
+using MUnique.OpenMU.Tests.QuestScenarios;
+
+/// <summary>
+/// Tests for the regular team of a character.
+/// </summary>
+[TestFixture]
+internal class BotRegularTeamTest
+{
+    /// <summary>
+    /// Tests that the bots of the first call come again at the next one, even when others have a more similar
+    /// level then, and that this is also known after a restart of the server.
+    /// </summary>
+    [Test]
+    public async ValueTask RegularsComeFirstAsync()
+    {
+        await using var scenario = await CreateScenarioAsync(30).ConfigureAwait(false);
+        var (_, bots) = await CreateCompanionsAsync(scenario).ConfigureAwait(false);
+
+        var first = await BotTeamHandler.FormAsync(scenario.Player, null).ConfigureAwait(false);
+        Assert.That(first.Members, Has.Count.EqualTo(4));
+        Assert.That(first.NewRegulars, Is.EquivalentTo(first.Members));
+        await BotTeamHandler.DismissAsync(scenario.Player).ConfigureAwait(false);
+
+        foreach (var bot in bots)
+        {
+            var leaderName = await BotRegularTeam.FindLeaderNameAsync(scenario.GameContext, bot.SelectedCharacter!.Id).ConfigureAwait(false);
+            Assert.That(leaderName, Is.EqualTo(first.Members.Contains(bot) ? scenario.Player.Name : null));
+        }
+
+        foreach (var level in new[] { 1, 50 })
+        {
+            scenario.Player.Attributes![Stats.Level] = level;
+            var next = await BotTeamHandler.FormAsync(scenario.Player, null).ConfigureAwait(false);
+            Assert.That(next.Members, Is.EquivalentTo(first.Members));
+            Assert.That(next.NewRegulars, Is.Empty);
+            await BotTeamHandler.DismissAsync(scenario.Player).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// Tests that a team which was called one by one grows until it's complete, that a substitute doesn't
+    /// belong to it, and that the regulars of somebody else don't come.
+    /// </summary>
+    [Test]
+    public async ValueTask SubstitutesAreNoRegularsAsync()
+    {
+        await using var scenario = await CreateScenarioAsync(30).ConfigureAwait(false);
+        var (_, bots) = await CreateCompanionsAsync(scenario).ConfigureAwait(false);
+        foreach (var bot in bots.Take(4))
+        {
+            bot.RegularLeaderName = "Somebody";
+        }
+
+        var healer = (await BotTeamHandler.FormAsync(scenario.Player, 1).ConfigureAwait(false)).NewRegulars.Single();
+        Assert.That(BotBuild.IsSupportElf(healer), Is.True);
+        var team = await BotTeamHandler.FormAsync(scenario.Player, null).ConfigureAwait(false);
+        Assert.That(team.NewRegulars, Is.EquivalentTo(team.Members.Skip(1)).And.Exactly(3).Items);
+        await BotTeamHandler.DismissAsync(scenario.Player).ConfigureAwait(false);
+
+        healer.IsAlive = false;
+        var withSubstitute = await BotTeamHandler.FormAsync(scenario.Player, null).ConfigureAwait(false);
+        Assert.That(withSubstitute.Members, Is.SupersetOf(team.NewRegulars).And.Exactly(4).Items);
+        Assert.That(withSubstitute.NewRegulars, Is.Empty);
+        Assert.That(withSubstitute.Members.Select(bot => bot.RegularLeaderName), Has.None.EqualTo("Somebody"));
+    }
+
+    /// <summary>
+    /// Tests that somebody else comes after a regular was deleted from the friend list.
+    /// </summary>
+    [Test]
+    public async ValueTask DeletedFriendIsReplacedAsync()
+    {
+        await using var scenario = await CreateScenarioAsync(30).ConfigureAwait(false);
+        await CreateCompanionsAsync(scenario).ConfigureAwait(false);
+        var first = await BotTeamHandler.FormAsync(scenario.Player, null).ConfigureAwait(false);
+        await BotTeamHandler.DismissAsync(scenario.Player).ConfigureAwait(false);
+        var deleted = first.Members[^1];
+
+        await new DeleteFriendAction().DeleteFriendAsync(scenario.Player, deleted.Name).ConfigureAwait(false);
+        Assert.That(await BotRegularTeam.FindLeaderNameAsync(scenario.GameContext, deleted.SelectedCharacter!.Id).ConfigureAwait(false), Is.Null);
+
+        var next = await BotTeamHandler.FormAsync(scenario.Player, null).ConfigureAwait(false);
+        Assert.That(next.Members, Is.SupersetOf(first.Members.Take(3)).And.Exactly(4).Items);
+        Assert.That(next.Members, Does.Not.Contain(deleted));
+        Assert.That(next.NewRegulars, Has.Count.EqualTo(1));
+    }
+
+    /// <summary>
+    /// Tests that a regular doesn't outgrow its leader, but catches up while the leader plays without it.
+    /// </summary>
+    [Test]
+    public async ValueTask RegularStaysAtTheLevelOfItsLeaderAsync()
+    {
+        await using var scenario = await CreateScenarioAsync(30).ConfigureAwait(false);
+        await CreateCompanionsAsync(scenario).ConfigureAwait(false);
+        var bot = (await BotTeamHandler.FormAsync(scenario.Player, 1).ConfigureAwait(false)).Members[0];
+        Assert.That(bot.IsGainingExperience, Is.True, "in the party of its leader");
+
+        await BotTeamHandler.DismissAsync(scenario.Player).ConfigureAwait(false);
+        scenario.Player.Attributes![Stats.Level] = bot.Level;
+        Assert.That(bot.IsGainingExperience, Is.False, "as strong as its leader");
+        scenario.Player.Attributes[Stats.Level] = bot.Level + 1;
+        Assert.That(bot.IsGainingExperience, Is.True, "weaker than its leader");
+        bot.RegularLeaderName = "Somebody";
+        Assert.That(bot.IsGainingExperience, Is.False, "its leader isn't in the game");
+    }
+
+    /// <summary>
+    /// Tests that other companions take the places of the ones which belong to a regular team.
+    /// </summary>
+    [Test]
+    public async ValueTask RegularsAreReplacedInThePoolAsync()
+    {
+        Assert.That(BotCompanions.GetMissing(50, 5, [1, 5, 9], 3), Is.EqualTo(new[] { 2 }));
+        Assert.That(BotCompanions.GetMissing(50, 5, [1, 5, 9], 6), Is.EqualTo(new[] { 1 }));
+
+        await using var scenario = await CreateScenarioAsync(30).ConfigureAwait(false);
+        var (generator, bots) = await CreateCompanionsAsync(scenario).ConfigureAwait(false);
+        await BotTeamHandler.FormAsync(scenario.Player, null).ConfigureAwait(false);
+
+        var characters = await generator.EnsureCompanionsAsync(50, bots.Count).ConfigureAwait(false);
+        Assert.That(characters, Has.Count.EqualTo(bots.Count + 4));
+        Assert.That(await generator.EnsureCompanionsAsync(50, bots.Count).ConfigureAwait(false), Has.Count.EqualTo(bots.Count + 4));
+    }
+
+    /// <summary>
+    /// Tests that nobody becomes a friend when the option is off.
+    /// </summary>
+    [Test]
+    public async ValueTask OptionIsOffByDefaultAsync()
+    {
+        await using var scenario = await CreateScenarioAsync(30).ConfigureAwait(false);
+        await CreateCompanionsAsync(scenario).ConfigureAwait(false);
+        scenario.GameContext.FeaturePlugIns.GetPlugIn<BotFeaturePlugIn>()!.Configuration = new BotConfiguration();
+
+        var team = await BotTeamHandler.FormAsync(scenario.Player, null).ConfigureAwait(false);
+
+        Assert.That(team.Members, Has.Count.EqualTo(4));
+        Assert.That(team.NewRegulars, Is.Empty);
+        Assert.That(team.Members.Select(bot => bot.RegularLeaderName), Is.All.Null);
+    }
+
+    private static async ValueTask<QuestScenario> CreateScenarioAsync(short level)
+    {
+        // The scenarios share their characters, and friends are found by the name.
+        var name = Guid.NewGuid().ToString("N")[..10];
+        var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, level, character => character.Name = name).ConfigureAwait(false);
+        scenario.GameContext.PlayersByCharacterName.TryAdd(name, scenario.Player);
+        scenario.GameContext.FeaturePlugIns.GetPlugIn<BotFeaturePlugIn>()!.Configuration = new BotConfiguration { RegularTeams = true };
+        await scenario.WarpToAsync(scenario.Configuration.Maps.Single(map => map.Number == 0), 135, 125).ConfigureAwait(false);
+        return scenario;
+    }
+
+    private static async ValueTask<(BotGenerator Generator, List<BotPlayer> Bots)> CreateCompanionsAsync(QuestScenario scenario)
+    {
+        var generator = await BotCompanionTest.CreateGeneratorAsync(scenario).ConfigureAwait(false);
+        var characters = await generator.EnsureCompanionsAsync(50, 12).ConfigureAwait(false);
+        return (generator, await BotCompanionTest.SpawnAsync(scenario.GameContext, characters).ConfigureAwait(false));
+    }
+}

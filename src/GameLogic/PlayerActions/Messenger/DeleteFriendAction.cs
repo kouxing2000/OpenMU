@@ -4,6 +4,7 @@
 
 namespace MUnique.OpenMU.GameLogic.PlayerActions.Messenger;
 
+using MUnique.OpenMU.GameLogic.Bots;
 using MUnique.OpenMU.GameLogic.Views.Messenger;
 
 /// <summary>
@@ -22,6 +23,7 @@ public class DeleteFriendAction
         if (friendServer != null && player.SelectedCharacter is { } character)
         {
             await friendServer.DeleteFriendAsync(character.Name, friendName).ConfigureAwait(false);
+            BotRegularTeam.Release(player, friendName);
             await player.InvokeViewPlugInAsync<IFriendDeletedPlugIn>(p => p.FriendDeletedAsync(friendName)).ConfigureAwait(false);
         }
     }

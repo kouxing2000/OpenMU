@@ -3863,6 +3863,15 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Your regular team from now on: {0}. They come first at your next calls. Delete one from your friend list to get somebody else..
+        /// </summary>
+        public static string TeamRegularsFormat {
+            get {
+                return ResourceManager.GetString("TeamRegularsFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to They follow you everywhere. /bc takes them into Blood Castle, /ds into Devil Square, /team off sends them away..
         /// </summary>
         public static string TeamHowTo {

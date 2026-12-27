@@ -108,7 +108,7 @@ public sealed class QuestScenario : IAsyncDisposable
             new Mock<IGuildServer>().Object,
             new Mock<IEventPublisher>().Object,
             new Mock<ILoginServer>().Object,
-            new Mock<IFriendServer>().Object,
+            new FriendServer.FriendServer(new Mock<OpenMU.FriendServer.IFriendNotifier>().Object, new Mock<IChatServer>().Object, contextProvider, NullLogger<FriendServer.FriendServer>.Instance),
             contextProvider,
             new WithoutMonstersMapInitializer(mapInitializer),
             NullLoggerFactory.Instance,

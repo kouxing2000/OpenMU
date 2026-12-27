@@ -11,4 +11,10 @@ using MUnique.OpenMU.GameLogic.Offline;
 /// </summary>
 /// <param name="Status">Whether it worked, or why not.</param>
 /// <param name="Members">The bots which are in the team of the player now.</param>
-internal sealed record BotTeamResult(BotTeamStatus Status, IReadOnlyList<OfflinePlayer> Members);
+internal sealed record BotTeamResult(BotTeamStatus Status, IReadOnlyList<OfflinePlayer> Members)
+{
+    /// <summary>
+    /// Gets the bots which belong to the regular team of the player from now on, see <see cref="BotRegularTeam"/>.
+    /// </summary>
+    public IReadOnlyList<OfflinePlayer> NewRegulars { get; init; } = [];
+}

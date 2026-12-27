@@ -484,6 +484,15 @@ When they grew together with a player, new ones take their places at the next ho
 check, up to twice as many as needed. On a deployment with several game servers, the
 first one animates them.
 
+With the setting `Regular teams`, each character has a team of its own: the bots which came
+when it called for the first time come first at its next calls, too, and grow together with
+it. They appear in the friend list of the character, don't join the team of another
+character, and only gain experience with their leader, or while the leader plays without
+them and has a higher level. When one of them can't come, somebody else fills in for this
+time. When the player deletes one from the friend list, the next call brings a new one. The
+companions among them are replaced in the pool, so that the next character finds its team as
+well. By default, the setting is off: then each call takes the bots which fit best at the moment.
+
 Unlike a bot which was just invited, a member of the team goes wherever the player
 goes: three seconds after the player arrived on another map, it stands next to the
 player, without a fare and no matter how strong the map is. The same applies when the

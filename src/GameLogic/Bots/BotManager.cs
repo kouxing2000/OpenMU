@@ -79,6 +79,7 @@ public sealed class BotManager
 
             // Provide AI settings so the bot actually hunts (a missing config means a single-tile range).
             bot.MuHelperSettings = new BotMuHelperSettings();
+            bot.RegularLeaderName = await BotRegularTeam.FindLeaderNameAsync(gameContext, character.Id).ConfigureAwait(false);
 
             if (!await bot.InitializeAsync(loginName, character.Name).ConfigureAwait(false))
             {

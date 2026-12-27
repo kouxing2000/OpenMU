@@ -192,6 +192,9 @@
   <data name="TeamFormedFormat" xml:space="preserve">
     <value>小队集合：{0}。</value>
   </data>
+  <data name="TeamRegularsFormat" xml:space="preserve">
+    <value>固定班底：{0}。以后输入 /team 会优先叫回他们；想换人，就把他从好友列表里删掉。</value>
+  </data>
   <data name="TeamHowTo" xml:space="preserve">
     <value>他们会一直跟着你。/bc 带他们进血色城堡，/ds 进恶魔广场，/team off 让他们离开。</value>
   </data>

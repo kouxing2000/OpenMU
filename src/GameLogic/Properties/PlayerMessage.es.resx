@@ -1411,6 +1411,9 @@ Extensiones de inventario: {18}</value>
   <data name="TeamFormedFormat" xml:space="preserve">
     <value>Tu equipo: {0}.</value>
   </data>
+  <data name="TeamRegularsFormat" xml:space="preserve">
+    <value>Tu equipo fijo a partir de ahora: {0}. Serán los primeros en venir cuando los llames. Borra a uno de tu lista de amigos para recibir a otro.</value>
+  </data>
   <data name="TeamHowTo" xml:space="preserve">
     <value>Te siguen a todas partes. /bc los lleva a Blood Castle, /ds a Devil Square, /team off los despide.</value>
   </data>

@@ -2886,6 +2886,12 @@
   <data name="BotConfiguration_EqualFights_Name" xml:space="preserve">
     <value>Equal numbers in fights</value>
   </data>
+  <data name="BotConfiguration_RegularTeams_Description" xml:space="preserve">
+    <value>The bots which came when a character called a team for the first time come first at its next calls, too, and grow together with it. They are in the friend list of the character and don't join the team of another one. After deleting one there, somebody else comes.</value>
+  </data>
+  <data name="BotConfiguration_RegularTeams_Name" xml:space="preserve">
+    <value>Regular teams</value>
+  </data>
   <data name="BotConfiguration_SiegeMaximumAttackers_Description" xml:space="preserve">
     <value>The highest number of bots which attack in a castle siege started with '/siege'. The strongest ones of the alliance are chosen.</value>
   </data>

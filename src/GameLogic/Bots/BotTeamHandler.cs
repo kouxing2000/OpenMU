@@ -58,8 +58,12 @@ internal static class BotTeamHandler
         var wanted = Math.Clamp((count ?? int.MaxValue) - team.Count, 0, Math.Max(freePlaces, 0));
         if (wanted > 0)
         {
-            var bots = (await BotGuildFounder.GetBotsAsync(gameContext).ConfigureAwait(false)).Where(BotPartyHandler.IsAvailable);
-            foreach (var bot in BotTeamPicker.Pick(leader, members, bots, BotCamps.Get(gameContext), wanted))
+            // The regular team comes first. The regulars of other characters stay with them.
+            var bots = (await BotGuildFounder.GetBotsAsync(gameContext).ConfigureAwait(false)).Where(BotPartyHandler.IsAvailable).ToList();
+            var camps = BotCamps.Get(gameContext);
+            var picked = BotTeamPicker.Pick(leader, members, bots.Where(bot => bot.RegularLeaderName == leader.Name), camps, wanted);
+            picked.AddRange(BotTeamPicker.Pick(leader, [.. members, .. picked], bots.Where(bot => bot.RegularLeaderName is null && bot.FormerRegularLeaderName != leader.Name), camps, wanted - picked.Count));
+            foreach (var bot in picked)
             {
                 if (await JoinAsync(leader, bot).ConfigureAwait(false))
                 {
@@ -74,7 +78,10 @@ internal static class BotTeamHandler
         }
 
         leader.Logger.LogInformation("Team of '{Player}': {Members}.", leader.Name, string.Join(", ", team.Select(bot => $"{bot.Name} ({bot.Level})")));
-        return new BotTeamResult(BotTeamStatus.Success, team);
+        return new BotTeamResult(BotTeamStatus.Success, team)
+        {
+            NewRegulars = await BotRegularTeam.AddAsync(leader, team).ConfigureAwait(false),
+        };
     }
 
     /// <summary>
