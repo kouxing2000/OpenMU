@@ -7,12 +7,11 @@
 namespace MUnique.OpenMU.GameLogic.PlayerActions.ItemConsumeActions;
 
 using System.Runtime.InteropServices;
-using MUnique.OpenMU.DataModel.Configuration.Items;
 using MUnique.OpenMU.Persistence;
 using MUnique.OpenMU.PlugIns;
 
 /// <summary>
-/// Consume handler for the Jewel of Elevation, which makes a normal item excellent: it gets one random excellent option.
+/// Consume handler for the Jewel of Elevation, which makes a normal item excellent: it gets one to three random excellent options.
 /// In the original game this jewel only works on the lucky items, for which there is no handler.
 /// </summary>
 [Guid("D4B86E13-5F07-4A2C-9C31-E27A60F9B58D")]
@@ -32,18 +31,18 @@ public class ExcellenceJewelConsumeHandlerPlugIn : ItemModifyConsumeHandlerPlugI
             return false;
         }
 
-        var option = item.Definition!.PossibleItemOptions
-            .SelectMany(definition => definition.PossibleOptions)
-            .Where(possibleOption => possibleOption.OptionType == ItemOptionTypes.Excellent)
-            .SelectRandom();
-        if (option is null)
+        var options = RandomExcellentOptions.Select(RandomExcellentOptions.GetPossibleOptions(item));
+        if (options.Count == 0)
         {
             return false;
         }
 
-        var link = persistenceContext.CreateNew<ItemOptionLink>();
-        link.ItemOption = option;
-        item.ItemOptions.Add(link);
+        foreach (var option in options)
+        {
+            var link = persistenceContext.CreateNew<ItemOptionLink>();
+            link.ItemOption = option;
+            item.ItemOptions.Add(link);
+        }
 
         // Every excellent item has its skill, like the ones which are dropped.
         item.HasSkill |= item.CanHaveSkill();

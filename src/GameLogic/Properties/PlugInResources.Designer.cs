@@ -9954,6 +9954,12 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         /// <summary>Gets the localized ExcellenceJewelConsumeHandlerPlugIn_Name text.</summary>
         public static string ExcellenceJewelConsumeHandlerPlugIn_Name => ResourceManager.GetString("ExcellenceJewelConsumeHandlerPlugIn_Name", resourceCulture)!;
 
+        /// <summary>Gets the localized ExcellentOptionsRerollConsumeHandlerPlugIn_Description text.</summary>
+        public static string ExcellentOptionsRerollConsumeHandlerPlugIn_Description => ResourceManager.GetString("ExcellentOptionsRerollConsumeHandlerPlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized ExcellentOptionsRerollConsumeHandlerPlugIn_Name text.</summary>
+        public static string ExcellentOptionsRerollConsumeHandlerPlugIn_Name => ResourceManager.GetString("ExcellentOptionsRerollConsumeHandlerPlugIn_Name", resourceCulture)!;
+
         /// <summary>Gets the localized LookChatCommandPlugIn_Name text.</summary>
         public static string LookChatCommandPlugIn_Name => ResourceManager.GetString("LookChatCommandPlugIn_Name", resourceCulture)!;
 

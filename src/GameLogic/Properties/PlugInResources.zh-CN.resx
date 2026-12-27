@@ -2348,10 +2348,16 @@
     <value>聊天命令：直接转职</value>
   </data>
   <data name="ExcellenceJewelConsumeHandlerPlugIn_Description" xml:space="preserve">
-    <value>把卓越宝石（提升宝石）用在普通装备上，装备变成卓越，随机得到一条卓越属性。</value>
+    <value>把卓越宝石（提升宝石）用在普通装备上，装备变成卓越，随机得到 1 到 3 条卓越属性。</value>
   </data>
   <data name="ExcellenceJewelConsumeHandlerPlugIn_Name" xml:space="preserve">
     <value>卓越宝石使用</value>
+  </data>
+  <data name="ExcellentOptionsRerollConsumeHandlerPlugIn_Description" xml:space="preserve">
+    <value>把“刷新卓越属性”宝石（延长宝石）用在卓越装备上，原来的卓越属性换成随机的 1 到 3 条。</value>
+  </data>
+  <data name="ExcellentOptionsRerollConsumeHandlerPlugIn_Name" xml:space="preserve">
+    <value>刷新卓越属性宝石使用</value>
   </data>
   <data name="LookChatCommandPlugIn_Description" xml:space="preserve">
     <value>处理聊天命令“/look [角色名]”。显示另一个玩家身上的装备，不写名字就是离得最近的那个。</value>

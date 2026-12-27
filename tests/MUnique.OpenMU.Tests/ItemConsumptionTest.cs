@@ -212,7 +212,7 @@ public class ItemConsumptionTest
     }
 
     /// <summary>
-    /// Tests that the jewel of elevation gives a normal item one excellent option, and that it isn't used up on an excellent one.
+    /// Tests that the jewel of elevation gives a normal item one to three excellent options, and that it isn't used up on an excellent one.
     /// </summary>
     [Test]
     public async ValueTask JewelOfElevationMakesItemExcellentAsync()
@@ -227,13 +227,72 @@ public class ItemConsumptionTest
         await player.Inventory.AddItemAsync(ItemSlot, jewel).ConfigureAwait(false);
         Assert.That(await consumeHandler.ConsumeItemAsync(player, jewel, item, FruitUsage.Undefined).ConfigureAwait(false), Is.True);
         Assert.That(item.IsExcellent(), Is.True);
-        Assert.That(item.ItemOptions, Has.Count.EqualTo(1));
+        Assert.That(item.ItemOptions, Has.Count.InRange(1, 3));
+        Assert.That(item.ItemOptions.Select(link => link.ItemOption), Is.Unique);
         Assert.That(jewel.Durability, Is.Zero);
+        var optionCount = item.ItemOptions.Count;
 
         var secondJewel = this.GetItem();
         Assert.That(await consumeHandler.ConsumeItemAsync(player, secondJewel, item, FruitUsage.Undefined).ConfigureAwait(false), Is.False);
-        Assert.That(item.ItemOptions, Has.Count.EqualTo(1));
+        Assert.That(item.ItemOptions, Has.Count.EqualTo(optionCount));
         Assert.That(secondJewel.Durability, Is.EqualTo(1));
+    }
+
+    /// <summary>
+    /// Tests that the jewel of extension always replaces the excellent options by one to three other ones, and keeps the rest of the item.
+    /// </summary>
+    [Test]
+    public async ValueTask JewelOfExtensionReplacesExcellentOptionsAsync()
+    {
+        var player = await this.GetPlayerAsync().ConfigureAwait(false);
+        var item = this.GetItemWithPossibleOption();
+        AddExcellentOptions(item, 6);
+        var luck = new ItemOptionLink { ItemOption = new Persistence.BasicModel.IncreasableItemOption { OptionType = ItemOptionTypes.Luck } };
+        item.ItemOptions.Add(luck);
+        item.ItemOptions.Add(new ItemOptionLink { ItemOption = item.Definition!.PossibleItemOptions.Last().PossibleOptions.First() });
+        item.Level = 13;
+        await player.Inventory!.AddItemAsync((byte)(ItemSlot + 1), item).ConfigureAwait(false);
+        var consumeHandler = new ExcellentOptionsRerollConsumeHandlerPlugIn();
+        var optionCounts = new HashSet<int>();
+
+        for (var i = 0; i < 200; i++)
+        {
+            var previousOptions = GetExcellentOptions();
+            var jewel = this.GetItem();
+            Assert.That(await consumeHandler.ConsumeItemAsync(player, jewel, item, FruitUsage.Undefined).ConfigureAwait(false), Is.True);
+
+            var options = GetExcellentOptions();
+            Assert.That(jewel.Durability, Is.Zero);
+            Assert.That(options, Is.Unique);
+            Assert.That(options, Is.Not.EquivalentTo(previousOptions));
+            optionCounts.Add(options.Count);
+        }
+
+        Assert.That(optionCounts, Is.EquivalentTo(new[] { 1, 2, 3 }));
+        Assert.That(item.ItemOptions, Does.Contain(luck));
+        Assert.That(item.Level, Is.EqualTo(13));
+
+        List<IncreasableItemOption?> GetExcellentOptions() => item.ItemOptions
+            .Where(link => link.ItemOption?.OptionType == ItemOptionTypes.Excellent)
+            .Select(link => link.ItemOption)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Tests that the jewel of extension isn't used up on an item which isn't excellent.
+    /// </summary>
+    [Test]
+    public async ValueTask JewelOfExtensionNeedsExcellentItemAsync()
+    {
+        var player = await this.GetPlayerAsync().ConfigureAwait(false);
+        var item = this.GetItemWithPossibleOption();
+        AddExcellentOptions(item, 6);
+        await player.Inventory!.AddItemAsync((byte)(ItemSlot + 1), item).ConfigureAwait(false);
+        var jewel = this.GetItem();
+
+        Assert.That(await new ExcellentOptionsRerollConsumeHandlerPlugIn().ConsumeItemAsync(player, jewel, item, FruitUsage.Undefined).ConfigureAwait(false), Is.False);
+        Assert.That(item.ItemOptions, Is.Empty);
+        Assert.That(jewel.Durability, Is.EqualTo(1));
     }
 
     /// <summary>
