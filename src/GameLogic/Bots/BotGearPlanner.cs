@@ -31,8 +31,9 @@ using MUnique.OpenMU.GameLogic.Attributes;
 ///     <see cref="CandidateBudgetPercent"/> % of the bot's points (counting what the requirements take
 ///     beyond the build's own investment) is skipped - otherwise the top set of a class (e.g. the Titan
 ///     Armor's 899 strength at level 150) would swallow the whole build of a character which can't reach
-///     it yet anyway. Of the affordable ones, the bot plans for the cheapest for its build among those
-///     close to the best drop level (see <see cref="DropLevelSlack"/>).
+///     it yet anyway. Of the affordable ones, a practical bot plans for the cheapest for its build among those
+///     close to the best drop level (see <see cref="DropLevelSlack"/>). The others have a wider choice, and
+///     decide by their personal style (see <see cref="BotStyle"/>): most of them for all parts of a single set.
 ///   </description></item>
 /// </list>
 /// Shields only count while worn: a bow or a two-handed staff leaves no hand for one, so planning for the
@@ -42,6 +43,12 @@ using MUnique.OpenMU.GameLogic.Attributes;
 /// </remarks>
 internal static class BotGearPlanner
 {
+    /// <summary>The highest item group which is a weapon (0 sword, 1 axe, 2 mace, 3 spear, 4 bow, 5 staff).</summary>
+    internal const byte LastWeaponGroup = 5;
+
+    /// <summary>The item group of the shields.</summary>
+    internal const byte ShieldGroup = 6;
+
     /// <summary>
     /// The highest share of all a bot's points a candidate's requirements may take beyond what the build
     /// invests into the stats anyway. Half keeps the build recognizable while still letting e.g. a
@@ -50,18 +57,18 @@ internal static class BotGearPlanner
     private const int CandidateBudgetPercent = 50;
 
     /// <summary>
+    /// The highest share of all a bot's points which it spends additionally on what it likes, instead of the
+    /// best for its build. If there is nothing it can afford with it, only the <see cref="CandidateBudgetPercent"/> count.
+    /// </summary>
+    private const int TasteBudgetPercent = 25;
+
+    /// <summary>
     /// How many drop levels below the best affordable candidate a cheaper one still counts as just as
     /// good. The sets of a class lie close together in drop level but are cut for different builds (a
     /// Magic Gladiator's strength set next to its energy set), and picking by drop level alone planned
     /// the strength set for the energy build.
     /// </summary>
     private const int DropLevelSlack = 20;
-
-    /// <summary>The highest item group which is a weapon (0 sword, 1 axe, 2 mace, 3 spear, 4 bow, 5 staff).</summary>
-    private const byte LastWeaponGroup = 5;
-
-    /// <summary>The item group of the shields.</summary>
-    private const byte ShieldGroup = 6;
 
     /// <summary>The item groups of the armor pieces: 7 helm, 8 armor, 9 pants, 10 gloves, 11 boots.</summary>
     private static readonly byte[] ArmorGroups = [7, 8, 9, 10, 11];
@@ -94,7 +101,15 @@ internal static class BotGearPlanner
         long totalPoints)
     {
         var minimums = GetWornMinimums(configuration, characterClass, equippedItems);
-        foreach (var candidate in ChooseCandidates(configuration, characterClass, characterName, characterLevel, totalPoints, minimums))
+
+        // What the bot likes doesn't depend on what it wears, so that it still wants the same after it bought a part of it.
+        var wanted = ChooseCandidates(configuration, characterClass, characterName, characterLevel, totalPoints);
+        if (wanted.Aggregate(minimums, (combined, candidate) => Combine(combined, candidate.Requirements)).Values.Sum() > totalPoints)
+        {
+            wanted = ChooseCandidates(configuration, characterClass, characterName, characterLevel, totalPoints, minimums);
+        }
+
+        foreach (var candidate in wanted)
         {
             Merge(minimums, candidate.Requirements);
         }
@@ -108,7 +123,8 @@ internal static class BotGearPlanner
     /// requirement the character meets and whose stat requirements, together with what is planned
     /// already, still fit the budget (see the remarks of the class) - and the bot's points at all: the
     /// minimums of all planned gear together must not need more points than the bot has. Of those, the
-    /// cheapest one for the build within <see cref="DropLevelSlack"/> drop levels of the best. The budget is
+    /// cheapest one for the build within <see cref="DropLevelSlack"/> drop levels of the best, or the one the
+    /// bot likes most (see <see cref="BotStyle"/>). The budget is
     /// shared because the requirements add up over the stats: an energy elf's Faith Armor fits on its
     /// own, as does an agility bow, but not both with the rest of its build.
     /// </summary>
@@ -140,36 +156,80 @@ internal static class BotGearPlanner
         var chosenMinimums = new Dictionary<AttributeDefinition, long>(planned ?? new Dictionary<AttributeDefinition, long>());
         var baseCost = CostOf(chosenMinimums);
         var chosen = new List<Candidate>();
-        var kinds = GetCandidates(configuration, characterClass, characterName)
+        var candidates = GetCandidates(configuration, characterClass, characterName);
+        var partsPerSet = GetPartsPerSet(candidates.Select(candidate => candidate.Definition));
+        var reachable = candidates
             .Where(c => c.Definition.DropLevel <= characterLevel && c.LevelRequirement <= characterLevel)
+            .ToList();
+        var kinds = reachable
             .GroupBy(c => c.Definition.Group <= LastWeaponGroup ? -1 : c.Definition.Group)
             .OrderBy(kind => kind.Key);
 
+        var style = BotStyle.GetOutfitStyle(characterName);
         foreach (var kind in kinds)
         {
-            // The worn gear is kept whatever it costs; only what the candidates add counts against the budget.
-            var affordable = kind
-                .Select(c => (Candidate: c, Combined: Combine(chosenMinimums, c.Requirements)))
-                .Select(c => (c.Candidate, c.Combined, Cost: CostOf(c.Combined) - baseCost))
-                .Where(c => c.Cost <= budget && c.Combined.Values.Sum() <= totalPoints)
-                .ToList();
-            if (affordable.Count == 0)
+            if (kind.Key > ShieldGroup && style == BotOutfitStyle.Set && Choose(GetSets(reachable, partsPerSet)))
             {
-                continue;
+                break; // These are all parts.
             }
 
-            var bestDropLevel = affordable.Max(c => c.Candidate.Definition.DropLevel);
-            var pick = affordable
-                .Where(c => c.Candidate.Definition.DropLevel >= bestDropLevel - DropLevelSlack)
-                .OrderBy(c => c.Cost)
-                .ThenByDescending(c => c.Candidate.Definition.DropLevel)
-                .First();
-            chosen.Add(pick.Candidate);
-            chosenMinimums = pick.Combined;
+            Choose(kind.Select(candidate => new[] { candidate }));
         }
 
         return chosen;
+
+        bool Choose(IEnumerable<Candidate[]> options)
+        {
+            // The worn gear is kept whatever it costs; only what the candidates add counts against the budget.
+            var affordable = options
+                .Select(parts => (Parts: parts, Combined: parts.Aggregate(chosenMinimums, (combined, part) => Combine(combined, part.Requirements))))
+                .Select(option => (option.Parts, option.Combined, Cost: CostOf(option.Combined) - baseCost, DropLevel: option.Parts.Average(part => part.Definition.DropLevel)))
+                .Where(option => option.Cost <= budget && option.Combined.Values.Sum() <= totalPoints)
+                .ToList();
+            if (affordable.Count == 0)
+            {
+                return false;
+            }
+
+            if (style != BotOutfitStyle.Practical)
+            {
+                var highestCost = Math.Max(affordable.Min(option => option.Cost), CostOf(chosenMinimums) - baseCost) + (totalPoints * TasteBudgetPercent / 100);
+                affordable.RemoveAll(option => option.Cost > highestCost);
+            }
+
+            var bestDropLevel = affordable.Max(option => option.DropLevel);
+            var pick = style == BotOutfitStyle.Practical
+                ? affordable
+                    .Where(option => option.DropLevel >= bestDropLevel - DropLevelSlack)
+                    .OrderBy(option => option.Cost)
+                    .ThenByDescending(option => option.DropLevel)
+                    .First()
+                : affordable
+                    .Where(option => option.DropLevel >= bestDropLevel - BotStyle.GetTolerance(bestDropLevel))
+                    .OrderBy(option => BotStyle.GetTaste(characterName, option.Parts[0].Definition))
+                    .First();
+            chosen.AddRange(pick.Parts);
+            chosenMinimums = pick.Combined;
+            return true;
+        }
     }
+
+    /// <summary>
+    /// Gets how many armor parts a class can wear at the same time.
+    /// </summary>
+    /// <param name="definitions">The items for which the class is qualified.</param>
+    /// <returns>The number of parts of a complete set.</returns>
+    internal static int GetPartsPerSet(IEnumerable<ItemDefinition> definitions)
+        => definitions.Select(definition => (byte)definition.Group).Distinct().Count(ArmorGroups.Contains);
+
+    /// <summary>
+    /// Determines whether the item goes into the hand which doesn't hold the weapon: a shield, or the book of a summoner.
+    /// </summary>
+    /// <param name="definition">The item definition.</param>
+    /// <returns><c>true</c>, if it's for the other hand.</returns>
+    internal static bool IsForOtherHand(ItemDefinition definition)
+        => definition.Group == ShieldGroup
+           || (definition.Group == LastWeaponGroup && definition.ItemSlot?.ItemSlots.Contains(InventoryConstants.LeftHandSlot) == false);
 
     /// <summary>
     /// Whether the item is gear whose stat requirements the planner looks at: weapons, armor pieces and -
@@ -225,6 +285,20 @@ internal static class BotGearPlanner
     }
 
     /// <summary>
+    /// Groups the parts of the armor to sets. The parts of a set have the same number. Only complete sets are
+    /// returned.
+    /// </summary>
+    /// <param name="parts">The armor parts.</param>
+    /// <param name="partsPerSet">The number of parts of a complete set; not every class wears a helmet or gloves.</param>
+    /// <returns>The complete sets.</returns>
+    private static IEnumerable<Candidate[]> GetSets(IEnumerable<Candidate> parts, int partsPerSet)
+        => parts
+            .Where(candidate => candidate.Definition.Group > ShieldGroup)
+            .GroupBy(candidate => candidate.Definition.Number)
+            .Where(set => set.Select(part => part.Definition.Group).Distinct().Count() == partsPerSet)
+            .Select(set => set.ToArray());
+
+    /// <summary>
     /// All the gear a bot of the class and build could ever plan for - monster drops of its weapon style
     /// and the armor pieces it is qualified for - with their requirements as dropped (cached, see
     /// <see cref="CandidatesByConfiguration"/>).
@@ -248,6 +322,7 @@ internal static class BotGearPlanner
             .Where(d => d.DropsFromMonsters
                         && d.QualifiedCharacters.Contains(characterClass)
                         && IsPlannedGear(d, includeShields: false)
+                        && !IsForOtherHand(d)
                         && (d.Group > LastWeaponGroup || BotProgression.IsPreferredWeaponGroup(characterClass, characterName, (byte)d.Group)))
             .Select(d => ToCandidate(d, offers[d], configuration, characterClass))
             .ToArray();

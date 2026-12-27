@@ -77,7 +77,16 @@ internal static class BotBuild
             return (byte.MaxValue, 0);
         }
 
-        var line = characterClass.Number switch
+        return (GetLine(characterClass), GetVariant(characterName));
+    }
+
+    /// <summary>
+    /// Gets the number of the first generation of a class, which is the same for all of its generations.
+    /// </summary>
+    /// <param name="characterClass">The character class.</param>
+    internal static byte GetLine(CharacterClass characterClass)
+    {
+        return characterClass.Number switch
         {
             BotClassNumbers.DarkKnightNumber or BotClassNumbers.BladeKnightNumber or BotClassNumbers.BladeMasterNumber => BotClassNumbers.DarkKnightNumber,
             BotClassNumbers.FairyElfNumber or BotClassNumbers.MuseElfNumber or BotClassNumbers.HighElfNumber => BotClassNumbers.FairyElfNumber,
@@ -88,10 +97,6 @@ internal static class BotBuild
             BotClassNumbers.RageFighterNumber or BotClassNumbers.FistMasterNumber => BotClassNumbers.RageFighterNumber,
             _ => characterClass.Number,
         };
-
-        var slot = IsTwoBuildLine(line) ? GetVariant(characterName) : 0;
-
-        return (line, slot);
     }
 
     /// <summary>
@@ -101,15 +106,5 @@ internal static class BotBuild
     internal static (byte Line, int Slot) GetBuildKey(Player player)
     {
         return GetBuildKey(player.SelectedCharacter?.CharacterClass, player.Name);
-    }
-
-    private static bool IsTwoBuildLine(byte line)
-    {
-        return line is BotClassNumbers.DarkKnightNumber
-            or BotClassNumbers.FairyElfNumber
-            or BotClassNumbers.MagicGladiatorNumber
-            or BotClassNumbers.DarkWizardNumber
-            or BotClassNumbers.DarkLordNumber
-            or BotClassNumbers.RageFighterNumber;
     }
 }

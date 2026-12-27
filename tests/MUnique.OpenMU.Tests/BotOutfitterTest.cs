@@ -39,11 +39,45 @@ internal class BotOutfitterTest
             Assert.That(BotOutfitter.FindNextMerchant(bot), Is.Null, bot.Name);
             Assert.That(gear, Has.Count.GreaterThanOrEqualTo(4));
             Assert.That(gear.Except(starterGear), Has.All.Matches<Item>(bot.CompliesRequirements));
-            Assert.That(gear.Except(starterGear), Has.All.Matches<Item>(item => item.Definition!.DropsFromMonsters));
+            Assert.That(gear.Except(starterGear), Has.All.Matches<Item>(item => item.Definition!.DropsFromMonsters || item.Definition.IsAmmunition));
             Assert.That(bot.Inventory!.Items.Where(item => item.ItemSlot >= InventoryConstants.EquippableSlotsCount && item.Definition!.Group < 12), Is.Empty);
         }
 
         Assert.That(bots.SelectMany(GetGear).Count(item => item.Level >= 6), Is.GreaterThan(bots.Count * 2));
+    }
+
+    /// <summary>
+    /// Tests that hardly two companions look the same: most of them wear one of many sets, others combine the parts,
+    /// and they fight with different weapons.
+    /// </summary>
+    [Test]
+    public async ValueTask CompanionsLookDifferentAsync()
+    {
+        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 1).ConfigureAwait(false);
+        var outfits = new List<(BotOutfitStyle Style, string ClassName, List<Item> Armor, List<Item> Hands)>();
+        foreach (var bot in await CreateCompanionsAsync(scenario, 400).ConfigureAwait(false))
+        {
+            await bot.DrainPendingBotActionsAsync().ConfigureAwait(false);
+            await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false);
+            var gear = GetGear(bot);
+            var armor = gear.Where(item => item.Definition!.Group > 6).ToList();
+            var hands = gear.Where(item => item.Definition!.Group < 7 && !item.Definition.IsAmmunition).ToList();
+            var style = BotStyle.GetOutfitStyle(bot.Name);
+            TestContext.Out.WriteLine($"{style} {bot.Level} {bot.SelectedCharacter!.CharacterClass!.Name}: {string.Join(", ", hands.Concat(armor).Select(item => item.Definition!.Name))}");
+            Assert.That(hands.Count(item => item.Definition!.Group < 6), Is.GreaterThan(0), bot.Name);
+            if (bot.Level > 40)
+            {
+                outfits.Add((style, bot.SelectedCharacter.CharacterClass.Name, armor, hands));
+            }
+        }
+
+        var fullSets = outfits.Where(outfit => outfit.Armor.Count >= 4 && outfit.Armor.Select(item => item.Definition!.Number).Distinct().Count() == 1).ToList();
+        TestContext.Out.WriteLine($"{outfits.Count} companions, {fullSets.Count} full sets, {fullSets.Select(outfit => outfit.Armor[0].Definition).Distinct().Count()} different ones, {outfits.Select(outfit => outfit.Hands[0].Definition).Distinct().Count()} weapons");
+        Assert.That(outfits.Where(outfit => outfit.Style == BotOutfitStyle.Set).Except(fullSets), Is.Empty);
+
+        // The default merchants only sell the simple sets.
+        Assert.That(fullSets.Select(outfit => outfit.Armor[0].Definition).Distinct().Count(), Is.GreaterThan(8));
+        Assert.That(outfits.Select(outfit => outfit.Hands[0].Definition).Distinct().Count(), Is.GreaterThan(outfits.Count / 6));
     }
 
     /// <summary>

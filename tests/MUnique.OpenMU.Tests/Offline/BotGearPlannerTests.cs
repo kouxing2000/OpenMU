@@ -217,6 +217,42 @@ public class BotGearPlannerTests
     }
 
     /// <summary>
+    /// Tests that a bot which wears sets plans for all parts of the same one, and that its points are enough for it.
+    /// </summary>
+    /// <param name="classNumber">The number of the character class.</param>
+    /// <param name="partsPerSet">The number of armor parts which the class can wear.</param>
+    [TestCase(BotClassNumbers.DarkWizardNumber, 5)]
+    [TestCase(BotClassNumbers.DarkKnightNumber, 5)]
+    [TestCase(BotClassNumbers.FairyElfNumber, 5)]
+    [TestCase(BotClassNumbers.MagicGladiatorNumber, 4)]
+    [TestCase(BotClassNumbers.DarkLordNumber, 5)]
+    [TestCase(BotClassNumbers.SummonerNumber, 5)]
+    [TestCase(BotClassNumbers.RageFighterNumber, 4)]
+    public void SetWearersPlanCompleteSets(byte classNumber, int partsPerSet)
+    {
+        var characterClass = this.GetClass(classNumber);
+        var chosenSets = new HashSet<short>();
+        var names = Enumerable.Range(0, 200).Select(i => $"Bot{i}").Where(name => BotStyle.GetOutfitStyle(name) == BotOutfitStyle.Set);
+        foreach (var name in names)
+        {
+            foreach (var level in new[] { 40, 120, 200 })
+            {
+                var chosen = BotGearPlanner.ChooseCandidates(this._configuration, characterClass, name, level, level * 5);
+                var armor = chosen.Where(candidate => candidate.Definition.Group > ShieldGroup).ToList();
+                Assert.That(armor.Select(candidate => candidate.Definition.Number).Distinct().Count(), Is.EqualTo(1), $"{name} {level}");
+                Assert.That(armor, Has.Count.EqualTo(partsPerSet), $"{name} {level}");
+                chosenSets.Add(armor[0].Definition.Number);
+
+                var invested = this.Split(characterClass, name, level, [], level * 5);
+                Assert.That(chosen.SelectMany(candidate => candidate.Requirements), Has.All.Matches<KeyValuePair<AttributeDefinition, long>>(requirement => invested.GetValueOrDefault(requirement.Key) >= requirement.Value), $"{name} {level}");
+            }
+        }
+
+        TestContext.Out.WriteLine($"{characterClass.Name}: {chosenSets.Count} sets");
+        Assert.That(chosenSets, Has.Count.GreaterThanOrEqualTo(3), "The first generation of some classes can't wear many sets.");
+    }
+
+    /// <summary>
     /// Tests that a shield counts only while it is worn - many builds have no hand for one.
     /// </summary>
     [Test]
@@ -265,8 +301,9 @@ public class BotGearPlannerTests
         Assert.That(BotJewelHandler.PlanNextUse(player, 1, 0, 0), Is.EqualTo(((Item, Item)?)(bless, armor)));
     }
 
-    /// <summary>A character name which hits the given build variant (the variant is the parity of the character sum).</summary>
-    private static string NameOfVariant(int variant) => variant == 0 ? "Aa" : "Ab";
+    /// <summary>A name of a bot with the given build variant which takes the best gear, unless another style is wanted.</summary>
+    private static string NameOfVariant(int variant, BotOutfitStyle style = BotOutfitStyle.Practical)
+        => Enumerable.Range(0, 1000).Select(i => $"Bot{i}").First(name => BotBuild.GetVariant(name) == variant && BotStyle.GetOutfitStyle(name) == style);
 
     private static Item Wear(ItemDefinition definition, byte level) => new TemporaryItem { Definition = definition, Level = level };
 

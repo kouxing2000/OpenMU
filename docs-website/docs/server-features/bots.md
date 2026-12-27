@@ -206,11 +206,13 @@ Level-up points follow a per-class build from the community stat guides,
 independent of the server type: the class decides the stats, and on reset
 servers the vitality a character actually receives is capped at a modest,
 per-bot target — shield and agility-based defense tank there, while classic
-servers keep the guide's plain vitality percentage. Classes with two viable
+servers keep the guide's plain vitality percentage. Each class has two
 archetypes (a warrior or a wizard Magic Gladiator, an agile or a sturdy Blade
-Knight, an archer or a supporter Elf, a sturdy or an agile Soul Master, a commander or
-a warrior Dark Lord, a strong or a sturdy Rage Fighter) roll one per bot, and a stat which hits a
-server's maximum overflows into the rest of the build.
+Knight, an archer or a supporter Elf, a sturdy or an agile Soul Master or Summoner, a commander or
+a warrior Dark Lord, a strong or a sturdy Rage Fighter) with two or three variations each. A bot rolls
+one of them, and its shares are up to 15 % higher or lower than those of the guide, so hardly two bots
+spend their points the same way. A stat which hits a server's maximum overflows into the rest of the
+build. All of this follows from the name of the bot, so it never changes its mind.
 The build's proportions apply to everything a character has invested, not to
 each level-up's handful of points on its own, so the small shares — a wizard's
 strength, a supporter's agility — grow over the levels too, and a character
@@ -223,7 +225,7 @@ agility, energy or vitality its worn weapon, shield and armor require one item
 level up — it takes a piece off to apply a jewel and has to be able to put it
 back on — and plans for the best weapon and armor it can find at its level:
 monster drops whose drop level and level requirement it reaches. Of those, it
-takes the one which costs its build the least among the nearly best, and none
+takes what fits its [personal style](#items-and-money), and none
 which would take more than half of all its points beyond what the build invests
 anyway, or more points than it has. That is why a supporter Elf invests the
 agility of an armor set, and why a top set out of reach (a Titan Armor at level
@@ -279,11 +281,22 @@ where a shop offers them, jewels.
 At the merchant, a bot also buys the weapons, shields, armor parts and skill items which
 fit its class, level and stats and are clearly better than what it has, and puts them on
 or learns them at once. It gets the goods of all merchants of the server at the one it
-visits, pays the regular price, and keeps some Zen for repairs and potions. Bots of the
-same class don't all look the same: among offers which are about equally good, each one
-follows its own taste, and none buys the rewards of events, like the weapons of the
-archangel. It keeps its stat points for the requirements of what the
-merchants sell, and for what drops if nobody sells it.
+visits, pays the regular price, and keeps some Zen for repairs and potions. None buys the
+rewards of events, like the weapons of the archangel. It keeps its stat points for the
+requirements of what the merchants sell, and for what drops if nobody sells it.
+
+Bots of the same class don't all look the same, because each one has a personal style,
+which follows from its name:
+
+- About 60 % wear all parts of the same armor set. They change from one complete set to a
+  better one, and only keep an excellent or ancient part of another set.
+- About 25 % combine the parts of different sets as they like.
+- The others take what is the best for their build, whatever it looks like.
+
+The first two choose by their taste among everything which isn't worse than the best by more
+than a third, so they are a bit weaker than they could be. The same goes for the weapon: two-handed or
+one-handed with a shield, a bow or a crossbow, and four of ten warriors take a second weapon instead of a
+shield. A Rage Fighter always does.
 
 Only Jewels of Bless, Soul, Life and Chaos are collected, and only up to the
 configured stock — Chaos only by a bot which wears a lucky piece it can still

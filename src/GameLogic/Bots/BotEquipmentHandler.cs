@@ -27,6 +27,15 @@ internal static class BotEquipmentHandler
     /// <summary>The item group of the shields.</summary>
     private const byte ShieldGroup = 6;
 
+    /// <summary>The item group of the bows, the crossbows and their ammunition.</summary>
+    private const byte BowGroup = 4;
+
+    /// <summary>The number of the bolts, which belong to a crossbow.</summary>
+    private const short BoltNumber = 7;
+
+    /// <summary>The number of the arrows, which belong to a bow.</summary>
+    private const short ArrowNumber = 15;
+
     private static readonly MoveItemAction MoveAction = new();
 
     /// <summary>
@@ -47,7 +56,7 @@ internal static class BotEquipmentHandler
     /// <param name="item">The item.</param>
     /// <returns>The difference of the scores, or 0 if the bot would not wear the item.</returns>
     public static int GetGain(Player player, Item item)
-        => TryPlanSwap(player, item) is { } plan ? Score(item) - plan.Removed.Sum(Score) : 0;
+        => TryPlanSwap(player, item) is { } plan ? GetScore(item) - plan.Removed.Sum(GetScore) : 0;
 
     /// <summary>
     /// Puts on an item of the backpack, if it's an upgrade.
@@ -61,6 +70,110 @@ internal static class BotEquipmentHandler
            && await TryApplySwapAsync(player, inventory, item, plan).ConfigureAwait(false)
             ? plan.Removed
             : null;
+
+    /// <summary>
+    /// Puts on an item of the backpack because the bot wants it, no matter if it's better than what it wears.
+    /// </summary>
+    /// <param name="player">The bot player.</param>
+    /// <param name="item">The item in its backpack.</param>
+    /// <param name="slot">The slot where the bot wants to wear it.</param>
+    /// <returns>The replaced items, which are in the backpack now; <c>null</c>, if the item wasn't put on.</returns>
+    public static async ValueTask<IReadOnlyList<Item>?> TryEquipAsync(OfflinePlayer player, Item item, byte slot)
+    {
+        if (player.Inventory is not { } inventory || !CanWear(player, item))
+        {
+            return null;
+        }
+
+        var plan = new EquipSwap(slot, GetReplacedItems(inventory, item.Definition!, slot));
+        if (!await TryApplySwapAsync(player, inventory, item, plan).ConfigureAwait(false))
+        {
+            return null;
+        }
+
+        await EnsureAmmunitionAsync(player).ConfigureAwait(false);
+        return plan.Removed;
+    }
+
+    /// <summary>
+    /// Determines whether the bot could wear the item, and whether it fits its fighting style.
+    /// </summary>
+    /// <param name="player">The bot player.</param>
+    /// <param name="item">The item.</param>
+    /// <returns><c>true</c>, if the bot could wear it.</returns>
+    public static bool CanWear(Player player, Item item)
+        => item.Definition is { } definition
+           && player.SelectedCharacter?.CharacterClass is { } characterClass
+           && IsWearableCandidate(player, definition, characterClass)
+           && player.CompliesRequirements(item);
+
+    /// <summary>
+    /// A rough, monotonic quality score of an equippable item: the definition's drop level tracks the
+    /// gear tier, the item level its upgrades, and excellent/ancient options add their extra worth.
+    /// </summary>
+    /// <param name="item">The item.</param>
+    /// <returns>The score.</returns>
+    public static int GetScore(Item item)
+    {
+        if (item.Definition is not { } definition)
+        {
+            return 0;
+        }
+
+        var score = definition.DropLevel + (item.Level * 3);
+        score += 12 * item.ItemOptions.Count(o => o.ItemOption?.OptionType == ItemOptionTypes.Excellent);
+        if (item.IsAncient())
+        {
+            score += 15;
+        }
+
+        return score;
+    }
+
+    /// <summary>
+    /// Refills the ammunition of a bow or crossbow which is running low, or puts a new stack into the other hand.
+    /// </summary>
+    /// <param name="player">The bot player.</param>
+    public static async ValueTask EnsureAmmunitionAsync(OfflinePlayer player)
+    {
+        const byte refillBelow = 10;
+        if (player.Inventory is not { } inventory)
+        {
+            return;
+        }
+
+        if (inventory.EquippedAmmunitionItem is { } ammo)
+        {
+            if (ammo.Durability < refillBelow && ammo.Definition is { } ammoDefinition)
+            {
+                ammo.Durability = Math.Max((byte)1, ammoDefinition.Durability);
+            }
+
+            return;
+        }
+
+        // An empty stack gets destroyed.
+        if (inventory.EquippedItems.FirstOrDefault(i => i.Definition is { Group: BowGroup, IsAmmunition: false }) is not { } bow)
+        {
+            return;
+        }
+
+        var (number, targetSlot) = bow.ItemSlot == InventoryConstants.RightHandSlot
+            ? (ArrowNumber, InventoryConstants.LeftHandSlot)
+            : (BoltNumber, InventoryConstants.RightHandSlot);
+        if (player.GameContext.Configuration.Items.FirstOrDefault(d => d.Group == BowGroup && d.Number == number) is not { } definition)
+        {
+            return;
+        }
+
+        var item = player.PersistenceContext.CreateNew<Item>();
+        item.Definition = definition;
+        item.Durability = Math.Max((byte)1, definition.Durability);
+        if (!await inventory.AddItemAsync(targetSlot, item).ConfigureAwait(false))
+        {
+            await player.PersistenceContext.DeleteAsync(item).ConfigureAwait(false);
+        }
+    }
 
     /// <summary>
     /// Scans the bot's backpack for equippable upgrades and puts the best one on; the replaced piece
@@ -174,15 +287,13 @@ internal static class BotEquipmentHandler
     private static EquipSwap? TryPlanSwap(Player player, Item item)
     {
         if (item.Definition is not { } definition
-            || player.SelectedCharacter?.CharacterClass is not { } characterClass
             || player.Inventory is not { } inventory
-            || !IsWearableCandidate(player, definition, characterClass)
-            || !player.CompliesRequirements(item))
+            || !CanWear(player, item))
         {
             return null;
         }
 
-        var candidateScore = Score(item);
+        var candidateScore = GetScore(item);
         EquipSwap? best = null;
         var bestReplacedScore = 0;
         foreach (var slot in GetTargetSlots(definition))
@@ -191,6 +302,12 @@ internal static class BotEquipmentHandler
             if (equipped?.Definition?.IsAmmunition == true)
             {
                 // Never displace the ammunition (an archer's arrows) - the bow would stop working.
+                continue;
+            }
+
+            if (definition.Group == ShieldGroup && equipped?.Definition?.Group <= LastWeaponGroup)
+            {
+                // The bot fights with a weapon in each hand.
                 continue;
             }
 
@@ -213,7 +330,7 @@ internal static class BotEquipmentHandler
                 removed.Add(blocking);
             }
 
-            var replacedScore = removed.Sum(Score);
+            var replacedScore = removed.Sum(GetScore);
             if (removed.Count > 0 && replacedScore + UpgradeScoreMargin > candidateScore)
             {
                 continue;
@@ -229,6 +346,41 @@ internal static class BotEquipmentHandler
         }
 
         return best;
+    }
+
+    /// <summary>
+    /// Gets what has to come off so that the bot can wear the item: the item in the slot, and the one in the other
+    /// hand when both can't be held at the same time. A bow and a crossbow need different ammunition, and a hand for it.
+    /// </summary>
+    private static List<Item> GetReplacedItems(IStorage inventory, ItemDefinition definition, byte slot)
+    {
+        var replaced = new List<Item>(2);
+        if (inventory.GetItem(slot) is { } equipped)
+        {
+            replaced.Add(equipped);
+        }
+
+        if (slot is not (0 or 1))
+        {
+            return replaced;
+        }
+
+        var otherHand = slot == InventoryConstants.LeftHandSlot ? InventoryConstants.RightHandSlot : InventoryConstants.LeftHandSlot;
+        if (inventory.GetItem(otherHand) is not { } other)
+        {
+            return replaced;
+        }
+
+        var ammunition = slot == InventoryConstants.RightHandSlot ? ArrowNumber : BoltNumber;
+        var isConflict = definition.Group == BowGroup
+            ? other.Definition is not { IsAmmunition: true } || other.Definition.Number != ammunition
+            : other.Definition is { Group: BowGroup } || definition.ConflictsWithEquippedHands(inventory, slot);
+        if (isConflict)
+        {
+            replaced.Add(other);
+        }
+
+        return replaced;
     }
 
     /// <summary>
@@ -273,27 +425,6 @@ internal static class BotEquipmentHandler
         }
 
         return BotProgression.IsPreferredWeaponGroup(characterClass, player.SelectedCharacter!.Name, (byte)definition.Group);
-    }
-
-    /// <summary>
-    /// A rough, monotonic quality score of an equippable item: the definition's drop level tracks the
-    /// gear tier, the item level its upgrades, and excellent/ancient options add their extra worth.
-    /// </summary>
-    private static int Score(Item item)
-    {
-        if (item.Definition is not { } definition)
-        {
-            return 0;
-        }
-
-        var score = definition.DropLevel + (item.Level * 3);
-        score += 12 * item.ItemOptions.Count(o => o.ItemOption?.OptionType == ItemOptionTypes.Excellent);
-        if (item.IsAncient())
-        {
-            score += 15;
-        }
-
-        return score;
     }
 
     /// <summary>

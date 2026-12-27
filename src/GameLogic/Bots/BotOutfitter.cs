@@ -21,16 +21,10 @@ using MUnique.OpenMU.GameLogic.Offline;
 internal static class BotOutfitter
 {
     /// <summary>
-    /// Offers which are worse than the best one by not more than this count as equally good. The taste of the
-    /// bot decides between them, so that the bots of the same class and level don't all look the same.
+    /// Offers which are worse than the best one by not more than this count as equally good for a practical bot
+    /// (see <see cref="BotOutfitStyle.Practical"/>). Its taste decides between them. The others have a wider choice.
     /// </summary>
-    private const int ChoiceTolerance = 12;
-
-    /// <summary>
-    /// How much better an offer has to be than the worn gear, so that the bot doesn't change its clothes after
-    /// each level. It's more than the <see cref="ChoiceTolerance"/>, so that the bot sticks to its choice.
-    /// </summary>
-    private const int MinimumGain = ChoiceTolerance + 1;
+    private const int PracticalTolerance = 12;
 
     /// <summary>
     /// A safety net; a bot which starts with nothing needs a weapon, a shield, five armor parts and its skills.
@@ -52,11 +46,6 @@ internal static class BotOutfitter
     /// includes rings which transform the bot.
     /// </summary>
     private const byte LastGearGroup = 11;
-
-    /// <summary>
-    /// The highest item group of the weapons, which all compete for the same hands.
-    /// </summary>
-    private const byte LastWeaponGroup = 5;
 
     /// <summary>
     /// The number of Jewels of Bless which a supported bot uses at most per visit to upgrade what it already wears.
@@ -114,7 +103,7 @@ internal static class BotOutfitter
         var refused = new HashSet<Item>();
         while (bought.Count < MaximumPurchases && PlanNextPurchase(bot, refused) is { } purchase)
         {
-            if (await BuyAsync(bot, purchase.Goods).ConfigureAwait(false))
+            if (await BuyAsync(bot, purchase).ConfigureAwait(false))
             {
                 bought.Add(purchase.Goods);
             }
@@ -143,7 +132,7 @@ internal static class BotOutfitter
             .Where(monster => monster is { ObjectKind: NpcObjectKind.PassiveNpc, MerchantStore.Items.Count: > 0 })
             .SelectMany(monster => monster.MerchantStore!.Items.Select(item => (Merchant: monster, Offer: item)));
 
-    private static (MonsterDefinition Merchant, Item Offer, Item Goods)? PlanNextPurchase(OfflinePlayer bot, IReadOnlySet<Item> refused)
+    private static Purchase? PlanNextPurchase(OfflinePlayer bot, IReadOnlySet<Item> refused)
     {
         if (bot.SelectedCharacter?.CharacterClass is not { } characterClass || bot.Inventory is not { } inventory)
         {
@@ -162,7 +151,7 @@ internal static class BotOutfitter
                 && inventory.Items.All(item => item.Definition != offer.Definition)
                 && CanPay(bot, offer))
             {
-                return (merchant, offer, offer);
+                return new Purchase(merchant, offer, offer);
             }
         }
 
@@ -170,36 +159,238 @@ internal static class BotOutfitter
         // class would end up with the same one.
         var gear = offers
             .Where(entry => entry.Offer.Definition is { Group: <= LastGearGroup, DropsFromMonsters: true })
-            .GroupBy(entry => Math.Max(entry.Offer.Definition!.Group, LastWeaponGroup))
-            .OrderBy(kind => kind.Key);
-        foreach (var kind in gear)
+            .ToList();
+        var wanted = GetWantedGear(bot, characterClass);
+        foreach (var kind in gear.GroupBy(entry => GetKind(entry.Offer.Definition!)).OrderBy(kind => kind.Key))
         {
-            var upgrades = kind
-                .Select(entry => (entry.Merchant, entry.Offer, Goods: GetGoods(bot, entry.Offer)))
-                .Select(entry => (entry.Merchant, entry.Offer, entry.Goods, Gain: BotEquipmentHandler.GetGain(bot, entry.Goods)))
-                .Where(upgrade => upgrade.Gain >= MinimumGain && CanPay(bot, upgrade.Goods))
-                .ToList();
-            if (upgrades.Count == 0)
+            if (kind.Key > BotGearPlanner.ShieldGroup
+                && BotStyle.GetOutfitStyle(bot.Name) == BotOutfitStyle.Set
+                && TryPlanSet(bot, gear.Where(entry => entry.Offer.Definition!.Group > BotGearPlanner.ShieldGroup).ToList(), wanted, refused, out var part))
             {
-                continue;
+                return part; // This was about all parts.
             }
 
-            var requiredGain = upgrades.Max(upgrade => upgrade.Gain) - ChoiceTolerance;
-            var choice = upgrades
-                .Where(upgrade => upgrade.Gain >= requiredGain)
-                .OrderBy(upgrade => GetTaste(bot.Name, upgrade.Offer.Definition!))
-                .ThenByDescending(upgrade => upgrade.Gain)
-                .First();
-            return (choice.Merchant, choice.Offer, choice.Goods);
+            Purchase? purchase;
+            if (kind.Key == BotGearPlanner.ShieldGroup && TryPlanSecondWeapon(bot, characterClass, gear, out purchase))
+            {
+                // It doesn't need a shield.
+            }
+            else if (!TryPlanWanted(bot, kind, wanted, out purchase))
+            {
+                purchase = PlanUpgrade(bot, kind);
+            }
+
+            if (purchase is not null)
+            {
+                return purchase;
+            }
         }
 
         return null;
     }
 
     /// <summary>
-    /// Gets what the bot gets for the offer: a supported bot gets the item upgraded as far as it can wear it.
+    /// Gets the kind of gear, of which the bot needs one: a weapon, something for the other hand, or an armor part.
     /// </summary>
-    private static Item GetGoods(OfflinePlayer bot, Item offer)
+    private static byte GetKind(ItemDefinition definition)
+        => BotGearPlanner.IsForOtherHand(definition)
+            ? BotGearPlanner.ShieldGroup
+            : (byte)Math.Max(definition.Group, BotGearPlanner.LastWeaponGroup);
+
+    /// <summary>
+    /// Gets what the bot spends its points for because it likes it. A practical bot takes what is the best.
+    /// </summary>
+    private static HashSet<ItemDefinition> GetWantedGear(OfflinePlayer bot, CharacterClass characterClass)
+    {
+        if (BotStyle.GetOutfitStyle(bot.Name) == BotOutfitStyle.Practical)
+        {
+            return [];
+        }
+
+        var points = BotProgression.GetTotalPoints(
+            bot.SelectedCharacter!.LevelUpPoints,
+            characterClass,
+            stat => (long)(bot.Attributes?[stat] ?? 0) - (long)characterClass.StatAttributes.First(attribute => attribute.Attribute == stat).BaseValue);
+        return BotGearPlanner
+            .ChooseCandidates(bot.GameContext.Configuration, characterClass, bot.Name, BotSkillProgressionPlugIn.GetGearRequirementLevel(bot), points)
+            .Select(candidate => candidate.Definition)
+            .ToHashSet();
+    }
+
+    /// <summary>
+    /// Plans to buy the complete set which the bot likes. It only changes from one complete set to a better one.
+    /// </summary>
+    /// <returns><c>true</c>, if there is a complete set which the bot can wear, even if it needs nothing.</returns>
+    private static bool TryPlanSet(OfflinePlayer bot, IReadOnlyCollection<(MonsterDefinition Merchant, Item Offer)> armor, IReadOnlySet<ItemDefinition> wanted, IReadOnlySet<Item> refused, out Purchase? purchase)
+    {
+        purchase = null;
+        if (refused.Any(offer => offer.Definition!.Group is > BotGearPlanner.ShieldGroup and <= LastGearGroup))
+        {
+            return true; // There is no room to change. The bot would only try all the other sets.
+        }
+
+        var partsPerSet = BotGearPlanner.GetPartsPerSet(armor.Select(entry => entry.Offer.Definition!));
+        var sets = armor
+            .Select(entry => (entry.Merchant, entry.Offer, Goods: GetGoods(bot, entry.Offer, item => IsWearable(bot, item))))
+            .Where(entry => IsWearable(bot, entry.Goods))
+            .GroupBy(entry => entry.Offer.Definition!.Number)
+            .Select(set => set.DistinctBy(entry => entry.Offer.Definition!.Group).ToList())
+            .Where(parts => parts.Count == partsPerSet)
+            .Select(parts => (Parts: parts, Score: parts.Average(entry => BotEquipmentHandler.GetScore(entry.Goods))))
+            .ToList();
+        if (sets.Count == 0)
+        {
+            return false;
+        }
+
+        var bestScore = sets.Max(set => set.Score);
+        var tolerance = BotStyle.GetTolerance(bestScore);
+        var choice = sets
+            .Where(set => set.Score >= bestScore - tolerance)
+            .OrderByDescending(set => wanted.Contains(set.Parts[0].Offer.Definition!))
+            .ThenBy(set => BotStyle.GetTaste(bot.Name, set.Parts[0].Offer.Definition!))
+            .First();
+        var worn = choice.Parts.Select(entry => bot.Inventory!.GetItem(GetSlot(entry.Offer.Definition!))).ToList();
+        var isCompleteSet = worn.All(item => item is not null) && worn.Select(item => item!.Definition!.Number).Distinct().Count() == 1;
+        var gain = choice.Score - worn.Average(item => item is null ? 0 : BotEquipmentHandler.GetScore(item));
+        if (isCompleteSet ? gain > 0 : gain >= -tolerance)
+        {
+            purchase = choice.Parts
+                .Where(entry => IsMissing(entry.Goods, bot.Inventory!.GetItem(GetSlot(entry.Offer.Definition!))) && CanPay(bot, entry.Goods))
+                .Select(entry => new Purchase(entry.Merchant, entry.Offer, entry.Goods, GetSlot(entry.Offer.Definition!)))
+                .FirstOrDefault();
+        }
+
+        return true;
+
+        // The bot doesn't throw a treasure away for the look.
+        static bool IsMissing(Item part, Item? wornPart)
+            => wornPart?.Definition != part.Definition
+               && (wornPart is null || !(wornPart.IsExcellent() || wornPart.IsAncient()) || BotEquipmentHandler.GetScore(wornPart) < BotEquipmentHandler.GetScore(part));
+    }
+
+    /// <summary>
+    /// Plans to buy a second weapon of the same kind, if the bot likes to fight with two of them.
+    /// </summary>
+    /// <returns><c>true</c>, if the bot fights with two weapons, even if it needs nothing.</returns>
+    private static bool TryPlanSecondWeapon(OfflinePlayer bot, CharacterClass characterClass, IEnumerable<(MonsterDefinition Merchant, Item Offer)> gear, out Purchase? purchase)
+    {
+        purchase = null;
+        if (!BotStyle.PrefersTwoWeapons(characterClass, bot.Name)
+            || bot.Inventory!.GetItem(InventoryConstants.LeftHandSlot) is not { Definition: { Group: <= BotGearPlanner.LastWeaponGroup, Width: < 2 } definition } weapon
+            || definition.ItemSlot?.ItemSlots.Contains(InventoryConstants.RightHandSlot) != true)
+        {
+            return false;
+        }
+
+        var second = bot.Inventory.GetItem(InventoryConstants.RightHandSlot);
+        var hasSecond = second?.Definition?.Group <= BotGearPlanner.LastWeaponGroup;
+        if (hasSecond && !IsMuchBetter(weapon, second!))
+        {
+            return true;
+        }
+
+        var (merchant, offer) = gear.FirstOrDefault(entry => entry.Offer.Definition == definition);
+        if (offer is null)
+        {
+            return hasSecond;
+        }
+
+        var goods = GetGoods(bot, offer, item => IsWearable(bot, item));
+        if (IsWearable(bot, goods) && CanPay(bot, goods) && (!hasSecond || IsMuchBetter(goods, second!)))
+        {
+            purchase = new Purchase(merchant, offer, goods, InventoryConstants.RightHandSlot);
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Plans to buy what the bot spends its points for. It keeps what it has, if that's better.
+    /// </summary>
+    /// <returns><c>true</c>, if the bot can wear what it wants, even if it needs nothing.</returns>
+    private static bool TryPlanWanted(OfflinePlayer bot, IEnumerable<(MonsterDefinition Merchant, Item Offer)> kind, IReadOnlySet<ItemDefinition> wanted, out Purchase? purchase)
+    {
+        purchase = null;
+        var (merchant, offer) = kind.FirstOrDefault(entry => wanted.Contains(entry.Offer.Definition!));
+        if (offer is null)
+        {
+            return false;
+        }
+
+        var goods = GetGoods(bot, offer, item => IsWearable(bot, item));
+        if (!IsWearable(bot, goods))
+        {
+            return false;
+        }
+
+        var slot = GetSlot(offer.Definition!);
+        var worn = bot.Inventory!.GetItem(slot);
+        if (worn?.Definition?.IsAmmunition == true)
+        {
+            // The bot changes between a bow and a crossbow.
+            worn = bot.Inventory.GetItem(slot == InventoryConstants.LeftHandSlot ? InventoryConstants.RightHandSlot : InventoryConstants.LeftHandSlot);
+        }
+
+        var isBetter = worn is null
+                       || (worn.Definition == offer.Definition
+                           ? IsMuchBetter(goods, worn)
+                           : BotEquipmentHandler.GetScore(goods) > BotEquipmentHandler.GetScore(worn));
+        if (isBetter && CanPay(bot, goods))
+        {
+            purchase = new Purchase(merchant, offer, goods, slot);
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Plans to buy something which is much better than what the bot wears. Its taste decides between the offers
+    /// which are about equally good.
+    /// </summary>
+    private static Purchase? PlanUpgrade(OfflinePlayer bot, IEnumerable<(MonsterDefinition Merchant, Item Offer)> kind)
+    {
+        var upgrades = kind
+            .Select(entry => (entry.Merchant, entry.Offer, Goods: GetGoods(bot, entry.Offer, item => BotEquipmentHandler.IsUpgradeFor(bot, item))))
+            .Select(entry => (entry.Merchant, entry.Offer, entry.Goods, Gain: BotEquipmentHandler.GetGain(bot, entry.Goods)))
+            .Where(upgrade => upgrade.Gain > 0 && CanPay(bot, upgrade.Goods))
+            .ToList();
+        if (upgrades.Count == 0)
+        {
+            return null;
+        }
+
+        // The gain has to be higher than the tolerance, so that the bot sticks to its choice.
+        var tolerance = BotStyle.GetOutfitStyle(bot.Name) == BotOutfitStyle.Practical
+            ? PracticalTolerance
+            : BotStyle.GetTolerance(upgrades.Max(upgrade => BotEquipmentHandler.GetScore(upgrade.Goods)));
+        var requiredGain = Math.Max(tolerance + 1, upgrades.Max(upgrade => upgrade.Gain) - tolerance);
+        return upgrades
+            .Where(upgrade => upgrade.Gain >= requiredGain)
+            .OrderBy(upgrade => BotStyle.GetTaste(bot.Name, upgrade.Offer.Definition!))
+            .ThenByDescending(upgrade => upgrade.Gain)
+            .Select(upgrade => new Purchase(upgrade.Merchant, upgrade.Offer, upgrade.Goods))
+            .FirstOrDefault();
+    }
+
+    private static bool IsMuchBetter(Item item, Item worn)
+    {
+        var score = BotEquipmentHandler.GetScore(item);
+        return score - BotEquipmentHandler.GetScore(worn) > BotStyle.GetTolerance(score);
+    }
+
+    /// <summary>
+    /// The bot shouldn't depend on the bonus of what it takes off.
+    /// </summary>
+    private static bool IsWearable(OfflinePlayer bot, Item item)
+        => BotEquipmentHandler.CanWear(bot, item) && BotGearPlanner.MeetsRequirementsOnBaseStats(bot, item);
+
+    private static byte GetSlot(ItemDefinition definition) => (byte)definition.ItemSlot!.ItemSlots.Min();
+
+    /// <summary>
+    /// Gets what the bot gets for the offer: a supported bot gets the item upgraded as far as it's suitable.
+    /// </summary>
+    private static Item GetGoods(OfflinePlayer bot, Item offer, Predicate<Item> isSuitable)
     {
         if (!IsSupported(bot))
         {
@@ -212,24 +403,13 @@ internal static class BotOutfitter
             upgraded.AssignValues(offer);
             upgraded.Level = level;
             upgraded.Durability = upgraded.GetMaximumDurabilityOfOnePiece();
-            if (BotEquipmentHandler.IsUpgradeFor(bot, upgraded))
+            if (isSuitable(upgraded))
             {
                 return upgraded;
             }
         }
 
         return offer;
-    }
-
-    /// <summary>
-    /// Gets how much the bot likes the look of an item, the lower the better. It's the same for all parts of an
-    /// armor set, so that the bot doesn't mix them up.
-    /// </summary>
-    private static uint GetTaste(string botName, ItemDefinition definition)
-    {
-        // The hash code of a string differs after each start of the server.
-        var hash = botName.Aggregate(17u, (current, character) => unchecked((current * 31) + character));
-        return unchecked((hash ^ ((uint)definition.Number * 2654435761u)) * 2246822519u) >> 8;
     }
 
     private static bool CanPay(OfflinePlayer bot, Item goods)
@@ -243,20 +423,20 @@ internal static class BotOutfitter
         }
     }
 
-    private static async ValueTask<bool> BuyAsync(OfflinePlayer bot, Item goods)
+    private static async ValueTask<bool> BuyAsync(OfflinePlayer bot, Purchase purchase)
     {
-        if (await AddAsync(bot, goods).ConfigureAwait(false) is not { } item)
+        if (await AddAsync(bot, purchase.Goods).ConfigureAwait(false) is not { } item)
         {
             return false;
         }
 
-        if (await TryUseAsync(bot, item).ConfigureAwait(false))
+        if (await TryUseAsync(bot, item, purchase.Slot).ConfigureAwait(false))
         {
             return true;
         }
 
         await bot.DestroyInventoryItemAsync(item).ConfigureAwait(false);
-        _ = bot.TryAddMoney(GetPrice(bot, goods));
+        _ = bot.TryAddMoney(GetPrice(bot, purchase.Goods));
         return false;
     }
 
@@ -319,7 +499,7 @@ internal static class BotOutfitter
         }
     }
 
-    private static async ValueTask<bool> TryUseAsync(OfflinePlayer bot, Item item)
+    private static async ValueTask<bool> TryUseAsync(OfflinePlayer bot, Item item, byte? slot)
     {
         if (item.Definition!.Group > LastGearGroup)
         {
@@ -327,7 +507,10 @@ internal static class BotOutfitter
             return !bot.Inventory!.Items.Contains(item);
         }
 
-        if (await BotEquipmentHandler.TryEquipAsync(bot, item).ConfigureAwait(false) is not { } replaced)
+        var replaced = slot is { } wantedSlot
+            ? await BotEquipmentHandler.TryEquipAsync(bot, item, wantedSlot).ConfigureAwait(false)
+            : await BotEquipmentHandler.TryEquipAsync(bot, item).ConfigureAwait(false);
+        if (replaced is null)
         {
             return false;
         }
@@ -341,4 +524,13 @@ internal static class BotOutfitter
 
         return true;
     }
+
+    /// <summary>
+    /// What the bot buys next.
+    /// </summary>
+    /// <param name="Merchant">The merchant who sells it.</param>
+    /// <param name="Offer">The offer of the merchant.</param>
+    /// <param name="Goods">What the bot gets for it.</param>
+    /// <param name="Slot">The slot where the bot wants to wear it, even if it isn't better than what it wears there.</param>
+    private sealed record Purchase(MonsterDefinition Merchant, Item Offer, Item Goods, byte? Slot = null);
 }
