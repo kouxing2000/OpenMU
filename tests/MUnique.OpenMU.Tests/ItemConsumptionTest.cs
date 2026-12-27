@@ -180,6 +180,89 @@ public class ItemConsumptionTest
     }
 
     /// <summary>
+    /// Tests that the jewel of soul raises the level one by one up to the configured maximum, e.g. up to +15.
+    /// </summary>
+    [Test]
+    public async ValueTask JewelOfSoulUpToConfiguredMaximumAsync()
+    {
+        var randomizer = new Mock<IRandomizer>();
+        randomizer.Setup(r => r.NextRandomBool(It.IsAny<int>())).Returns(true);
+        var consumeHandler = new SoulJewelConsumeHandlerPlugIn(randomizer.Object);
+        consumeHandler.Configuration = (UpgradeItemLevelConfiguration)consumeHandler.CreateDefaultConfig();
+        consumeHandler.Configuration.MaximumLevel = 14;
+        var player = await this.GetPlayerAsync().ConfigureAwait(false);
+        var upgradeableItem = this.GetItemWithPossibleOption();
+        upgradeableItem.Level = 9;
+        await player.Inventory!.AddItemAsync((byte)(ItemSlot + 1), upgradeableItem).ConfigureAwait(false);
+
+        for (var expectedLevel = 10; expectedLevel <= 15; expectedLevel++)
+        {
+            Assert.That(await UseJewelAsync().ConfigureAwait(false), Is.True);
+            Assert.That(upgradeableItem.Level, Is.EqualTo(expectedLevel));
+        }
+
+        Assert.That(await UseJewelAsync().ConfigureAwait(false), Is.False);
+        Assert.That(upgradeableItem.Level, Is.EqualTo(15));
+
+        async ValueTask<bool> UseJewelAsync()
+        {
+            var soul = this.GetItem();
+            return await consumeHandler.ConsumeItemAsync(player, soul, upgradeableItem, FruitUsage.Undefined).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// Tests that the jewel of elevation gives a normal item one excellent option, and that it isn't used up on an excellent one.
+    /// </summary>
+    [Test]
+    public async ValueTask JewelOfElevationMakesItemExcellentAsync()
+    {
+        var player = await this.GetPlayerAsync().ConfigureAwait(false);
+        var item = this.GetItemWithPossibleOption();
+        AddExcellentOptions(item, 6);
+        await player.Inventory!.AddItemAsync((byte)(ItemSlot + 1), item).ConfigureAwait(false);
+        var consumeHandler = new ExcellenceJewelConsumeHandlerPlugIn();
+
+        var jewel = this.GetItem();
+        await player.Inventory.AddItemAsync(ItemSlot, jewel).ConfigureAwait(false);
+        Assert.That(await consumeHandler.ConsumeItemAsync(player, jewel, item, FruitUsage.Undefined).ConfigureAwait(false), Is.True);
+        Assert.That(item.IsExcellent(), Is.True);
+        Assert.That(item.ItemOptions, Has.Count.EqualTo(1));
+        Assert.That(jewel.Durability, Is.Zero);
+
+        var secondJewel = this.GetItem();
+        Assert.That(await consumeHandler.ConsumeItemAsync(player, secondJewel, item, FruitUsage.Undefined).ConfigureAwait(false), Is.False);
+        Assert.That(item.ItemOptions, Has.Count.EqualTo(1));
+        Assert.That(secondJewel.Durability, Is.EqualTo(1));
+    }
+
+    /// <summary>
+    /// Tests that the jewel of elevation isn't used up on items which can't be excellent.
+    /// </summary>
+    /// <param name="hasExcellentOptions">If set to <c>true</c>, the item has excellent options in its definition.</param>
+    /// <param name="socketCount">The number of sockets of the item.</param>
+    [TestCase(false, 0)]
+    [TestCase(true, 3)]
+    public async ValueTask JewelOfElevationNeedsSuitableItemAsync(bool hasExcellentOptions, int socketCount)
+    {
+        var player = await this.GetPlayerAsync().ConfigureAwait(false);
+        var item = this.GetItemWithPossibleOption();
+        item.SocketCount = socketCount;
+        if (hasExcellentOptions)
+        {
+            AddExcellentOptions(item, 6);
+        }
+
+        await player.Inventory!.AddItemAsync((byte)(ItemSlot + 1), item).ConfigureAwait(false);
+        var jewel = this.GetItem();
+        await player.Inventory.AddItemAsync(ItemSlot, jewel).ConfigureAwait(false);
+
+        Assert.That(await new ExcellenceJewelConsumeHandlerPlugIn().ConsumeItemAsync(player, jewel, item, FruitUsage.Undefined).ConfigureAwait(false), Is.False);
+        Assert.That(item.IsExcellent(), Is.False);
+        Assert.That(jewel.Durability, Is.EqualTo(1));
+    }
+
+    /// <summary>
     /// Test if the jewel of life consumption increases the item option level by 1 until the maximum level is reached.
     /// </summary>
     /// <param name="numberOfOptions">The number of options.</param>
@@ -786,6 +869,17 @@ public class ItemConsumptionTest
                 FailResult = failResult,
             },
         };
+    }
+
+    private static void AddExcellentOptions(Item item, int count)
+    {
+        var definition = new Persistence.BasicModel.ItemOptionDefinition { MaximumOptionsPerItem = 2 };
+        for (var number = 1; number <= count; number++)
+        {
+            definition.PossibleOptions.Add(new Persistence.BasicModel.IncreasableItemOption { Number = number, OptionType = ItemOptionTypes.Excellent });
+        }
+
+        item.Definition!.PossibleItemOptions.Add(definition);
     }
 
     private Item GetItem()

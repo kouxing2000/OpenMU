@@ -2347,6 +2347,12 @@
   <data name="EvolveChatCommandPlugIn_Name" xml:space="preserve">
     <value>聊天命令：直接转职</value>
   </data>
+  <data name="ExcellenceJewelConsumeHandlerPlugIn_Description" xml:space="preserve">
+    <value>把卓越宝石（提升宝石）用在普通装备上，装备变成卓越，随机得到一条卓越属性。</value>
+  </data>
+  <data name="ExcellenceJewelConsumeHandlerPlugIn_Name" xml:space="preserve">
+    <value>卓越宝石使用</value>
+  </data>
   <data name="LookChatCommandPlugIn_Description" xml:space="preserve">
     <value>处理聊天命令“/look [角色名]”。显示另一个玩家身上的装备，不写名字就是离得最近的那个。</value>
   </data>

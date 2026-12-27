@@ -2880,6 +2880,12 @@
   <data name="EvolveChatCommandPlugIn_Name" xml:space="preserve">
     <value>Chat command: change the class</value>
   </data>
+  <data name="ExcellenceJewelConsumeHandlerPlugIn_Description" xml:space="preserve">
+    <value>Makes a normal item excellent when a Jewel of Elevation is used on it. The item gets one random excellent option.</value>
+  </data>
+  <data name="ExcellenceJewelConsumeHandlerPlugIn_Name" xml:space="preserve">
+    <value>Jewel of Elevation Consume Handler</value>
+  </data>
   <data name="LookChatCommandPlugIn_Description" xml:space="preserve">
     <value>Handles the chat command '/look [character]'. Shows the equipment of another player, by default of the nearest one.</value>
   </data>

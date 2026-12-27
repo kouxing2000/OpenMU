@@ -200,6 +200,11 @@ public class ItemConstants
     public static ItemIdentifier JewelOfGuardian => new(31, 14);
 
     /// <summary>
+    /// Gets the identifier for the jewel of elevation.
+    /// </summary>
+    public static ItemIdentifier JewelOfElevation => new(161, 14);
+
+    /// <summary>
     /// Gets the identifier for the gemstone.
     /// </summary>
     public static ItemIdentifier Gemstone => new(41, 14);
