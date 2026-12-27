@@ -102,9 +102,12 @@ The *Bots* feature plugin, in the "Feature Plugins" section of the
   player stays: none (the default), the ones which are strong enough for the
   map, or all of them. See [Coming to the player](#coming-to-the-player). Applied
   without a restart.
-- **`Companions up to level`** — keeps five more bots of different classes ready per
-  20 levels, up to this level, for the [teams](#a-team-at-once) of the players. 0,
-  the default, means none.
+- **`Companions up to level`** — keeps more bots of different classes ready, up to this
+  level, for the [teams](#a-team-at-once) of the players. 0, the default, means none.
+- **`Companions per stage`** — how many of them are kept ready for each stage: 25 by default.
+  The stages are the levels 1 to 50, 51 to 100, 101 to 200, 201 to 300 and 301 to 400. Each
+  account has one character per stage. After a change, the missing ones are created at the next
+  start of the server, or at the next hourly check.
 - **`Reset bots`** — deletes the whole population and generates it again, then
   clears itself. With the number of accounts set to zero it deletes without
   generating anything.
@@ -469,8 +472,11 @@ class, as far as there are some within one more of these steps.
 
 The bots leave the low levels behind quickly, so a player with a new character may find
 nobody of a similar level. That's what the companions are for (see `Companions up to
-level` in the [configuration](#configuration)): bots of different classes, one of them an
-elf who heals, which are kept ready for each range of 20 levels. They only gain
+level` in the [configuration](#configuration)). Each of their accounts has characters of
+different classes for all stages, from the first levels to the highest ones. Among
+those with a similar level is always an elf who heals. A new companion gets the armor and
+the weapon which the fewest of the others have, so that a player meets nearly all of them
+in the world. They only gain
 experience in the party of a player, don't log out over the day, and belong to no guild.
 When they grew together with a player, new ones take their places at the next hourly
 check, up to twice as many as needed. On a deployment with several game servers, the

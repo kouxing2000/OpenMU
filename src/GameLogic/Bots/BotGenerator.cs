@@ -9,6 +9,7 @@ using System.Threading;
 using Microsoft.Extensions.Logging;
 using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.DataModel.Configuration;
+using MUnique.OpenMU.DataModel.Configuration.Items;
 using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.Resets;
@@ -39,6 +40,12 @@ internal sealed class BotGenerator
     private const int BotPasswordWorkFactor = 4;
 
     private const int StartMoney = 100000;
+
+    /// <summary>
+    /// How many names are drawn for a companion. The style of a bot follows from its name (see <see cref="BotStyle"/>),
+    /// and the one whose gear is the rarest among the companions is taken.
+    /// </summary>
+    private const int NamesPerCompanion = 60;
 
     /// <summary>Number of inventory extensions (each 4 rows of 8 slots) a bot gets, so loot does not clog its backpack.</summary>
     private const int BotInventoryExtensions = 4;
@@ -192,13 +199,15 @@ internal sealed class BotGenerator
     }
 
     /// <summary>
-    /// Ensures that there are enough companions for each range of levels (see <see cref="BotCompanions"/>).
-    /// Only the missing ones are created: of different classes, one of them an elf who heals.
+    /// Ensures that there are enough companions for each stage of the levels (see <see cref="BotCompanions"/>).
+    /// Only the missing ones are created: accounts with one character per stage, all of different classes, and with
+    /// gear which as few others as possible have, so that a player meets all sets and most of the weapons in the world.
     /// </summary>
     /// <param name="maximumLevel">The highest level for which there should be companions.</param>
+    /// <param name="companionsPerStage">The number of companions which should be ready per stage.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The characters of all companions.</returns>
-    public async ValueTask<IReadOnlyList<(string LoginName, byte Slot)>> EnsureCompanionsAsync(int maximumLevel, CancellationToken cancellationToken = default)
+    public async ValueTask<IReadOnlyList<(string LoginName, byte Slot)>> EnsureCompanionsAsync(int maximumLevel, int companionsPerStage = BotCompanions.DefaultCompanionsPerStage, CancellationToken cancellationToken = default)
     {
         var gameConfiguration = this._gameContext.Configuration;
         var experienceTable = this._gameContext.ExperienceTable;
@@ -214,50 +223,74 @@ internal sealed class BotGenerator
         using var context = this._gameContext.PersistenceContextProvider.CreateNewPlayerContext(gameConfiguration);
         var characters = new List<(string LoginName, byte Slot)>();
         var companions = new List<(int Level, CharacterClass? Class, string Name)>();
+        var usedGear = new Dictionary<ItemDefinition, int>();
         var accountIndex = 1;
         while (await context.GetAccountByLoginNameAsync(BotCompanions.GetLoginName(accountIndex), cancellationToken).ConfigureAwait(false) is { } account)
         {
+            var levels = account.Characters.ToDictionary(character => character.CharacterSlot, character => (int)(character.Attributes.FirstOrDefault(a => a.Definition == Stats.Level)?.Value ?? 1));
+            if (BotCompanions.HasStages(levels.Select(entry => (entry.Key, entry.Value))))
+            {
+                companions.AddRange(account.Characters.Select(character => (levels[character.CharacterSlot], character.CharacterClass, character.Name)));
+            }
+
             foreach (var character in account.Characters)
             {
-                var level = (int)(character.Attributes.FirstOrDefault(a => a.Definition == Stats.Level)?.Value ?? 1);
-                companions.Add((level, character.CharacterClass, character.Name));
+                CountGear(character.Inventory?.Items.Where(item => item.ItemSlot < InventoryConstants.EquippableSlotsCount).Select(item => item.Definition).OfType<ItemDefinition>() ?? []);
                 characters.Add((account.LoginName, character.CharacterSlot));
             }
 
             accountIndex++;
         }
 
-        var charactersPerAccount = Math.Clamp((int)gameConfiguration.MaximumCharactersPerAccount, 1, BotConfiguration.MaxCharactersPerAccountLimit);
         var resetConfiguration = BotResetHandler.GetResetConfiguration(this._gameContext);
         var reservedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var (minimum, maximum, missing) in BotCompanions.GetMissing(maximumLevel, companions.Select(companion => companion.Level).ToList()))
+        var stages = BotCompanions.GetStages(maximumLevel);
+        var missing = BotCompanions.GetMissing(maximumLevel, companionsPerStage, companions.Select(companion => companion.Level).ToList());
+        for (var i = 0; i < missing.Max(); i++)
         {
-            var others = companions.Where(companion => companion.Level >= minimum && companion.Level <= maximum).ToList();
-            foreach (var classes in BotCompanions.DrawClasses(creatableClasses, others.Select(other => (other.Class, other.Name)).ToList(), missing).Chunk(charactersPerAccount))
+            cancellationToken.ThrowIfCancellationRequested();
+            var account = this.CreateAccount(context, BotCompanions.GetLoginName(accountIndex));
+            var members = new List<(int Level, CharacterClass? Class, string Name)>();
+            for (byte slot = 0; slot < stages.Count; slot++)
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                var account = this.CreateAccount(context, BotCompanions.GetLoginName(accountIndex));
-                for (byte slot = 0; slot < classes.Length; slot++)
+                if (missing[slot] <= i)
                 {
-                    var (characterClass, isHealer) = classes[slot];
-                    var name = await this.GenerateBuildNameAsync(context, reservedNames, characterClass, isHealer, cancellationToken).ConfigureAwait(false);
-                    var level = Rand.NextInt(minimum, maximum + 1);
-                    this.CreateCharacter(context, account, name, characterClass, level, slot, experienceTable, 0, 0, true, resetConfiguration);
+                    continue;
                 }
 
-                if (!await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false))
-                {
-                    this._logger.LogWarning("The companions of the levels {Minimum} to {Maximum} couldn't be saved.", minimum, maximum);
-                    return characters;
-                }
-
-                characters.AddRange(account.Characters.Select(character => (account.LoginName, character.CharacterSlot)));
-                accountIndex++;
-                this._logger.LogInformation("Generated {Count} companion(s) of the levels {Minimum} to {Maximum}.", classes.Length, minimum, maximum);
+                var (minimum, maximum) = BotCompanions.FindEmptiestSection(stages[slot], companions.Select(companion => companion.Level).ToList());
+                var (characterClass, isHealer) = BotCompanions.DrawClass(
+                    creatableClasses,
+                    members.Select(member => (member.Class, member.Name)).ToList(),
+                    companions.Where(companion => companion.Level >= minimum && companion.Level <= maximum).Select(companion => (companion.Class, companion.Name)).ToList());
+                var level = Rand.NextInt(minimum, maximum + 1);
+                var (name, gear) = await this.GenerateDistinctNameAsync(context, reservedNames, characterClass, isHealer, level, usedGear, cancellationToken).ConfigureAwait(false);
+                CountGear(gear);
+                this.CreateCharacter(context, account, name, characterClass, level, slot, experienceTable, 0, 0, true, resetConfiguration);
+                members.Add((level, characterClass, name));
             }
+
+            if (!await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false))
+            {
+                this._logger.LogWarning("The companions of the account {Account} couldn't be saved.", account.LoginName);
+                return characters;
+            }
+
+            companions.AddRange(members);
+            characters.AddRange(account.Characters.Select(character => (account.LoginName, character.CharacterSlot)));
+            accountIndex++;
+            this._logger.LogInformation("Generated the companions of the account {Account}, with the levels {Levels}.", account.LoginName, string.Join(", ", members.Select(member => member.Level)));
         }
 
         return characters;
+
+        void CountGear(IEnumerable<ItemDefinition> gear)
+        {
+            foreach (var definition in gear)
+            {
+                usedGear[definition] = usedGear.GetValueOrDefault(definition) + 1;
+            }
+        }
     }
 
     /// <summary>
@@ -529,6 +562,45 @@ internal sealed class BotGenerator
         }
 
         return name;
+    }
+
+    /// <summary>
+    /// Draws a few names, and takes the one of the bot which will wear the rarest gear. The first one decides whether
+    /// it wears a set, so that the shares of the styles stay the same.
+    /// </summary>
+    private async ValueTask<(string Name, IReadOnlyCollection<ItemDefinition> Gear)> GenerateDistinctNameAsync(
+        IPlayerContext context,
+        ISet<string> reservedNames,
+        CharacterClass characterClass,
+        bool wantSupport,
+        int level,
+        IReadOnlyDictionary<ItemDefinition, int> usedGear,
+        CancellationToken cancellationToken)
+    {
+        var finalClass = level >= BotProgression.ClassEvolutionLevel ? BotProgression.GetEvolutionTarget(characterClass) ?? characterClass : characterClass;
+        var points = CalculateLevelUpPoints(finalClass, level, 0, null);
+        var names = new List<string>();
+        for (var i = 0; i < NamesPerCompanion; i++)
+        {
+            names.Add(await this.GenerateBuildNameAsync(context, reservedNames, characterClass, wantSupport, cancellationToken).ConfigureAwait(false));
+        }
+
+        var style = BotStyle.GetOutfitStyle(names[0]);
+        var result = names
+            .Where(name => BotStyle.GetOutfitStyle(name) == style && BotBuild.IsSupportElf(finalClass, name) == wantSupport)
+            .DefaultIfEmpty(names[0])
+            .Select(name => (Name: name, Gear: BotGearPlanner.ChooseCandidates(this._gameContext.Configuration, finalClass, name, level, points).Select(candidate => candidate.Definition).ToList()))
+            .MinBy(option => option.Gear
+                .GroupBy(definition => definition.Group > BotGearPlanner.LastWeaponGroup)
+                .Sum(kind => kind.Average(definition => usedGear.GetValueOrDefault(definition))));
+
+        // The other names were verified free, so hand them back for later draws.
+        foreach (var name in names.Where(name => name != result.Name))
+        {
+            reservedNames.Remove(name);
+        }
+
+        return (result.Name, result.Gear);
     }
 
     /// <summary>

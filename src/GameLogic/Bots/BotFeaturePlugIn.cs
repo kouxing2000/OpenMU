@@ -550,16 +550,22 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
     private async ValueTask SpawnCompanionsAsync(GameContext gameContext, ServerState state, BotConfiguration configuration, ILogger logger)
     {
         var companions = state.Manager.Bots.Where(BotCompanions.IsCompanion).ToList();
+        var levels = companions
+            .GroupBy(bot => bot.Account)
+            .Select(account => account.Select(bot => (bot.SelectedCharacter?.CharacterSlot ?? 0, bot.Level)).ToList())
+            .Where(BotCompanions.HasStages)
+            .SelectMany(account => account.Select(character => character.Level))
+            .ToList();
         if (configuration.CompanionMaximumLevel <= 0
             || state.Partition is not { IsGenerator: true }
-            || (companions.Count > 0 && BotCompanions.GetMissing(configuration.CompanionMaximumLevel, companions.Select(bot => bot.Level).ToList()).Count == 0))
+            || (companions.Count > 0 && BotCompanions.GetMissing(configuration.CompanionMaximumLevel, configuration.CompanionsPerStage, levels).Sum() == 0))
         {
             return;
         }
 
         try
         {
-            var characters = await new BotGenerator(gameContext, logger).EnsureCompanionsAsync(configuration.CompanionMaximumLevel).ConfigureAwait(false);
+            var characters = await new BotGenerator(gameContext, logger).EnsureCompanionsAsync(configuration.CompanionMaximumLevel, configuration.CompanionsPerStage).ConfigureAwait(false);
             foreach (var (loginName, slot) in characters.Where(character => !state.Manager.IsActive(character.LoginName, character.Slot)))
             {
                 if (!await state.Manager.SpawnBotAsync(gameContext, loginName, slot).ConfigureAwait(false))

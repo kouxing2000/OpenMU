@@ -6,7 +6,9 @@ namespace MUnique.OpenMU.Tests;
 
 using Microsoft.Extensions.Logging.Abstractions;
 using MUnique.OpenMU.DataModel.Configuration;
+using MUnique.OpenMU.DataModel.Configuration.Items;
 using MUnique.OpenMU.GameLogic;
+using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.Bots;
 using MUnique.OpenMU.GameLogic.Offline;
 using MUnique.OpenMU.Tests.QuestScenarios;
@@ -18,14 +20,39 @@ using MUnique.OpenMU.Tests.QuestScenarios;
 internal class BotCompanionTest
 {
     /// <summary>
-    /// Tests that companions are only added to the ranges of levels where some are missing.
+    /// Tests that companions are only added to the stages where some are missing.
     /// </summary>
     [Test]
-    public void MissingCompanionsAreFoundPerRange()
+    public void MissingCompanionsAreFoundPerStage()
     {
-        Assert.That(BotCompanions.GetMissing(0, []), Is.Empty);
-        Assert.That(BotCompanions.GetMissing(50, []), Is.EqualTo(new[] { (1, 20, 5), (21, 40, 5), (41, 50, 5) }));
-        Assert.That(BotCompanions.GetMissing(40, [1, 5, 9, 20, 20, 21, 40, 41, 300]), Is.EqualTo(new[] { (21, 40, 3) }));
+        Assert.That(BotCompanions.GetStages(0), Is.Empty);
+        Assert.That(BotCompanions.GetStages(240), Is.EqualTo(new[] { (1, 50), (51, 100), (101, 200), (201, 240) }));
+        Assert.That(BotCompanions.GetStages(400), Is.EqualTo(new[] { (1, 50), (51, 100), (101, 200), (201, 300), (301, 400) }));
+        Assert.That(BotCompanions.GetMissing(240, 5, []), Is.EqualTo(new[] { 5, 5, 5, 5 }));
+        Assert.That(BotCompanions.GetMissing(100, 5, [1, 5, 9, 20, 50, 51, 100, 101]), Is.EqualTo(new[] { 0, 3 }));
+    }
+
+    /// <summary>
+    /// Tests that only the accounts with one character per stage count, also after their characters grew.
+    /// </summary>
+    [Test]
+    public void AccountsWithoutStagesAreIgnored()
+    {
+        Assert.That(BotCompanions.HasStages([(0, 1), (1, 51), (2, 101), (3, 201), (4, 301)]), Is.True);
+        Assert.That(BotCompanions.HasStages([(0, 180), (1, 51)]), Is.True);
+        Assert.That(BotCompanions.HasStages([(0, 18), (1, 2), (2, 7), (3, 13), (4, 18)]), Is.False);
+    }
+
+    /// <summary>
+    /// Tests that the levels of the companions are spread over the stage.
+    /// </summary>
+    [Test]
+    public void LevelsAreSpreadOverTheStage()
+    {
+        Assert.That(BotCompanions.FindEmptiestSection((1, 50), []), Is.EqualTo((1, 10)));
+        Assert.That(BotCompanions.FindEmptiestSection((1, 50), [3, 12, 25, 48]), Is.EqualTo((31, 40)));
+        Assert.That(BotCompanions.FindEmptiestSection((301, 400), [305, 325, 345, 365]), Is.EqualTo((381, 400)));
+        Assert.That(BotCompanions.FindEmptiestSection((201, 202), [201]), Is.EqualTo((202, 202)));
     }
 
     /// <summary>
@@ -34,30 +61,42 @@ internal class BotCompanionTest
     [Test]
     public void NumberOfCompanionsIsLimited()
     {
-        Assert.That(BotCompanions.GetMissing(40, Enumerable.Repeat(200, 17).ToList()), Is.EqualTo(new[] { (1, 20, 3) }));
-        Assert.That(BotCompanions.GetMissing(40, Enumerable.Repeat(200, 20).ToList()), Is.Empty);
+        Assert.That(BotCompanions.GetMissing(100, 5, Enumerable.Repeat(200, 17).ToList()), Is.EqualTo(new[] { 3, 0 }));
+        Assert.That(BotCompanions.GetMissing(100, 5, Enumerable.Repeat(200, 25).ToList()), Is.EqualTo(new[] { 0, 0 }));
     }
 
     /// <summary>
-    /// Tests that the companions of a range are of different classes, including a healer, and that they are only
-    /// generated once.
+    /// Tests that each account has different characters for all stages, that there is a healer for each
+    /// range of levels, and that they are only generated once.
     /// </summary>
     [Test]
-    public async ValueTask CompanionsOfEachRangeAreDifferentAsync()
+    public async ValueTask AccountsHaveCharactersOfAllStagesAsync()
     {
         await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 1).ConfigureAwait(false);
         var generator = await CreateGeneratorAsync(scenario).ConfigureAwait(false);
 
-        var characters = await generator.EnsureCompanionsAsync(40).ConfigureAwait(false);
-        Assert.That(characters, Has.Count.EqualTo(10));
-        Assert.That(await generator.EnsureCompanionsAsync(40).ConfigureAwait(false), Is.EquivalentTo(characters));
+        var characters = await generator.EnsureCompanionsAsync(200, 10).ConfigureAwait(false);
+        Assert.That(characters, Has.Count.EqualTo(30));
+        Assert.That(await generator.EnsureCompanionsAsync(200, 10).ConfigureAwait(false), Is.EquivalentTo(characters));
 
         var bots = await SpawnAsync(scenario.GameContext, characters).ConfigureAwait(false);
         Assert.That(bots, Has.All.Matches<OfflinePlayer>(BotCompanions.IsCompanion));
-        foreach (var range in bots.GroupBy(bot => (bot.Level - 1) / BotCompanions.LevelsPerRange))
+        var stages = BotCompanions.GetStages(200);
+        foreach (var account in bots.GroupBy(bot => bot.Account!.LoginName))
         {
-            Assert.That(range.Select(bot => bot.SelectedCharacter!.CharacterClass!.Number), Is.Unique.And.Exactly(5).Items);
-            Assert.That(range.Count(BotBuild.IsSupportElf), Is.EqualTo(1));
+            Assert.That(account.Select(bot => (bot.SelectedCharacter!.CharacterClass!.Number, BotBuild.IsSupportElf(bot))), Is.Unique.And.Exactly(3).Items);
+            foreach (var bot in account)
+            {
+                var (minimum, maximum) = stages[bot.SelectedCharacter!.CharacterSlot];
+                Assert.That(bot.Level, Is.InRange(minimum, maximum));
+            }
+        }
+
+        // The sections of the first two stages are 10 levels wide.
+        foreach (var section in bots.Where(bot => bot.Level <= 100).GroupBy(bot => (bot.Level - 1) / 10))
+        {
+            Assert.That(section.Count(), Is.EqualTo(2));
+            Assert.That(section.Count(BotBuild.IsSupportElf), Is.EqualTo(1));
         }
     }
 
@@ -68,7 +107,7 @@ internal class BotCompanionTest
     public async ValueTask CompanionOnlyLearnsWithPlayerAsync()
     {
         await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 10).ConfigureAwait(false);
-        var characters = await (await CreateGeneratorAsync(scenario).ConfigureAwait(false)).EnsureCompanionsAsync(20).ConfigureAwait(false);
+        var characters = await (await CreateGeneratorAsync(scenario).ConfigureAwait(false)).EnsureCompanionsAsync(20, 1).ConfigureAwait(false);
         var bot = (await SpawnAsync(scenario.GameContext, characters.Take(1)).ConfigureAwait(false)).Single();
         var experience = bot.SelectedCharacter!.Experience;
         await scenario.WarpToAsync(scenario.Configuration.Maps.Single(map => map.Number == 0), 135, 125).ConfigureAwait(false);
@@ -80,6 +119,44 @@ internal class BotCompanionTest
         Assert.That(team.Members, Is.EqualTo(new[] { bot }));
         await bot.AddExperienceAsync(10, null).ConfigureAwait(false);
         Assert.That(bot.SelectedCharacter.Experience, Is.EqualTo(experience + 10));
+    }
+
+    /// <summary>
+    /// Tests that new companions prefer gear which nobody wears yet, so that a player meets nearly all sets and
+    /// most of the weapons in the world.
+    /// </summary>
+    [Test]
+    public async ValueTask CompanionsCoverTheGearAsync()
+    {
+        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 1).ConfigureAwait(false);
+        var generator = await CreateGeneratorAsync(scenario).ConfigureAwait(false);
+        var characters = await generator.EnsureCompanionsAsync(400, 30).ConfigureAwait(false);
+        Assert.That(characters, Has.Count.EqualTo(150));
+
+        var configuration = scenario.Configuration;
+        using var context = scenario.GameContext.PersistenceContextProvider.CreateNewPlayerContext(configuration);
+        var planned = new List<(string Name, List<ItemDefinition> Gear)>();
+        foreach (var loginName in characters.Select(character => character.LoginName).Distinct())
+        {
+            var account = await context.GetAccountByLoginNameAsync(loginName).ConfigureAwait(false);
+            foreach (var character in account!.Characters)
+            {
+                var level = (int)character.Attributes.Single(attribute => attribute.Definition == Stats.Level).Value;
+                var pointsPerLevel = (int)character.CharacterClass!.StatAttributes.Single(attribute => attribute.Attribute == Stats.PointsPerLevelUp).BaseValue;
+                planned.Add((character.Name, BotGearPlanner.ChooseCandidates(configuration, character.CharacterClass, character.Name, level, (level - 1) * pointsPerLevel).Select(candidate => candidate.Definition).ToList()));
+            }
+        }
+
+        var classes = configuration.CharacterClasses.Where(characterClass => characterClass.CanGetCreated).SelectMany(characterClass => new[] { characterClass, characterClass.NextGenerationClass }).OfType<CharacterClass>().ToList();
+        var reachable = configuration.Items.Where(definition => definition.DropsFromMonsters && definition.DropLevel <= 150 && BotGearPlanner.IsPlannedGear(definition, false) && !BotGearPlanner.IsForOtherHand(definition) && definition.QualifiedCharacters.Any(classes.Contains)).ToList();
+        var worn = planned.SelectMany(entry => entry.Gear).ToHashSet();
+        var sets = reachable.Where(definition => definition.Group == 8).ToList();
+        var weapons = reachable.Where(definition => definition.Group <= BotGearPlanner.LastWeaponGroup).ToList();
+        TestContext.Out.WriteLine($"Styles: {string.Join(", ", planned.GroupBy(entry => BotStyle.GetOutfitStyle(entry.Name)).Select(style => $"{style.Key} {style.Count()}"))}");
+        TestContext.Out.WriteLine($"Sets: {sets.Count(worn.Contains)} of {sets.Count}; missing: {string.Join(", ", sets.Except(worn).Select(definition => $"{definition.Name} {definition.DropLevel}"))}");
+        TestContext.Out.WriteLine($"Weapons: {weapons.Count(worn.Contains)} of {weapons.Count}; missing: {string.Join(", ", weapons.Except(worn).Select(definition => $"{definition.Name} {definition.DropLevel}"))}");
+        Assert.That(sets.Count(worn.Contains), Is.GreaterThan(sets.Count * 3 / 4));
+        Assert.That(weapons.Count(worn.Contains), Is.GreaterThan(weapons.Count / 2));
     }
 
     /// <summary>

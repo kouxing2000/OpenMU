@@ -2869,10 +2869,16 @@
     <value>Siege: guards of the crown</value>
   </data>
   <data name="BotConfiguration_CompanionMaximumLevel_Description" xml:space="preserve">
-    <value>Keeps five more bots of different classes ready per 20 levels, up to this level. They are meant for the teams of the players (/team), and only gain experience together with a player. 0 means none.</value>
+    <value>Keeps more bots of different classes ready, up to this level. They are meant for the teams of the players (/team), and only gain experience together with a player. 0 means none.</value>
   </data>
   <data name="BotConfiguration_CompanionMaximumLevel_Name" xml:space="preserve">
     <value>Companions up to level</value>
+  </data>
+  <data name="BotConfiguration_CompanionsPerStage_Description" xml:space="preserve">
+    <value>The number of accounts of companions. Each has one character per stage, up to the level above: 1 to 50, 51 to 100, 101 to 200, 201 to 300 and 301 to 400. More of them means more variety for the teams of the players.</value>
+  </data>
+  <data name="BotConfiguration_CompanionsPerStage_Name" xml:space="preserve">
+    <value>Companions per stage</value>
   </data>
   <data name="BotConfiguration_SiegeMaximumAttackers_Description" xml:space="preserve">
     <value>The highest number of bots which attack in a castle siege started with '/siege'. The strongest ones of the alliance are chosen.</value>
