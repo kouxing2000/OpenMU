@@ -2341,6 +2341,12 @@
   <data name="InitialItemsConfiguration_Money_Description" xml:space="preserve">
     <value>新建角色获得的金币。</value>
   </data>
+  <data name="EvolveChatCommandPlugIn_Description" xml:space="preserve">
+    <value>等级够了就直接完成转职任务，不用物品、不用打怪、不收金币。用法：/evolve</value>
+  </data>
+  <data name="EvolveChatCommandPlugIn_Name" xml:space="preserve">
+    <value>聊天命令：直接转职</value>
+  </data>
   <data name="LookChatCommandPlugIn_Description" xml:space="preserve">
     <value>处理聊天命令“/look [角色名]”。显示另一个玩家身上的装备，不写名字就是离得最近的那个。</value>
   </data>

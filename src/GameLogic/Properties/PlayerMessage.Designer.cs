@@ -4403,6 +4403,33 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to Class change quests completed: {0}. Your class: {1}. New points: {2}..
+        /// </summary>
+        public static string ClassChangeDoneFormat {
+            get {
+                return ResourceManager.GetString("ClassChangeDoneFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The next class change quest is for level {0}..
+        /// </summary>
+        public static string ClassChangeNextLevelFormat {
+            get {
+                return ResourceManager.GetString("ClassChangeNextLevelFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to There is no other class change for this character..
+        /// </summary>
+        public static string ClassChangeAllDone {
+            get {
+                return ResourceManager.GetString("ClassChangeAllDone", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Nobody is near you. Add the name to the command, e.g. /look Name..
         /// </summary>
         public static string LookNobodyIsNear {

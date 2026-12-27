@@ -1534,6 +1534,15 @@ Inventory Extensions: {18}</value>
   <data name="PvpSwitchNotAvailable" xml:space="preserve">
     <value>PvP can't be switched on this server.</value>
   </data>
+  <data name="ClassChangeDoneFormat" xml:space="preserve">
+    <value>Class change quests completed: {0}. Your class: {1}. New points: {2}.</value>
+  </data>
+  <data name="ClassChangeNextLevelFormat" xml:space="preserve">
+    <value>The next class change quest is for level {0}.</value>
+  </data>
+  <data name="ClassChangeAllDone" xml:space="preserve">
+    <value>There is no other class change for this character.</value>
+  </data>
   <data name="LookNobodyIsNear" xml:space="preserve">
     <value>Nobody is near you. Add the name to the command, e.g. /look Name.</value>
   </data>

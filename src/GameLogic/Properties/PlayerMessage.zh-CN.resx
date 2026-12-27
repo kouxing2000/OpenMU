@@ -1378,6 +1378,15 @@
   <data name="TradeZenLimitReachedByPartner" xml:space="preserve">
     <value>交易已取消：{0} 收到的金币会超过上限。</value>
   </data>
+  <data name="ClassChangeDoneFormat" xml:space="preserve">
+    <value>完成了 {0} 个转职任务。现在的职业：{1}，获得 {2} 点升级点数。</value>
+  </data>
+  <data name="ClassChangeNextLevelFormat" xml:space="preserve">
+    <value>下一次转职任务要到 {0} 级。</value>
+  </data>
+  <data name="ClassChangeAllDone" xml:space="preserve">
+    <value>这个角色已经完成全部转职。</value>
+  </data>
   <data name="LookNobodyIsNear" xml:space="preserve">
     <value>附近没有别的玩家。可以加上名字，例如 /look 名字。</value>
   </data>

@@ -2874,6 +2874,12 @@
   <data name="PvpChatCommandPlugIn_Description" xml:space="preserve">
     <value>Handles the chat command '/pvp'. '/pvp on' and '/pvp off' switch the fights between players, '/pvp' shows the current state.</value>
   </data>
+  <data name="EvolveChatCommandPlugIn_Description" xml:space="preserve">
+    <value>Completes the class change quests for which the level is high enough, without their items, monster kills and costs. Usage: /evolve</value>
+  </data>
+  <data name="EvolveChatCommandPlugIn_Name" xml:space="preserve">
+    <value>Chat command: change the class</value>
+  </data>
   <data name="LookChatCommandPlugIn_Description" xml:space="preserve">
     <value>Handles the chat command '/look [character]'. Shows the equipment of another player, by default of the nearest one.</value>
   </data>

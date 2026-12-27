@@ -99,64 +99,12 @@ public class QuestCompletionAction
     }
 
     /// <summary>
-    /// Gets the items of the inventory which are handed in for the required items of the quest. Each item is handed in
-    /// for one requirement only; the requirements of a level pick first, so that an item of any level doesn't take the
-    /// item which a requirement of a level needs. Equipped items aren't handed in.
+    /// Gives the player a reward of the quest.
     /// </summary>
-    /// <returns>The handed in items, or <c>null</c> if the inventory doesn't have the required items.</returns>
-    private static List<Item>? GetHandedInItems(Player player, QuestDefinition quest)
-    {
-        var handedInItems = new List<Item>();
-        foreach (var requiredItem in quest.RequiredItems.OrderBy(requiredItem => requiredItem.DropItemGroup?.ItemLevel is null))
-        {
-            var requiredLevel = requiredItem.DropItemGroup?.ItemLevel;
-            var items = player.Inventory?.Items
-                .Where(item => item.ItemSlot > InventoryConstants.LastEquippableItemSlotIndex
-                               && Equals(item.Definition, requiredItem.Item)
-                               && (requiredLevel is null || requiredLevel == item.Level)
-                               && !handedInItems.Contains(item))
-                .Take(requiredItem.MinimumNumber)
-                .ToList() ?? [];
-            if (items.Count < requiredItem.MinimumNumber)
-            {
-                player.Logger.LogDebug("Failed, required item not found: {0}", requiredItem.Item?.GetNameForLevel(requiredLevel ?? 0));
-                return null;
-            }
-
-            handedInItems.AddRange(items);
-        }
-
-        return handedInItems;
-    }
-
-    /// <summary>
-    /// Gets the reason why the player can't take the rewards of the quest, or <c>null</c> if the player can take them.
-    /// The space of the handed in items counts as free, because they are removed before the rewards are added.
-    /// </summary>
-    private static QuestCompletionRefusal? GetRefusal(Player player, QuestDefinition quest, ICollection<Item> handedInItems)
-    {
-        var itemRewards = quest.Rewards
-            .Where(reward => reward.RewardType == QuestRewardType.Item)
-            .Select(reward => reward.ItemReward)
-            .OfType<Item>()
-            .ToList();
-        if (itemRewards.Count > 0 && player.Inventory?.CanAddItems(itemRewards, handedInItems) is not true)
-        {
-            return QuestCompletionRefusal.InventoryFull;
-        }
-
-        var moneyReward = quest.Rewards
-            .Where(reward => reward.RewardType == QuestRewardType.Money)
-            .Sum(reward => (long)reward.Value);
-        if (moneyReward > 0 && (moneyReward > int.MaxValue || !player.CanAddMoney((int)moneyReward)))
-        {
-            return QuestCompletionRefusal.ZenLimitReached;
-        }
-
-        return null;
-    }
-
-    private static async ValueTask AddRewardAsync(Player player, QuestReward reward, QuestDefinition quest)
+    /// <param name="player">The player.</param>
+    /// <param name="reward">The reward.</param>
+    /// <param name="quest">The quest.</param>
+    internal static async ValueTask AddRewardAsync(Player player, QuestReward reward, QuestDefinition quest)
     {
         switch (reward.RewardType)
         {
@@ -278,5 +226,63 @@ public class QuestCompletionAction
                 player.Logger.LogWarning("Unknown reward type: {0}", reward.RewardType);
                 break;
         }
+    }
+
+    /// <summary>
+    /// Gets the items of the inventory which are handed in for the required items of the quest. Each item is handed in
+    /// for one requirement only; the requirements of a level pick first, so that an item of any level doesn't take the
+    /// item which a requirement of a level needs. Equipped items aren't handed in.
+    /// </summary>
+    /// <returns>The handed in items, or <c>null</c> if the inventory doesn't have the required items.</returns>
+    private static List<Item>? GetHandedInItems(Player player, QuestDefinition quest)
+    {
+        var handedInItems = new List<Item>();
+        foreach (var requiredItem in quest.RequiredItems.OrderBy(requiredItem => requiredItem.DropItemGroup?.ItemLevel is null))
+        {
+            var requiredLevel = requiredItem.DropItemGroup?.ItemLevel;
+            var items = player.Inventory?.Items
+                .Where(item => item.ItemSlot > InventoryConstants.LastEquippableItemSlotIndex
+                               && Equals(item.Definition, requiredItem.Item)
+                               && (requiredLevel is null || requiredLevel == item.Level)
+                               && !handedInItems.Contains(item))
+                .Take(requiredItem.MinimumNumber)
+                .ToList() ?? [];
+            if (items.Count < requiredItem.MinimumNumber)
+            {
+                player.Logger.LogDebug("Failed, required item not found: {0}", requiredItem.Item?.GetNameForLevel(requiredLevel ?? 0));
+                return null;
+            }
+
+            handedInItems.AddRange(items);
+        }
+
+        return handedInItems;
+    }
+
+    /// <summary>
+    /// Gets the reason why the player can't take the rewards of the quest, or <c>null</c> if the player can take them.
+    /// The space of the handed in items counts as free, because they are removed before the rewards are added.
+    /// </summary>
+    private static QuestCompletionRefusal? GetRefusal(Player player, QuestDefinition quest, ICollection<Item> handedInItems)
+    {
+        var itemRewards = quest.Rewards
+            .Where(reward => reward.RewardType == QuestRewardType.Item)
+            .Select(reward => reward.ItemReward)
+            .OfType<Item>()
+            .ToList();
+        if (itemRewards.Count > 0 && player.Inventory?.CanAddItems(itemRewards, handedInItems) is not true)
+        {
+            return QuestCompletionRefusal.InventoryFull;
+        }
+
+        var moneyReward = quest.Rewards
+            .Where(reward => reward.RewardType == QuestRewardType.Money)
+            .Sum(reward => (long)reward.Value);
+        if (moneyReward > 0 && (moneyReward > int.MaxValue || !player.CanAddMoney((int)moneyReward)))
+        {
+            return QuestCompletionRefusal.ZenLimitReached;
+        }
+
+        return null;
     }
 }

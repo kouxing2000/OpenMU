@@ -1534,6 +1534,15 @@ Extensões de inventário: {18}</value>
   <data name="PvpSwitchNotAvailable" xml:space="preserve">
     <value>O PvP não pode ser alterado neste servidor.</value>
   </data>
+  <data name="ClassChangeDoneFormat" xml:space="preserve">
+    <value>Missões de mudança de classe concluídas: {0}. Sua classe: {1}. Novos pontos: {2}.</value>
+  </data>
+  <data name="ClassChangeNextLevelFormat" xml:space="preserve">
+    <value>A próxima missão de mudança de classe é para o nível {0}.</value>
+  </data>
+  <data name="ClassChangeAllDone" xml:space="preserve">
+    <value>Não há mais mudanças de classe para este personagem.</value>
+  </data>
   <data name="LookNobodyIsNear" xml:space="preserve">
     <value>Não há ninguém por perto. Adicione o nome ao comando, ex. /look Nome.</value>
   </data>
