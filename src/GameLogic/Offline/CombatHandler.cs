@@ -715,7 +715,7 @@ public sealed class CombatHandler
     {
         var attackRange = this.GetEffectiveAttackRange();
         order.AttackRange = attackRange;
-        var range = order.Task?.HoldsPlace == true ? attackRange : this.HuntingRange;
+        var range = order.Task is { HoldsPlace: true } or { Entrance: not null } ? attackRange : this.HuntingRange;
         this._currentTarget = (IAttackable?)order.Siege.FindOpponent(this._player, range, attackRange, this._currentTarget, this.IsMarkedAsUnreachable)
                               ?? order.Siege.FindStructure(order);
         this._targetsAroundCurrent = this._currentTarget is Player opponent

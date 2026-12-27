@@ -59,13 +59,14 @@ internal sealed partial class BotNavigator
             this._lastMoveUtc = DateTime.UtcNow;
             this._travelPath = null;
         }
-        else if (this.IsFightingInSiege(order, task))
+        else if (task.Entrance is null && this.IsFightingInSiege(order, task))
         {
             return true;
         }
         else
         {
-            // Nobody is around, so the bot goes on.
+            // Nobody is around, or the bot is on its way into the hall. The siege is decided there, so it just strikes
+            // those whom it passes. Otherwise, a few attackers in the yard would keep all defenders away from the crown.
         }
 
         var position = this._player.Position;

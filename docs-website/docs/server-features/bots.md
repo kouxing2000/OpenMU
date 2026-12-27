@@ -742,8 +742,9 @@ they return to the line under attack.
 Both sides, including the players, respawn at similar distances to the gate under attack:
 about 30 steps for the attackers and 20 for the defenders, so nobody is back in the fight at
 once. When the last gate is broken, the attackers respawn behind it, about 30 steps from the
-portal to the hall, and the defenders in front of it, about 50 steps away. The weekly siege
-keeps the fixed respawn areas of the game.
+portal to the hall, and the defenders in front of it, about 50 steps away. From then on, the
+bots of both sides hurry into the hall: they strike those whom they pass, but don't stop for
+them. The weekly siege keeps the fixed respawn areas of the game.
 
 The bots return to where they were afterwards. It's cancelled when no player was at the
 castle for three minutes. The winner owns the castle until the next siege, and also defends

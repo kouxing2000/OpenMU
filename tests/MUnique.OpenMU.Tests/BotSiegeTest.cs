@@ -363,6 +363,40 @@ internal class BotSiegeTest
     }
 
     /// <summary>
+    /// Tests that the bots stop for an opponent as long as they fight for a gate, but not on their way into the hall.
+    /// Otherwise, a few attackers in the yard would keep all defenders away from the crown.
+    /// </summary>
+    /// <param name="isLastGateBroken">Whether the way to the hall is free.</param>
+    [TestCase(false)]
+    [TestCase(true)]
+    public async ValueTask DefendersHurryIntoTheHallAsync(bool isLastGateBroken)
+    {
+        var environment = await BotSiegeTestEnvironment.CreateAsync().ConfigureAwait(false);
+        await environment.StartBattleAsync().ConfigureAwait(false);
+        var battle = environment.Battle;
+        foreach (var line in battle.Field.GateLines.SkipLast(isLastGateBroken ? 0 : 1))
+        {
+            await environment.DestroyGateAsync(line[0]).ConfigureAwait(false);
+        }
+
+        var order = battle.Orders.First(o => !o.IsAttacker);
+        var attacker = battle.Orders.First(o => o.IsAttacker).Bot;
+        order.Bot.IsAlive = false;
+        await environment.TickAsync().ConfigureAwait(false);
+        order.Bot.IsAlive = true;
+        await environment.PlaceAsync(order.Bot, new Point(93, 194)).ConfigureAwait(false);
+        await environment.PlaceAsync(attacker, new Point(93, 198)).ConfigureAwait(false);
+        await environment.TickAsync().ConfigureAwait(false);
+        await using var navigator = new BotNavigator(order.Bot);
+        Assert.That(battle.FindOpponent(order.Bot, 5, 1), Is.SameAs(attacker));
+
+        Assert.That(await navigator.TryFightSiegeAsync(battle.Map, false, CancellationToken.None).ConfigureAwait(false), Is.True);
+
+        Assert.That(order.Task!.Entrance is not null, Is.EqualTo(isLastGateBroken));
+        Assert.That(order.Bot.IsWalking, Is.EqualTo(isLastGateBroken));
+    }
+
+    /// <summary>
     /// Tests that a bot doesn't look for opponents behind a closed gate, unless it can hit them from there.
     /// </summary>
     [Test]
