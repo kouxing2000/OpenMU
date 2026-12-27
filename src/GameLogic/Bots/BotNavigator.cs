@@ -172,6 +172,13 @@ internal sealed partial class BotNavigator : AsyncDisposable
     /// </summary>
     private const double BestCandidateShare = 0.35;
 
+    /// <summary>
+    /// A map suits the bot as long as its strongest safe monsters have at least this share of the level of those on
+    /// the best map. A bot goes to easier maps only if there is no other one which suits it. Otherwise, a player with
+    /// a new character meets bots there which are far too strong.
+    /// </summary>
+    private const double SuitableMapShare = 2 / 3.0;
+
     /// <summary>The game's own warp action, so a bot travels on exactly a player's terms - fare included.</summary>
     private static readonly WarpAction WarpAction = new();
 
@@ -1192,6 +1199,19 @@ internal sealed partial class BotNavigator : AsyncDisposable
             yield return (hunting.Entries[entry], this.BestSafeLevel(mapDefinition, minimumLevel, area => hunting.Zones.IsAreaWithin(area, zone, GroundScatterSpan, HuntingRange)));
         }
     }
+
+    /// <summary>
+    /// Picks the map to which the bot should warp.
+    /// </summary>
+    /// <param name="mustEscape">Whether the bot can't stay on its current map.</param>
+    /// <param name="isBarren">Whether the bot didn't find anything to fight on its current map for some minutes.</param>
+    /// <param name="warp">The warp entry of the chosen map.</param>
+    /// <param name="mapDefinition">The chosen map.</param>
+    /// <param name="monsterLevel">The level of the strongest safe monster there.</param>
+    /// <returns><c>true</c>, if the bot should warp.</returns>
+    internal bool TryPickHuntingMap(bool mustEscape, bool isBarren, out WarpInfo warp, out GameMapDefinition mapDefinition, out int monsterLevel)
+        => (isBarren && this.TryPickEasierMap(out warp, out mapDefinition, out monsterLevel))
+           || this.TryPickBetterMap(mustEscape || isBarren, out warp, out mapDefinition, out monsterLevel);
 
     /// <summary>
     /// Notes a death by a monster for <see cref="MonsterDeathThreshold"/>.
@@ -2711,7 +2731,8 @@ internal sealed partial class BotNavigator : AsyncDisposable
         // A map can pass every check above and still pay the bot nothing: the safe monsters are a rare
         // kind among ones it must refuse, or stronger bots empty the grounds before it arrives. The bot
         // notices the way a player would - it has not landed a hit in minutes - and steps DOWN to easier
-        // ground to earn its way back up, instead of walking between hunting grounds forever.
+        // ground to earn its way back up, instead of walking between hunting grounds forever. As long as there
+        // are other maps which suit it, it tries those.
         var mapIsBarren = DateTime.UtcNow - this._player.LastAttackUtc > BarrenMapDuration;
 
         if ((plainLevel < this.GetMinWarpLevel() && !mustEscape && !mapIsBarren)
@@ -2729,11 +2750,10 @@ internal sealed partial class BotNavigator : AsyncDisposable
         ExitGate targetGate;
         GameMapDefinition? targetMap;
         int targetLevel;
-        if ((mapIsBarren && this.TryPickEasierMap(out var easierWarp, out targetMap, out targetLevel))
-            || this.TryPickBetterMap(mustEscape, out easierWarp, out targetMap, out targetLevel))
+        if (this.TryPickHuntingMap(mustEscape, mapIsBarren, out var huntingWarp, out targetMap, out targetLevel))
         {
-            fare = easierWarp;
-            targetGate = easierWarp.Gate!;
+            fare = huntingWarp;
+            targetGate = huntingWarp.Gate!;
         }
         else if ((mustEscape || mapIsBarren)
                  && this.TryGetHomeEscapeGate(out var homeGate, out targetMap, out targetLevel))
@@ -3295,7 +3315,8 @@ internal sealed partial class BotNavigator : AsyncDisposable
     /// EASIER than where it stands now - one step down, not a retreat to the starter map. Used when the
     /// current map pays nothing (see <see cref="BarrenMapDuration"/>): the bot keeps stepping down every
     /// barren stretch until it finds ground it can actually farm, and the regular map choice carries it
-    /// back up as its gear and level recover.
+    /// back up as its gear and level recover. It doesn't step down to maps which are far below its strength
+    /// (see <see cref="SuitableMapShare"/>), unless there are no other ones.
     /// </summary>
     /// <param name="warp">The warp info of the chosen map.</param>
     /// <param name="mapDefinition">The chosen map.</param>
@@ -3316,6 +3337,7 @@ internal sealed partial class BotNavigator : AsyncDisposable
             currentLevel = int.MaxValue;
         }
 
+        var highestLevel = 0;
         foreach (var candidate in this._player.GameContext.Configuration.Maps)
         {
             // The whole map is an upper bound for every part of it, and cheap to judge.
@@ -3330,7 +3352,13 @@ internal sealed partial class BotNavigator : AsyncDisposable
 
             foreach (var (candidateWarp, best) in this.GetHuntingWarps(candidate, 0))
             {
-                if (best > 0 && best < currentLevel && best > monsterLevel && this.CanAffordWarp(candidateWarp))
+                if (best <= 0 || !this.CanAffordWarp(candidateWarp))
+                {
+                    continue;
+                }
+
+                highestLevel = Math.Max(highestLevel, best);
+                if (best < currentLevel && best > monsterLevel)
                 {
                     warp = candidateWarp;
                     mapDefinition = candidate;
@@ -3339,7 +3367,7 @@ internal sealed partial class BotNavigator : AsyncDisposable
             }
         }
 
-        return mapDefinition is not null;
+        return mapDefinition is not null && monsterLevel >= highestLevel * SuitableMapShare;
     }
 
     /// <summary>
@@ -3444,7 +3472,9 @@ internal sealed partial class BotNavigator : AsyncDisposable
         // of bots on Vulcanus while Tarkan, Karutan and Kanturu, which their level opens, see nobody. The
         // strongest map still wins most of the picks (see BestCandidateShare); the runners-up share the
         // rest, so the population spreads over the maps a player of that band would choose between.
-        var ranked = candidates.OrderByDescending(c => c.Level).ToList();
+        // But a map far below the strength of the bot is none of these.
+        var suitableLevel = candidates.Max(c => c.Level) * SuitableMapShare;
+        var ranked = candidates.Where(c => c.Level >= suitableLevel).OrderByDescending(c => c.Level).ToList();
         var picked = ranked[PickByRank(ranked.Count)];
         warp = picked.Warp;
         mapDefinition = picked.Map;

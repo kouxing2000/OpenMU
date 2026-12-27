@@ -322,6 +322,49 @@ public class BotMapFloorTest
         Assert.That(navigator.IsSavingForFollowFare(map, leader), Is.False, "the leader can be reached on foot");
     }
 
+    /// <summary>
+    /// Tests that a bot only goes to maps which suit its strength, also when it finds nothing to fight on its
+    /// current one. It goes to a much easier map only when there is no other choice.
+    /// </summary>
+    [Test]
+    public async ValueTask BotPrefersMapsWhichSuitItsStrengthAsync()
+    {
+        var gameContext = GameContextTestHelper.CreateGameContext();
+        var bot = await CreateHunterAsync(gameContext).ConfigureAwait(false);
+        var easy = AddOpenMap(gameContext, 20, 20);
+        var medium = AddOpenMap(gameContext, 21, 65);
+        var hard = AddOpenMap(gameContext, 22, 90);
+        var navigator = new BotNavigator(bot);
+
+        bot.SetCurrentMapSilently(CreateOpenMap(9));
+        var picked = Enumerable.Range(0, 100).Select(_ => Pick(false)).ToHashSet();
+        Assert.That(picked, Is.EquivalentTo(new[] { medium, hard }));
+
+        bot.SetCurrentMapSilently(new GameMap(hard, TimeSpan.FromMinutes(1), 8));
+        Assert.That(Pick(false), Is.Null, "It's already on the best map.");
+        Assert.That(Pick(true), Is.SameAs(medium));
+
+        bot.SetCurrentMapSilently(new GameMap(medium, TimeSpan.FromMinutes(1), 8));
+        Assert.That(Pick(true), Is.SameAs(hard));
+
+        gameContext.Configuration.Maps.Remove(hard);
+        Assert.That(Pick(true), Is.SameAs(easy));
+
+        GameMapDefinition? Pick(bool isBarren)
+            => navigator.TryPickHuntingMap(false, isBarren, out _, out var map, out _) ? map : null;
+    }
+
+    private static GameMapDefinition AddOpenMap(IGameContext gameContext, byte number, byte monsterLevel)
+    {
+        var map = CreateOpenMap(number).Definition;
+        map.MonsterSpawns.Add(CreateSpawn(map, CreateMonsterDefinition((short)(30020 + number), monsterLevel), 13, 13));
+        gameContext.Configuration.Maps.Add(map);
+        var gate = CreateGate(map, 10, 10);
+        gate.IsSpawnGate = true;
+        gameContext.Configuration.WarpList.Add(CreateWarpInfo($"Map{number}", gate));
+        return map;
+    }
+
     private static async ValueTask<GameLogic.Offline.OfflinePlayer> CreateHunterAsync(IGameContext gameContext)
     {
         var bot = await PlayerTestHelper.CreateOfflineLevelingPlayerAsync(gameContext).ConfigureAwait(false);

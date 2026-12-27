@@ -156,14 +156,16 @@ bot's answer and left the rest of the band deserted. The best map still wins
 about a third of the picks and the runners-up split the rest, so the population
 spreads over the maps a player of that band would choose between. Every map in
 the draw is one the bot may legally reach, can afford, and which is better than
-where it stands - the draw only decides between improvements.
+where it stands - the draw only decides between improvements. Maps whose monsters have less
+than two thirds of the level of those on the best one are left out, so a player with a new
+character doesn't meet bots of the highest levels on the first maps, except in the towns.
 
 A map can pass every check and still pay nothing: the monsters the bot may fight
 are a rare kind among ones it must refuse, or other hunters empty the grounds
 first. The bot notices the way a player would, by having landed no hit in
 minutes, and steps down to easier ground one notch at a time until it finds
 something it can farm; the regular map choice carries it back up as its level and
-gear recover. A bot which cannot afford any trip at all walks home to its class
+gear recover. It tries all the other maps which suit it before it goes any lower. A bot which cannot afford any trip at all walks home to its class
 town for free, so it is never stranded on ground it cannot earn on.
 
 The survival check judges one monster at a time, so ground with dense packs can
