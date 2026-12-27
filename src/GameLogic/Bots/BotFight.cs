@@ -34,7 +34,13 @@ internal sealed class BotFight
 
     private readonly Dictionary<OfflinePlayer, DateTime> _fighters = new();
     private readonly object _lock = new();
+    private readonly ILogger _logger;
     private DateTime _nextUpdateUtc;
+
+    private BotFight(ILogger logger)
+    {
+        this._logger = logger;
+    }
 
     /// <summary>
     /// Determines whether such a fight is possible between the two: one belongs to the side of a player, the other is
@@ -61,7 +67,7 @@ internal sealed class BotFight
     {
         var (member, other) = IsOnSideOfPlayer(first) ? (first, second) : (second, first);
         return other is OfflinePlayer bot
-               && Fights.GetValue((object?)member.Party ?? member, _ => new BotFight()).RegisterHit(bot, member, now);
+               && Fights.GetValue((object?)member.Party ?? member, _ => new BotFight(member.GameContext.LoggerFactory.CreateLogger<BotFight>())).RegisterHit(bot, member, now);
     }
 
     /// <summary>
@@ -129,6 +135,9 @@ internal sealed class BotFight
                 {
                     this.CallOthers(bot, member, team, now);
                 }
+
+                this._fighters[bot] = now;
+                this._logger.LogDebug("{Team} against {Fighters}.", string.Join(", ", team.Select(other => other.Name)), string.Join(", ", this._fighters.Keys.Select(fighter => fighter.Name)));
             }
 
             this._fighters[bot] = now;
