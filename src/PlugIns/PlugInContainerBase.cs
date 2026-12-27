@@ -97,6 +97,17 @@ public class PlugInContainerBase<TPlugIn> : IPlugInContainer<TPlugIn>, IDisposab
     }
 
     /// <summary>
+    /// Finds the known plugin.
+    /// </summary>
+    /// <param name="plugInType">Type of the plug in.</param>
+    /// <returns>The known plugin, if found. Otherwise, null.</returns>
+    protected internal TPlugIn? FindKnownPlugin(Type plugInType)
+    {
+        using var l = this.Lock.ReaderLock();
+        return this._knownPlugIns.FirstOrDefault(p => p.GetType() == plugInType);
+    }
+
+    /// <summary>
     /// Removes the plug in from the <see cref="KnownPlugIns"/>.
     /// </summary>
     /// <param name="plugIn">The plug in.</param>
@@ -173,17 +184,6 @@ public class PlugInContainerBase<TPlugIn> : IPlugInContainer<TPlugIn>, IDisposab
             this.Manager.PlugInDeactivated -= this.OnPlugInDeactivated;
             this.Manager.PlugInConfigurationChanged -= this.OnPlugInConfigurationChanged;
         }
-    }
-
-    /// <summary>
-    /// Finds the known plugin.
-    /// </summary>
-    /// <param name="plugInType">Type of the plug in.</param>
-    /// <returns>The known plugin, if found. Otherwise, null.</returns>
-    protected internal TPlugIn? FindKnownPlugin(Type plugInType)
-    {
-        using var l = this.Lock.ReaderLock();
-        return this._knownPlugIns.FirstOrDefault(p => p.GetType() == plugInType);
     }
 
     private static int GetOrder(TPlugIn plugIn)
