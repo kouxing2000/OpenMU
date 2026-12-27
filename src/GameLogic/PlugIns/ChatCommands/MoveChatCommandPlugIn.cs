@@ -52,10 +52,13 @@ public class MoveChatCommandPlugIn : ChatCommandPlugInBase<MoveChatCommandArgs>
         else
         {
             var warpInfo = this.GetWarpInfo(player, arguments.Target!);
-            if (warpInfo != null)
+            if (warpInfo is null)
             {
-                await new WarpAction().WarpToAsync(player, warpInfo).ConfigureAwait(false);
+                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.MapNotFound), arguments.Target!).ConfigureAwait(false);
+                return;
             }
+
+            await new WarpAction().WarpToAsync(player, warpInfo).ConfigureAwait(false);
         }
     }
 }
