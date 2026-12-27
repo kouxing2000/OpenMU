@@ -11,6 +11,8 @@ using MUnique.OpenMU.GameLogic.Views;
 /// </summary>
 public class ChatMessageAction
 {
+    private const char CommandPrefix = '/';
+
     private readonly IDictionary<string, ChatMessageType> _messagePrefixes;
     private readonly IDictionary<ChatMessageType, IChatMessageProcessor> _chatProcessMessages;
 
@@ -26,7 +28,7 @@ public class ChatMessageAction
             { "@@", ChatMessageType.Alliance },
             { "$", ChatMessageType.Gens },
             { "!", ChatMessageType.GlobalNotification },
-            { "/", ChatMessageType.Command },
+            { CommandPrefix.ToString(), ChatMessageType.Command },
         };
 
         this._chatProcessMessages = new Dictionary<ChatMessageType, IChatMessageProcessor>
@@ -60,7 +62,7 @@ public class ChatMessageAction
             return;
         }
 
-        if (messageType != ChatMessageType.Whisper && playerName != sender.SelectedCharacter?.Name)
+        if (!whisper && playerName != sender.SelectedCharacter?.Name)
         {
             sender.Logger.LogWarning("Maybe Hacker, Charname in chat packet != charname\t [{0}] <> [{1}]", sender.SelectedCharacter?.Name, playerName);
         }
@@ -76,7 +78,8 @@ public class ChatMessageAction
 
     private ChatMessageType GetMessageType(string message, bool whisper)
     {
-        if (whisper)
+        // A command stays a command, even if the player still has a name in the field for the receiver.
+        if (whisper && !message.StartsWith(CommandPrefix))
         {
             return ChatMessageType.Whisper;
         }
