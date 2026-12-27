@@ -20,6 +20,7 @@ using MUnique.OpenMU.GameLogic.Attributes;
 public class ItemPriceCalculator
 {
     private const long MaximumPrice = 3_000_000_000;
+    private const int MaximumPricedOptionLevel = 4;
     private const float DestroyedPetPenalty = 2.0f;
     private const float DestroyedItemPenalty = 1.4f;
 
@@ -303,6 +304,8 @@ public class ItemPriceCalculator
 
         if (modifiers.HasFlag(ItemPriceModifiers.Option))
         {
+            // The original game knows four levels, and the price doubles with each. Higher ones, which can be configured,
+            // keep the price of the fourth, so that such items can still be repaired.
             var optionLevel = item.ItemOptions.FirstOrDefault(o => o.ItemOption?.OptionType == ItemOptionTypes.Option)?.Level ?? 0;
             switch (optionLevel)
             {
@@ -312,7 +315,7 @@ public class ItemPriceCalculator
                     price = Limit(price + Limit(price * 0.6));
                     break;
                 default:
-                    price = Limit(price + Limit(price * 0.7 * Math.Pow(2, optionLevel - 1)));
+                    price = Limit(price + Limit(price * 0.7 * Math.Pow(2, Math.Min(optionLevel, MaximumPricedOptionLevel) - 1)));
                     break;
             }
         }

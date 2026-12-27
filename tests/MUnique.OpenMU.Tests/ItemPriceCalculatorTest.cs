@@ -394,7 +394,21 @@ public class ItemPriceCalculatorTest
         this.CheckPrice(id, dropLevel, maxDurability, heigth, width, 0, 0, level, price, true, true, skill);
     }
 
-    private void CheckPrice(byte id, byte dropLevel, byte maxDurability, byte height, byte width, byte group, int value, byte level, long price, bool luck = false, bool option = false, bool skill = false)
+    /// <summary>
+    /// Tests that an additional option above the fourth level keeps the price of the fourth level.
+    /// </summary>
+    /// <param name="optionLevel">The level of the additional option.</param>
+    /// <param name="price">The price.</param>
+    [TestCase(1, 390)]
+    [TestCase(4, 1600)]
+    [TestCase(5, 1600)]
+    [TestCase(7, 1600)]
+    public void AdditionalOptionLevels(int optionLevel, long price)
+    {
+        this.CheckPrice(0, 6, 20, 2, 1, 0, 0, 0, price, option: true, optionLevel: optionLevel);
+    }
+
+    private void CheckPrice(byte id, byte dropLevel, byte maxDurability, byte height, byte width, byte group, int value, byte level, long price, bool luck = false, bool option = false, bool skill = false, int optionLevel = 1)
     {
         var itemDefinitionMock = new Mock<ItemDefinition>();
         itemDefinitionMock.SetupAllProperties();
@@ -450,7 +464,7 @@ public class ItemPriceCalculatorTest
                 {
                     OptionType = ItemOptionTypes.Option,
                 },
-                Level = 1,
+                Level = optionLevel,
             };
             item.ItemOptions.Add(optionLink);
         }
