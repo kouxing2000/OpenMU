@@ -137,7 +137,7 @@ public class ItemPriceCalculatorGoldenMasterTest
                 Compare(item, "unrounded buying", calculator.CalculateBuyingPrice, LegacyItemPriceCalculator.CalculateBuyingPrice, differences);
                 Compare(item, "buying", calculator.CalculateFinalBuyingPrice, legacyCalculator.CalculateFinalBuyingPrice, differences);
                 Compare(item, "old buying", calculator.CalculateFinalOldBuyingPrice, legacyCalculator.CalculateFinalOldBuyingPrice, differences);
-                Compare(item, "selling", i => calculator.CalculateSellingPrice(i, i.Durability()), i => legacyCalculator.CalculateSellingPrice(i, i.Durability()), differences);
+                Compare(item, "selling", i => calculator.CalculateSellingPrice(i, i.Durability()), i => legacyCalculator.CalculateSellingPrice(i, i.Durability()), differences, IsSoldForLessOnPurpose(item));
                 Compare(item, "repair", i => calculator.CalculateRepairPrice(i, true), i => legacyCalculator.CalculateRepairPrice(i, true), differences);
                 Compare(item, "repair without npc", i => calculator.CalculateRepairPrice(i, false), i => legacyCalculator.CalculateRepairPrice(i, false), differences);
             }
@@ -147,11 +147,19 @@ public class ItemPriceCalculatorGoldenMasterTest
         Assert.That(differences, Is.Empty, $"{differences.Count} differences, the first ones:{Environment.NewLine}{string.Join(Environment.NewLine, differences.Take(MaximumReportedDifferences))}");
     }
 
-    private static void Compare(Item item, string priceName, Func<Item, long> calculate, Func<Item, long> calculateLegacy, List<string> differences)
+    /// <summary>
+    /// Determines whether a merchant pays less for the item than before: he doesn't pay for the levels above the sixth,
+    /// and neither for the base price nor for the additional option of wings.
+    /// </summary>
+    /// <param name="item">The item.</param>
+    /// <returns><c>true</c>, if the merchant pays less for the item than before.</returns>
+    private static bool IsSoldForLessOnPurpose(Item item) => item.Level > 6 || item.IsWing();
+
+    private static void Compare(Item item, string priceName, Func<Item, long> calculate, Func<Item, long> calculateLegacy, List<string> differences, bool isLowerPriceExpected = false)
     {
         var price = calculate(item);
         var legacyPrice = calculateLegacy(item);
-        if (price != legacyPrice)
+        if (isLowerPriceExpected ? price > legacyPrice : price != legacyPrice)
         {
             differences.Add($"{item.Definition} ({item.Definition!.Group}, {item.Definition.Number}) +{item.Level}, durability {item.Durability}, skill {item.HasSkill}, options [{string.Join(", ", item.ItemOptions.Select(o => $"{o.ItemOption?.OptionType?.Name} {o.ItemOption?.PowerUpDefinition?.TargetAttribute?.Designation} {o.Level}"))}]: {priceName} {price} instead of {legacyPrice}");
         }

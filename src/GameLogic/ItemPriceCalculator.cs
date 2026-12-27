@@ -21,6 +21,19 @@ public class ItemPriceCalculator
 {
     private const long MaximumPrice = 3_000_000_000;
     private const int MaximumPricedOptionLevel = 4;
+
+    /// <summary>
+    /// The level up to which a merchant pays for the upgrades of an item. The price rises so steeply with the higher
+    /// levels, that players would earn more with upgrading and selling items than the jewels cost.
+    /// </summary>
+    private const byte MaximumSoldItemLevel = 6;
+
+    /// <summary>
+    /// The part of the price of wings which doesn't depend on their level. A merchant doesn't pay for it, because
+    /// wings can be crafted for less.
+    /// </summary>
+    private const long BasePriceOfWings = 40_000_000;
+
     private const float DestroyedPetPenalty = 2.0f;
     private const float DestroyedItemPenalty = 1.4f;
 
@@ -68,7 +81,7 @@ public class ItemPriceCalculator
     {
         item.ThrowNotInitializedProperty(item.Definition is null, nameof(item.Definition));
 
-        var sellingPrice = this.CalculateBuyingPrice(item) / 3;
+        var sellingPrice = this.CalculatePrice(item, true) / 3;
         if (item.Definition.PriceDefinition?.SellingPriceRounding == ItemPriceRounding.Tens)
         {
             return sellingPrice / 10 * 10;
@@ -158,28 +171,7 @@ public class ItemPriceCalculator
     /// </summary>
     /// <param name="item">The item.</param>
     /// <returns>The buying price, before it's rounded.</returns>
-    internal long CalculateBuyingPrice(Item item)
-    {
-        item.ThrowNotInitializedProperty(item.Definition is null, nameof(item.Definition));
-
-        var priceDefinition = item.Definition.PriceDefinition;
-        var dropLevel = item.Definition.DropLevel + (item.Level * 3);
-        if (item.IsExcellent())
-        {
-            dropLevel += this._gameConfiguration.ExcellentDropLevelBonus;
-        }
-
-        var price = GetBasePrice(item, priceDefinition, dropLevel);
-        price = ScaleByQuantity(item, price, priceDefinition?.QuantityScaling ?? ItemPriceQuantityScaling.None);
-        price = ApplyOptionModifiers(item, price, priceDefinition?.Modifiers ?? ItemPriceModifiers.All);
-
-        if (item.ItemOptions.Any(o => o.ItemOption?.OptionType == ItemOptionTypes.GuardianOption))
-        {
-            price = Limit(price + (price * 16 / 100));
-        }
-
-        return price;
-    }
+    internal long CalculateBuyingPrice(Item item) => this.CalculatePrice(item, false);
 
     /// <summary>
     /// Limits a price to the range of -<see cref="MaximumPrice"/> to <see cref="MaximumPrice"/>.
@@ -226,11 +218,11 @@ public class ItemPriceCalculator
         return result;
     }
 
-    private static long GetBasePrice(Item item, ItemPriceDefinition? priceDefinition, int dropLevel)
+    private static long GetBasePrice(Item item, ItemPriceDefinition? priceDefinition, int dropLevel, bool isSold)
     {
         if (priceDefinition is null)
         {
-            return CalculateAutomaticPrice(item, dropLevel);
+            return CalculateAutomaticPrice(item, dropLevel, isSold);
         }
 
         if (priceDefinition.PricePerLevel.FirstOrDefault(p => p.Level == item.Level) is { } levelPrice)
@@ -240,7 +232,7 @@ public class ItemPriceCalculator
 
         if (string.IsNullOrWhiteSpace(priceDefinition.BasePriceFormula))
         {
-            return CalculateAutomaticPrice(item, dropLevel);
+            return CalculateAutomaticPrice(item, dropLevel, isSold);
         }
 
         var definition = item.Definition!;
@@ -258,22 +250,24 @@ public class ItemPriceCalculator
             OptionLevel: firstNormalOption?.Level ?? 0,
             OptionCount: normalOptions.Count,
             HealthRecoveryOptionLevel: healthRecoveryOptionLevel,
-            AutomaticPrice: CalculateAutomaticPrice(item, dropLevel));
+            AutomaticPrice: CalculateAutomaticPrice(item, dropLevel, isSold));
         return ItemPriceFormula.Get(priceDefinition.BasePriceFormula).Evaluate(variables);
     }
 
-    private static long CalculateAutomaticPrice(Item item, int itemDropLevel)
+    private static byte GetPricedLevel(Item item, bool isSold) => isSold ? Math.Min(item.Level, MaximumSoldItemLevel) : item.Level;
+
+    private static long CalculateAutomaticPrice(Item item, int itemDropLevel, bool isSold)
     {
         // 64 bit, because the price of wings with a high drop level overflowed 32 bit, e.g. of +15 excellent wings.
         long dropLevel = itemDropLevel;
-        if (DropLevelIncreaseByLevel.TryGetValue(item.Level, out var dropLevelIncrease))
+        if (DropLevelIncreaseByLevel.TryGetValue(GetPricedLevel(item, isSold), out var dropLevelIncrease))
         {
             dropLevel += dropLevelIncrease;
         }
 
         if (item.IsWing())
         {
-            return ((dropLevel + 40) * dropLevel * dropLevel * 11) + 40000000;
+            return ((dropLevel + 40) * dropLevel * dropLevel * 11) + (isSold ? 0 : BasePriceOfWings);
         }
 
         return ((dropLevel + 40) * dropLevel * dropLevel / 8) + 100;
@@ -290,7 +284,7 @@ public class ItemPriceCalculator
         };
     }
 
-    private static long ApplyOptionModifiers(Item item, long price, ItemPriceModifiers modifiers)
+    private static long ApplyOptionModifiers(Item item, long price, ItemPriceModifiers modifiers, bool isSold)
     {
         if (modifiers.HasFlag(ItemPriceModifiers.Skill) && item.HasSkill)
         {
@@ -302,7 +296,9 @@ public class ItemPriceCalculator
             price = Limit(price + (price * 25 / 100));
         }
 
-        if (modifiers.HasFlag(ItemPriceModifiers.Option))
+        // A merchant doesn't pay for the additional option of wings: their price is so high, that the few jewels for it
+        // would earn a multiple of what they cost.
+        if (modifiers.HasFlag(ItemPriceModifiers.Option) && !(isSold && item.IsWing()))
         {
             // The original game knows four levels, and the price doubles with each. Higher ones, which can be configured,
             // keep the price of the fourth, so that such items can still be repaired.
@@ -336,6 +332,35 @@ public class ItemPriceCalculator
             {
                 price = Limit(price + price);
             }
+        }
+
+        return price;
+    }
+
+    /// <summary>
+    /// Calculates the price of the item, before it's rounded.
+    /// </summary>
+    /// <param name="item">The item.</param>
+    /// <param name="isSold">If set to <c>true</c>, only the parts of the price are counted for which a merchant pays when the player sells the item.</param>
+    /// <returns>The price, before it's rounded.</returns>
+    private long CalculatePrice(Item item, bool isSold)
+    {
+        item.ThrowNotInitializedProperty(item.Definition is null, nameof(item.Definition));
+
+        var priceDefinition = item.Definition.PriceDefinition;
+        var dropLevel = item.Definition.DropLevel + (GetPricedLevel(item, isSold) * 3);
+        if (item.IsExcellent())
+        {
+            dropLevel += this._gameConfiguration.ExcellentDropLevelBonus;
+        }
+
+        var price = GetBasePrice(item, priceDefinition, dropLevel, isSold);
+        price = ScaleByQuantity(item, price, priceDefinition?.QuantityScaling ?? ItemPriceQuantityScaling.None);
+        price = ApplyOptionModifiers(item, price, priceDefinition?.Modifiers ?? ItemPriceModifiers.All, isSold);
+
+        if (item.ItemOptions.Any(o => o.ItemOption?.OptionType == ItemOptionTypes.GuardianOption))
+        {
+            price = Limit(price + (price * 16 / 100));
         }
 
         return price;

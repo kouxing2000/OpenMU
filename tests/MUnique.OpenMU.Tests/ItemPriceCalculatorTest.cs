@@ -6,6 +6,7 @@ namespace MUnique.OpenMU.Tests;
 
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using MUnique.OpenMU.DataModel;
 using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.DataModel.Configuration.Items;
 using MUnique.OpenMU.DataModel.Entities;
@@ -408,7 +409,52 @@ public class ItemPriceCalculatorTest
         this.CheckPrice(0, 6, 20, 2, 1, 0, 0, 0, price, option: true, optionLevel: optionLevel);
     }
 
+    /// <summary>
+    /// Tests that a merchant pays for the first six levels of an item only.
+    /// </summary>
+    /// <param name="level">The level of the item.</param>
+    /// <param name="price">The selling price.</param>
+    [TestCase(0, 39)]
+    [TestCase(5, 1000)]
+    [TestCase(6, 2300)]
+    [TestCase(7, 2300)]
+    [TestCase(15, 2300)]
+    public void SellingPriceOfUpgradedItem(byte level, long price)
+    {
+        var item = this.CreateItem(0, 3, 22, 2, 2, 6, 0, level);
+
+        Assert.That(this._calculator.CalculateSellingPrice(item), Is.EqualTo(price));
+    }
+
+    /// <summary>
+    /// Tests that a merchant pays neither for the base price of wings nor for their additional option.
+    /// </summary>
+    /// <param name="level">The level of the wings.</param>
+    /// <param name="optionLevel">The level of the additional option.</param>
+    /// <param name="price">The selling price.</param>
+    [TestCase(0, 0, 5133300)]
+    [TestCase(0, 7, 5133300)]
+    [TestCase(6, 4, 10092500)]
+    [TestCase(15, 4, 10092500)]
+    public void SellingPriceOfWings(byte level, int optionLevel, long price)
+    {
+        var item = this.CreateItem(0, 100, 200, 3, 3, 12, 0, level, option: optionLevel > 0, optionLevel: optionLevel);
+        var slot = new Mock<ItemSlotType>();
+        slot.Setup(s => s.ItemSlots).Returns(new List<int> { InventoryConstants.WingsSlot });
+        item.Definition!.ItemSlot = slot.Object;
+        item.Definition.MaximumItemLevel = 15;
+
+        Assert.That(this._calculator.CalculateSellingPrice(item), Is.EqualTo(price));
+    }
+
     private void CheckPrice(byte id, byte dropLevel, byte maxDurability, byte height, byte width, byte group, int value, byte level, long price, bool luck = false, bool option = false, bool skill = false, int optionLevel = 1)
+    {
+        var item = this.CreateItem(id, dropLevel, maxDurability, height, width, group, value, level, luck, option, skill, optionLevel);
+
+        Assert.That(this._calculator.CalculateFinalBuyingPrice(item), Is.EqualTo(price));
+    }
+
+    private Item CreateItem(byte id, byte dropLevel, byte maxDurability, byte height, byte width, byte group, int value, byte level, bool luck = false, bool option = false, bool skill = false, int optionLevel = 1)
     {
         var itemDefinitionMock = new Mock<ItemDefinition>();
         itemDefinitionMock.SetupAllProperties();
@@ -474,7 +520,6 @@ public class ItemPriceCalculatorTest
             item.HasSkill = true;
         }
 
-        var buyingPrice = this._calculator.CalculateFinalBuyingPrice(item);
-        Assert.That(buyingPrice, Is.EqualTo(price));
+        return item;
     }
 }
