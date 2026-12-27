@@ -52,7 +52,7 @@ internal sealed class BotGenerator
 
     private readonly IGameContext _gameContext;
     private readonly ILogger _logger;
-    private readonly BotNameGenerator _nameGenerator = new();
+    private readonly BotNameGenerator _nameGenerator;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="BotGenerator"/> class.
@@ -63,6 +63,7 @@ internal sealed class BotGenerator
     {
         this._gameContext = gameContext;
         this._logger = logger;
+        this._nameGenerator = CreateNameGenerator(gameContext);
     }
 
     /// <summary>
@@ -539,6 +540,20 @@ internal sealed class BotGenerator
         }
 
         return highest;
+    }
+
+    /// <summary>
+    /// Creates the generator of the names, with the valid names of the configuration.
+    /// </summary>
+    private static BotNameGenerator CreateNameGenerator(IGameContext gameContext)
+    {
+        if (BotFeaturePlugIn.GetConfiguration(gameContext) is not { } configuration)
+        {
+            return new BotNameGenerator();
+        }
+
+        var names = configuration.ParseCharacterNames().Where(gameContext.Configuration.IsValidCharacterName);
+        return new BotNameGenerator(names, configuration.CharacterNamesPercent);
     }
 
     /// <summary>

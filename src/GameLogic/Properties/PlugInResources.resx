@@ -2892,6 +2892,18 @@
   <data name="BotConfiguration_SiegeHallGuards_Name" xml:space="preserve">
     <value>Siege: guards of the crown</value>
   </data>
+  <data name="BotConfiguration_CharacterNames_Description" xml:space="preserve">
+    <value>The names which new bots get, separated by spaces, commas or line breaks. Use it to give them names in the language of your players. Without names, and when all of them are taken, the bots get invented English names. Names which aren't valid on this server are skipped.</value>
+  </data>
+  <data name="BotConfiguration_CharacterNames_Name" xml:space="preserve">
+    <value>Names of the bots</value>
+  </data>
+  <data name="BotConfiguration_CharacterNamesPercent_Description" xml:space="preserve">
+    <value>How many percent of the new bots get a name of the list above. The others get an invented English name.</value>
+  </data>
+  <data name="BotConfiguration_CharacterNamesPercent_Name" xml:space="preserve">
+    <value>Share of the names from the list (%)</value>
+  </data>
   <data name="BotConfiguration_CompanionMaximumLevel_Description" xml:space="preserve">
     <value>Keeps more bots of different classes ready, up to this level. They are meant for the teams of the players (/team), and only gain experience together with a player. 0 means none.</value>
   </data>

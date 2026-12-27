@@ -9957,6 +9957,18 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         /// <summary>Gets the localized BotConfiguration_SiegeHallGuards_Name text.</summary>
         public static string BotConfiguration_SiegeHallGuards_Name => ResourceManager.GetString("BotConfiguration_SiegeHallGuards_Name", resourceCulture)!;
 
+        /// <summary>Gets the localized BotConfiguration_CharacterNames_Description text.</summary>
+        public static string BotConfiguration_CharacterNames_Description => ResourceManager.GetString("BotConfiguration_CharacterNames_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized BotConfiguration_CharacterNames_Name text.</summary>
+        public static string BotConfiguration_CharacterNames_Name => ResourceManager.GetString("BotConfiguration_CharacterNames_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized BotConfiguration_CharacterNamesPercent_Description text.</summary>
+        public static string BotConfiguration_CharacterNamesPercent_Description => ResourceManager.GetString("BotConfiguration_CharacterNamesPercent_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized BotConfiguration_CharacterNamesPercent_Name text.</summary>
+        public static string BotConfiguration_CharacterNamesPercent_Name => ResourceManager.GetString("BotConfiguration_CharacterNamesPercent_Name", resourceCulture)!;
+
         /// <summary>Gets the localized BotConfiguration_CompanionMaximumLevel_Description text.</summary>
         public static string BotConfiguration_CompanionMaximumLevel_Description => ResourceManager.GetString("BotConfiguration_CompanionMaximumLevel_Description", resourceCulture)!;
 

@@ -228,6 +228,56 @@ public class BotNameGeneratorTest
         return ValueTask.FromResult(generator);
     }
 
+    /// <summary>
+    /// The wanted share of the bots gets one of the names which are defined by the server, each of them once.
+    /// </summary>
+    [Test]
+    public async ValueTask DefinedNamesGetTheirShareAsync()
+    {
+        var definedNames = Enumerable.Range(0, 1000).Select(i => $"夜{(char)('一' + i)}").ToHashSet();
+        var generator = new BotNameGenerator(definedNames, 75);
+        var context = CreateEmptyContext();
+        var reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        var names = new List<string>();
+        for (var i = 0; i < 1000; i++)
+        {
+            names.Add(await generator.GenerateUniqueAsync(context, reserved).ConfigureAwait(false));
+        }
+
+        Assert.That(names, Is.Unique);
+        Assert.That(names.Count(definedNames.Contains), Is.InRange(680, 820));
+        Assert.That(names.Where(name => !definedNames.Contains(name)), Has.All.Match(ValidBotName));
+    }
+
+    /// <summary>
+    /// The names of other characters aren't used again, and there is still a name when all defined ones are used.
+    /// </summary>
+    [Test]
+    public async ValueTask UsedDefinedNamesAreSkippedAsync()
+    {
+        var context = new Mock<IPlayerContext>();
+        context
+            .Setup(c => c.GetAccountByCharacterNameAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns((string name, CancellationToken _) => ValueTask.FromResult(name == "夜雨" ? new Account() : null));
+        var generator = new BotNameGenerator(["夜雨", "听风", "小K"]);
+        var reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "小k" };
+
+        Assert.That(await generator.GenerateUniqueAsync(context.Object, reserved).ConfigureAwait(false), Is.EqualTo("听风"));
+        Assert.That(await generator.GenerateUniqueAsync(context.Object, reserved).ConfigureAwait(false), Does.Match(ValidBotName));
+    }
+
+    /// <summary>
+    /// The list of the configuration can be written with spaces, commas and line breaks.
+    /// </summary>
+    [Test]
+    public void DefinedNamesAreParsed()
+    {
+        var configuration = new BotConfiguration { CharacterNames = " 夜雨, 听风\r\n小K  小k\n阿May,," };
+        Assert.That(configuration.ParseCharacterNames(), Is.EqualTo(new[] { "夜雨", "听风", "小K", "阿May" }));
+        Assert.That(new BotConfiguration().ParseCharacterNames(), Is.Empty);
+    }
+
     private static IPlayerContext CreateEmptyContext()
     {
         var context = new Mock<IPlayerContext>();

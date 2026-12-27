@@ -2359,6 +2359,18 @@
   <data name="BotConfiguration_SiegeHallGuards_Name" xml:space="preserve">
     <value>攻城战：皇冠大厅守军人数</value>
   </data>
+  <data name="BotConfiguration_CharacterNames_Description" xml:space="preserve">
+    <value>新生成的电脑玩家从这里取名，名字之间用空格、逗号或换行隔开。留空或者名字用完时，会自动起英文名。不符合本服务器起名规则的名字会跳过。</value>
+  </data>
+  <data name="BotConfiguration_CharacterNames_Name" xml:space="preserve">
+    <value>电脑玩家的名单</value>
+  </data>
+  <data name="BotConfiguration_CharacterNamesPercent_Description" xml:space="preserve">
+    <value>新生成的电脑玩家里，有百分之多少从上面的名单取名，其余的自动起英文名。</value>
+  </data>
+  <data name="BotConfiguration_CharacterNamesPercent_Name" xml:space="preserve">
+    <value>从名单取名的比例（%）</value>
+  </data>
   <data name="BotConfiguration_CompanionMaximumLevel_Description" xml:space="preserve">
     <value>每段等级都常备几名不同职业的电脑玩家，一直备到这个等级。他们专门留给玩家组队（/team），只有和玩家一起时才得经验。填 0 表示不要。</value>
   </data>

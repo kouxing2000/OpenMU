@@ -230,6 +230,22 @@ public class BotConfiguration
     public ICollection<GameMapDefinition> MapsForbiddenForBots { get; set; } = new List<GameMapDefinition>();
 
     /// <summary>
+    /// Gets or sets the names which generated bots get, separated by spaces, commas or line breaks. It allows
+    /// names in the language of the players. The bots get invented names when it's empty or when all of its
+    /// names are taken, and names which aren't valid on this server are skipped.
+    /// </summary>
+    [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_CharacterNames_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_CharacterNames_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]
+    public string CharacterNames { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets the share of the generated bots, in percent, which get one of the <see cref="CharacterNames"/>.
+    /// The others get an invented name.
+    /// </summary>
+    [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_CharacterNamesPercent_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_CharacterNamesPercent_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]
+    [Range(0, 100)]
+    public int CharacterNamesPercent { get; set; } = 75;
+
+    /// <summary>
     /// Gets or sets a comma separated list of login names of existing accounts to animate as bots.
     /// This is an optional extra hook alongside the generated population (see
     /// <see cref="NumberOfAccounts"/>): every listed account gets a bot driving its first character.
@@ -289,6 +305,17 @@ public class BotConfiguration
     public IReadOnlyList<string> ParseProofOfConceptAccounts()
         => this.ProofOfConceptAccounts
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+    /// <summary>
+    /// Parses <see cref="CharacterNames"/> into the distinct names.
+    /// </summary>
+    /// <returns>The list of names.</returns>
+    /// <remarks>Deliberately a method, like <see cref="ParseProofOfConceptAccounts"/>.</remarks>
+    public IReadOnlyList<string> ParseCharacterNames()
+        => this.CharacterNames
+            .Split([' ', ',', '\r', '\n', '\t'], StringSplitOptions.RemoveEmptyEntries)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 }

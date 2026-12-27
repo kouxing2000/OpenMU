@@ -102,6 +102,27 @@ internal class BotCompanionTest
     }
 
     /// <summary>
+    /// Tests that the bots get the names of the configuration, if they are valid.
+    /// </summary>
+    [Test]
+    public async ValueTask NamesOfTheConfigurationAreUsedAsync()
+    {
+        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 1).ConfigureAwait(false);
+        await CreateGeneratorAsync(scenario).ConfigureAwait(false);
+        var names = Enumerable.Range(0, 300).Select(i => $"夜{(char)('一' + i)}").ToList();
+        scenario.GameContext.Configuration.CharacterNameRegex = "^[a-zA-Z0-9\u4e00-\u9fff]{2,10}$";
+        scenario.GameContext.FeaturePlugIns.GetPlugIn<BotFeaturePlugIn>()!.Configuration = new BotConfiguration
+        {
+            CharacterNames = $"太长的名字 有_线 {string.Join(' ', names)}",
+            CharacterNamesPercent = 100,
+        };
+
+        var generator = new BotGenerator(scenario.GameContext, NullLogger.Instance);
+        var bots = await SpawnAsync(scenario.GameContext, await generator.EnsureCompanionsAsync(100, 5).ConfigureAwait(false)).ConfigureAwait(false);
+        Assert.That(bots.Select(bot => bot.Name), Is.Unique.And.Exactly(10).Items.And.SubsetOf(names));
+    }
+
+    /// <summary>
     /// Tests that a companion keeps its level until it's in the party of a player.
     /// </summary>
     [Test]

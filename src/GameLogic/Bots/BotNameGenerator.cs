@@ -20,6 +20,8 @@ using MUnique.OpenMU.Persistence;
 /// with another decoration ("Hex", "Hexx", "xHexx"), names a letter or two apart ("Rex", "Vex";
 /// "Brodan", "Broaedan") or compound names sharing a word ("DeadFang", "MadFang") - are rejected
 /// too: they read like the alternative characters of one player.
+/// A server can also define a list of names, e.g. in the language of its players (see
+/// <see cref="BotConfiguration.CharacterNames"/>). They are taken as they are.
 /// </remarks>
 internal sealed class BotNameGenerator
 {
@@ -137,6 +139,16 @@ internal sealed class BotNameGenerator
     private readonly IRandomizer _randomizer;
 
     /// <summary>
+    /// The names which are defined by the server.
+    /// </summary>
+    private readonly IReadOnlyCollection<string> _definedNames;
+
+    /// <summary>
+    /// How many percent of the bots get one of the <see cref="_definedNames"/>.
+    /// </summary>
+    private readonly int _definedNamesPercent;
+
+    /// <summary>
     /// The names which are already in the similarity index below.
     /// </summary>
     private readonly HashSet<string> _indexedNames = new(StringComparer.OrdinalIgnoreCase);
@@ -173,9 +185,13 @@ internal sealed class BotNameGenerator
     /// <summary>
     /// Initializes a new instance of the <see cref="BotNameGenerator"/> class.
     /// </summary>
+    /// <param name="definedNames">The names which are defined by the server; <c>null</c>, if there are none.</param>
+    /// <param name="definedNamesPercent">How many percent of the bots get one of the defined names.</param>
     /// <param name="randomizer">The randomizer; the shared one when <c>null</c>.</param>
-    public BotNameGenerator(IRandomizer? randomizer = null)
+    public BotNameGenerator(IEnumerable<string>? definedNames = null, int definedNamesPercent = 100, IRandomizer? randomizer = null)
     {
+        this._definedNames = definedNames?.ToList() ?? [];
+        this._definedNamesPercent = definedNamesPercent;
         this._randomizer = randomizer ?? Rand.GetRandomizer();
     }
 
@@ -210,6 +226,13 @@ internal sealed class BotNameGenerator
     /// <returns>A unique, valid character name.</returns>
     public async ValueTask<string> GenerateUniqueAsync(IPlayerContext context, ISet<string> reserved, CancellationToken cancellationToken = default)
     {
+        if (this._definedNames.Count > 0
+            && this._randomizer.NextInt(0, 100) < this._definedNamesPercent
+            && await this.DrawDefinedNameAsync(context, reserved, cancellationToken).ConfigureAwait(false) is { } definedName)
+        {
+            return definedName;
+        }
+
         this.IndexNames(reserved);
         for (var attempt = 0; attempt < 500; attempt++)
         {
@@ -419,6 +442,28 @@ internal sealed class BotNameGenerator
         }
 
         return char.ToUpperInvariant(name[0]) + name[1..].ToLowerInvariant();
+    }
+
+    /// <summary>
+    /// Draws one of the names which are defined by the server and not used yet.
+    /// </summary>
+    /// <returns>The name; <c>null</c>, if all of them are used.</returns>
+    private async ValueTask<string?> DrawDefinedNameAsync(IPlayerContext context, ISet<string> reserved, CancellationToken cancellationToken)
+    {
+        var names = this._definedNames.Where(name => !reserved.Contains(name)).ToList();
+        while (names.Count > 0)
+        {
+            var index = this._randomizer.NextInt(0, names.Count);
+            var name = names[index];
+            names.RemoveAt(index);
+            reserved.Add(name);
+            if (await context.GetAccountByCharacterNameAsync(name, cancellationToken).ConfigureAwait(false) is null)
+            {
+                return name;
+            }
+        }
+
+        return null;
     }
 
     private string Pick(string[] values) => values.SelectRandom(this._randomizer)!;
