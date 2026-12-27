@@ -311,6 +311,12 @@ internal static class BotEquipmentHandler
                 continue;
             }
 
+            if (equipped is not null && BotJewelryHandler.IsPrecious(equipped) && !BotJewelryHandler.IsPrecious(item))
+            {
+                // The drop level says little about rings and pendants, their options make the difference.
+                continue;
+            }
+
             var removed = new List<Item>(2);
             if (equipped is not null)
             {

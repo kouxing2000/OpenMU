@@ -1675,6 +1675,7 @@ internal sealed partial class BotNavigator : AsyncDisposable
             // they are earned at the classic level milestones instead (see BotWingHandler). Queued
             // for the same reason: equipping mount item power-ups.
             this._player.PendingBotActions.Enqueue(() => BotWingHandler.TryAdvanceWingsAsync(this._player));
+            this._player.PendingBotActions.Enqueue(() => BotJewelryHandler.WearExcellentJewelryAsync(this._player));
             this.OutfitCompanion();
         }
 

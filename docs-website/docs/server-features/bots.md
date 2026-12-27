@@ -271,6 +271,11 @@ weapon. If the engine refuses the equip after all, the old gear goes straight
 back on. The replaced piece stays in the backpack and is sold on the next trip
 to town, rather than being dropped where the next bot would pick it up again.
 
+With the setting `Excellent jewelry`, every bot gets an excellent pendant and two excellent
+rings as soon as its level allows it. Which ones, and which options they have, follows from
+its name. What it wore there is destroyed, unless it was excellent or ancient. By default,
+the setting is off, and the bots only wear the jewelry which they find.
+
 A merchant trip is the only moment a bot can turn loot into anything, so it goes
 whenever it has something to gain there: the backpack is filling with junk, the
 potions are running low, a jewel is waiting to be used, or a surplus is waiting

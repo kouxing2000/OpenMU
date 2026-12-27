@@ -54,6 +54,7 @@ internal static class BotStyle
         Build,
         Deviation,
         Taste,
+        Jewelry,
     }
 
     /// <summary>
@@ -105,6 +106,16 @@ internal static class BotStyle
         var item = ((uint)definition.Number << 8) + (isPartOfSet ? BotGearPlanner.ShieldGroup + 1u : definition.Group);
         return GetHash(characterName, Topic.Taste, item);
     }
+
+    /// <summary>
+    /// Gets a personal value for one of the decisions about a pendant or ring.
+    /// </summary>
+    /// <param name="characterName">The name of the bot.</param>
+    /// <param name="slot">The slot, so that the two rings differ.</param>
+    /// <param name="value">What is decided about.</param>
+    /// <returns>The value; when it is about one of several things, the bot likes the lowest one most.</returns>
+    public static uint GetJewelryTaste(string characterName, byte slot, uint value)
+        => GetHash(characterName, Topic.Jewelry, ((uint)slot << 16) + value);
 
     /// <summary>
     /// Picks one of the builds, and varies its shares, so that hardly any bot spends its points like another one.

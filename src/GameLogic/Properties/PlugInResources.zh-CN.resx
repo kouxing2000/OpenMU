@@ -2353,6 +2353,12 @@
   <data name="BotConfiguration_EqualFights_Name" xml:space="preserve">
     <value>打架时两边人数相等</value>
   </data>
+  <data name="BotConfiguration_ExcellentJewelry_Description" xml:space="preserve">
+    <value>电脑玩家等级一够，就会得到一条卓越项链和两枚卓越戒指，每个人的都不一样。关闭时，他们只戴自己捡到的。</value>
+  </data>
+  <data name="BotConfiguration_ExcellentJewelry_Name" xml:space="preserve">
+    <value>卓越首饰</value>
+  </data>
   <data name="BotConfiguration_RegularTeams_Description" xml:space="preserve">
     <value>每个角色第一次用 /team 叫来的电脑玩家就是它的固定班底：以后优先叫回他们，跟这个角色一起升级，不会加入别的角色的小队。他们会出现在好友列表里，删掉一个，下次就换一个新的。</value>
   </data>

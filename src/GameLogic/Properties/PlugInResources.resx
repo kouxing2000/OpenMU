@@ -2886,6 +2886,12 @@
   <data name="BotConfiguration_EqualFights_Name" xml:space="preserve">
     <value>Equal numbers in fights</value>
   </data>
+  <data name="BotConfiguration_ExcellentJewelry_Description" xml:space="preserve">
+    <value>The bots get an excellent pendant and two excellent rings as soon as their level allows it, each bot different ones. Otherwise they only wear what they find.</value>
+  </data>
+  <data name="BotConfiguration_ExcellentJewelry_Name" xml:space="preserve">
+    <value>Excellent jewelry</value>
+  </data>
   <data name="BotConfiguration_RegularTeams_Description" xml:space="preserve">
     <value>The bots which came when a character called a team for the first time come first at its next calls, too, and grow together with it. They are in the friend list of the character and don't join the team of another one. After deleting one there, somebody else comes.</value>
   </data>

@@ -79,6 +79,14 @@ internal static class BotMerchandise
     }
 
     /// <summary>
+    /// Determines whether the option is one of those which the players look for.
+    /// </summary>
+    /// <param name="option">The excellent option.</param>
+    /// <returns><c>true</c>, if they look for it.</returns>
+    internal static bool IsWanted(IncreasableItemOption option)
+        => option.PowerUpDefinition?.TargetAttribute is { } attribute && WantedExcellentAttributes.Contains(attribute);
+
+    /// <summary>
     /// Determines the price class of an item.
     /// </summary>
     /// <param name="item">The item.</param>

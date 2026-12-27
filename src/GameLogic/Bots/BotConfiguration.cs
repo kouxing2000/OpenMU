@@ -165,6 +165,13 @@ public class BotConfiguration
     public bool RegularTeams { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the bots get an excellent pendant and two excellent rings as soon as
+    /// their level allows it (see <see cref="BotJewelryHandler"/>).
+    /// </summary>
+    [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_ExcellentJewelry_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_ExcellentJewelry_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]
+    public bool ExcellentJewelry { get; set; }
+
+    /// <summary>
     /// Gets or sets the highest number of bots which attack in a castle siege started by a player.
     /// </summary>
     [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_SiegeMaximumAttackers_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_SiegeMaximumAttackers_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]
