@@ -138,10 +138,8 @@ public sealed class BotManager
     /// <returns>The name of the stopped bot's character, or null if no bot was active.</returns>
     public async ValueTask<string?> StopRandomBotAsync()
     {
-        // A guild master has to stay reachable for the requests of the players, a fighter for its war, and a
-        // member of a team for its leader. The companions wait for the players.
         var key = this._bots
-            .Where(entry => entry.Value.GuildStatus?.Position != GuildPosition.GuildMaster && entry.Value is { GuildWarContext: null, SiegeOrder: null, IsTeamMember: false } && !BotCompanions.IsCompanion(entry.Value))
+            .Where(entry => CanLogOut(entry.Value))
             .Select(entry => entry.Key)
             .ToList()
             .SelectRandom();
@@ -266,6 +264,18 @@ public sealed class BotManager
         await CreatePartiesAsync(gameContext, formation.Parties).ConfigureAwait(false);
         this.LogWaitingBuffers(formation.UnplacedBuffers);
     }
+
+    /// <summary>
+    /// Determines whether the presence rotation may stop the bot. A guild master has to stay reachable for the
+    /// requests of the players, a fighter for its war, and a member of a team for its leader. The companions and
+    /// the regular teams wait for the players.
+    /// </summary>
+    /// <param name="bot">The bot.</param>
+    /// <returns><c>true</c>, if nobody needs the bot.</returns>
+    internal static bool CanLogOut(BotPlayer bot)
+        => bot.GuildStatus?.Position != GuildPosition.GuildMaster
+           && bot is { GuildWarContext: null, SiegeOrder: null, IsTeamMember: false, RegularLeaderName: null }
+           && !BotCompanions.IsCompanion(bot);
 
     /// <summary>
     /// Creates parties of bots.

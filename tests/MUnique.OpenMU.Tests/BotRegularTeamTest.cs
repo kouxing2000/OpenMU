@@ -134,6 +134,28 @@ internal class BotRegularTeamTest
     }
 
     /// <summary>
+    /// Tests that the regulars don't log out over the day, not even while they aren't in the party of their leader.
+    /// </summary>
+    [Test]
+    public async ValueTask RegularsStayOnlineAsync()
+    {
+        await using var scenario = await CreateScenarioAsync(30).ConfigureAwait(false);
+        var (_, bots) = await CreateCompanionsAsync(scenario).ConfigureAwait(false);
+        foreach (var bot in bots)
+        {
+            // The companions always stay online, so this is about the other bots.
+            bot.Account!.LoginName = "bot" + bot.Account.LoginName;
+        }
+
+        Assert.That(bots.Select(BotManager.CanLogOut), Is.All.True);
+
+        var team = await BotTeamHandler.FormAsync(scenario.Player, null).ConfigureAwait(false);
+        await BotTeamHandler.DismissAsync(scenario.Player).ConfigureAwait(false);
+
+        Assert.That(bots.Where(bot => !BotManager.CanLogOut(bot)), Is.EquivalentTo(team.Members).And.Exactly(4).Items);
+    }
+
+    /// <summary>
     /// Tests that nobody becomes a friend when the option is off.
     /// </summary>
     [Test]
