@@ -20,9 +20,9 @@ internal static class BotTeamPicker
     private const int MaximumLevelStep = 30;
 
     /// <summary>
-    /// The smallest level step.
+    /// The smallest level step, so that a new character starts together with other beginners.
     /// </summary>
-    private const int MinimumLevelStep = 10;
+    private const int MinimumLevelStep = 3;
 
     /// <summary>
     /// The level step is the level of the player divided by this number.

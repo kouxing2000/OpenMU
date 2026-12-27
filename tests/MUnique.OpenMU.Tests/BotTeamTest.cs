@@ -155,6 +155,23 @@ internal class BotTeamTest
     }
 
     /// <summary>
+    /// Tests that a new character gets other beginners, when there are enough of them, and not somebody who is ten
+    /// levels ahead.
+    /// </summary>
+    [Test]
+    public async ValueTask NewCharacterStartsWithBeginnersAsync()
+    {
+        var environment = BotGuildTestEnvironment.Create();
+        await environment.AddBotsAsync(48, 1, 48).ConfigureAwait(false);
+        var player = await environment.AddHumanAsync("Hero", 1).ConfigureAwait(false);
+
+        var result = await BotTeamHandler.FormAsync(player, 3).ConfigureAwait(false);
+
+        Assert.That(result.Members, Has.Count.EqualTo(3));
+        Assert.That(result.Members.Where(bot => !BotBuild.IsSupportElf(bot)).Select(bot => bot.Level), Is.All.LessThan(8));
+    }
+
+    /// <summary>
     /// Tests that the bots follow at once to another map, no matter if they may go there, and stand close to
     /// the player.
     /// </summary>
