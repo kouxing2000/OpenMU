@@ -7,6 +7,7 @@ namespace MUnique.OpenMU.Tests;
 using Microsoft.Extensions.Logging.Abstractions;
 using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.DataModel.Configuration.Items;
+using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.Bots;
@@ -167,7 +168,16 @@ internal class BotCompanionTest
     internal static async ValueTask<BotGenerator> CreateGeneratorAsync(QuestScenario scenario)
     {
         var generator = new BotGenerator(scenario.GameContext, NullLogger.Instance);
+        using var context = scenario.GameContext.PersistenceContextProvider.CreateNewContext();
+        var characters = (await context.GetAsync<Account>().ConfigureAwait(false)).Where(account => account.IsBot).SelectMany(account => account.Characters).ToList();
         await generator.DeleteAllBotsAsync().ConfigureAwait(false);
+
+        // Unlike the database, the memory keeps the characters of a deleted account. Another bot could get the same name.
+        foreach (var character in characters)
+        {
+            await context.DeleteAsync(character).ConfigureAwait(false);
+        }
+
         return generator;
     }
 
