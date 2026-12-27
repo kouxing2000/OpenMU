@@ -3863,11 +3863,20 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Your regular team from now on: {0}. They come first at your next calls. Delete one from your friend list to get somebody else..
+        ///   Looks up a localized string similar to Your regular team: {0}..
         /// </summary>
         public static string TeamRegularsFormat {
             get {
                 return ResourceManager.GetString("TeamRegularsFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to They come first at your next calls. To get somebody else, delete one from your friend list..
+        /// </summary>
+        public static string TeamRegularsHowTo {
+            get {
+                return ResourceManager.GetString("TeamRegularsHowTo", resourceCulture);
             }
         }
         

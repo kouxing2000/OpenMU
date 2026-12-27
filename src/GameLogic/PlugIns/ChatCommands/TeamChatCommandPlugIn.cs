@@ -74,6 +74,7 @@ public class TeamChatCommandPlugIn : ChatCommandPlugInBase<TeamChatCommandArgs>
                 if (result.NewRegulars.Count > 0)
                 {
                     await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamRegularsFormat), string.Join(", ", result.NewRegulars.Select(member => member.Name))).ConfigureAwait(false);
+                    await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamRegularsHowTo)).ConfigureAwait(false);
                 }
 
                 await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamHowTo)).ConfigureAwait(false);

@@ -1412,7 +1412,10 @@ Extensões de inventário: {18}</value>
     <value>A sua equipa: {0}.</value>
   </data>
   <data name="TeamRegularsFormat" xml:space="preserve">
-    <value>A sua equipa fixa a partir de agora: {0}. Serão os primeiros a vir quando os chamar. Apague um da sua lista de amigos para receber outro.</value>
+    <value>A sua equipa fixa: {0}.</value>
+  </data>
+  <data name="TeamRegularsHowTo" xml:space="preserve">
+    <value>Serão os primeiros a vir quando os chamar. Para receber outro, apague um da sua lista de amigos.</value>
   </data>
   <data name="TeamHowTo" xml:space="preserve">
     <value>Eles seguem-no por todo o lado. /bc leva-os ao Blood Castle, /ds ao Devil Square, /team off dispensa-os.</value>
