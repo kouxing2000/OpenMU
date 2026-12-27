@@ -341,6 +341,8 @@ internal class PvpSwitchPlugInTest
         await AssertStateAsync(environment, false).ConfigureAwait(false);
         await command.HandleCommandAsync(player, "/pvp on").ConfigureAwait(false);
         await AssertStateAsync(environment, true).ConfigureAwait(false);
+        await command.HandleCommandAsync(player, "/pvp status").ConfigureAwait(false);
+        await AssertStateAsync(environment, true).ConfigureAwait(false);
     }
 
     private static async ValueTask AssertStateAsync(BotGuildTestEnvironment environment, bool isEnabled)

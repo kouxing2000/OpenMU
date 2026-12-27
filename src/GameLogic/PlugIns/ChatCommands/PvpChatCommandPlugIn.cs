@@ -34,13 +34,14 @@ public class PvpChatCommandPlugIn : ChatCommandPlugInBase<PvpChatCommandArgs>
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(arguments.State))
+        var isEnabled = string.Equals(arguments.State, "on", StringComparison.OrdinalIgnoreCase);
+        if (!isEnabled && !string.Equals(arguments.State, "off", StringComparison.OrdinalIgnoreCase))
         {
+            // Any other word, e.g. "status", must not switch it off.
             await player.ShowLocalizedBlueMessageAsync(GetStateMessage(plugIn.IsPvpEnabled)).ConfigureAwait(false);
             return;
         }
 
-        var isEnabled = string.Equals(arguments.State, "on", StringComparison.OrdinalIgnoreCase);
         await plugIn.SwitchAsync(player.GameContext, isEnabled, player.Logger).ConfigureAwait(false);
         player.Logger.LogInformation("Player '{Player}' switched PvP {State}.", player.Name, isEnabled ? "on" : "off");
         await player.GameContext.ForEachPlayerAsync(p => p.ShowLocalizedBlueMessageAsync(GetStateMessage(isEnabled)).AsTask()).ConfigureAwait(false);
