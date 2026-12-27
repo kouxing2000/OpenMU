@@ -2905,7 +2905,7 @@
     <value>Siege: attacking bots</value>
   </data>
   <data name="BotConfiguration_SiegeMaximumDefenders_Description" xml:space="preserve">
-    <value>The highest number of bots which defend in a castle siege started with '/siege'. The fewer they are, the sooner the castle falls.</value>
+    <value>The highest number of bots which defend when a player attacks the castle with '/siege'. The fewer they are, the sooner the castle falls. With '/siege defend', as many bots defend as attack.</value>
   </data>
   <data name="BotConfiguration_SiegeMaximumDefenders_Name" xml:space="preserve">
     <value>Siege: defending bots</value>

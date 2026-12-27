@@ -179,7 +179,8 @@ public class BotConfiguration
     public int SiegeMaximumAttackers { get; set; } = 50;
 
     /// <summary>
-    /// Gets or sets the highest number of bots which defend in a castle siege started by a player.
+    /// Gets or sets the highest number of bots which defend in a castle siege in which a player attacks. When the player
+    /// defends, as many bots defend as attack.
     /// </summary>
     [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_SiegeMaximumDefenders_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_SiegeMaximumDefenders_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]
     [Range(1, 500)]

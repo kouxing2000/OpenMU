@@ -262,8 +262,12 @@ internal sealed class BotSiegeHandler
                                 || (entry.Side == hostSide && entry.Bot.SiegeOrder is null && siege.Host.Party?.PartyList.Contains(entry.Bot) == true)))
             .OrderByDescending(entry => entry.Bot.Level)
             .ToLookup(entry => entry.Side != CastleSiegeJoinSide.Defense, entry => entry.Bot);
-        siege.AddBots(bots[true].Take(configuration.SiegeMaximumAttackers).ToList(), true);
-        siege.AddBots(bots[false].Take(configuration.SiegeMaximumDefenders).ToList(), false);
+        var attackers = bots[true].Take(configuration.SiegeMaximumAttackers).ToList();
+
+        // A player who defends gets as many allies as opponents. Otherwise, the castle would fall within minutes.
+        var maximumDefenders = hostSide == CastleSiegeJoinSide.Defense ? attackers.Count : configuration.SiegeMaximumDefenders;
+        siege.AddBots(attackers, true);
+        siege.AddBots(bots[false].Take(maximumDefenders).ToList(), false);
 
         foreach (var order in siege.Orders)
         {

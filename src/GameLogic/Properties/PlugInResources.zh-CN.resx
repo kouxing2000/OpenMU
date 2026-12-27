@@ -2372,7 +2372,7 @@
     <value>攻城战：攻方电脑人数</value>
   </data>
   <data name="BotConfiguration_SiegeMaximumDefenders_Description" xml:space="preserve">
-    <value>用 /siege 开始的攻城战里，最多有多少名电脑玩家守城。人越少，城堡越快被攻下。</value>
+    <value>玩家用 /siege 攻城时，最多有多少名电脑玩家守城。人越少，城堡越快被攻下。用 /siege defend 守城时不看这个数，守方人数和攻方一样多。</value>
   </data>
   <data name="BotConfiguration_SiegeMaximumDefenders_Name" xml:space="preserve">
     <value>攻城战：守方电脑人数</value>

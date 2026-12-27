@@ -722,9 +722,9 @@ a guild master becomes the one of the ally camp by it, like with `/leader`.
   masters can do that.
 
 The player and the bots of both alliances are brought to the castle at once, up to 50
-attackers and 30 defenders, the strongest first. After three minutes of preparation the
-battle begins. It takes at most 30 minutes, and ends earlier when the attackers take the
-castle.
+attackers and 30 defenders, the strongest first. A player who defends gets as many allies as
+opponents, so it's 50 against 50 then. After three minutes of preparation the battle
+begins. It takes at most 30 minutes, and ends earlier when the attackers take the castle.
 
 The attackers have to break one gate of each of the three lines, then the portal behind
 the last one leads into the hall with the crown. All bots attack the same gate: the one

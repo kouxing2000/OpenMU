@@ -125,12 +125,15 @@ internal class BotSiegeTest
 
     /// <summary>
     /// Tests that the siege begins without any registration: both alliances come to the castle, the
-    /// defenders stand behind the gates and in the hall, and the bots of each side are limited.
+    /// defenders stand behind the gates and in the hall, and the bots of each side are limited. A player who
+    /// defends gets as many allies as opponents.
     /// </summary>
     /// <param name="playerAttacks">Whether the player attacks.</param>
-    [TestCase(true)]
-    [TestCase(false)]
-    public async ValueTask StartBringsBothSidesToTheCastleAsync(bool playerAttacks)
+    /// <param name="defenderCount">The expected number of defending bots.</param>
+    /// <param name="guardCount">The expected number of them in the hall.</param>
+    [TestCase(true, 20, 6)]
+    [TestCase(false, 25, 8)]
+    public async ValueTask StartBringsBothSidesToTheCastleAsync(bool playerAttacks, int defenderCount, int guardCount)
     {
         var environment = await BotSiegeTestEnvironment.CreateAsync(80).ConfigureAwait(false);
         environment.Settings.SiegeMaximumAttackers = 25;
@@ -144,7 +147,7 @@ internal class BotSiegeTest
         {
             Assert.That(environment.Siege.CurrentState, Is.EqualTo(CastleSiegeState.Ready));
             Assert.That(attackers, Has.Count.EqualTo(25));
-            Assert.That(defenders, Has.Count.EqualTo(20));
+            Assert.That(defenders, Has.Count.EqualTo(defenderCount));
             Assert.That(battle.Orders, Has.All.Matches<BotSiegeOrder>(order => ReferenceEquals(order.Bot.CurrentMap, battle.Map)));
             Assert.That(attackers, Has.All.Matches<BotSiegeOrder>(order => order.Bot.Position.Y is >= 11 and <= 48));
             Assert.That(environment.Host.CurrentMap, Is.SameAs(battle.Map));
@@ -152,7 +155,7 @@ internal class BotSiegeTest
             Assert.That(environment.Siege.GetPlayerJoinSide(environment.Host), Is.EqualTo(playerAttacks ? CastleSiegeJoinSide.Attack1 : CastleSiegeJoinSide.Defense));
             Assert.That(attackers.Select(order => environment.Guilds.Camps.GetCamp(order.Bot)), Has.All.EqualTo(playerAttacks ? BotCamp.Ally : BotCamp.Enemy));
             Assert.That(defenders.Select(order => environment.Guilds.Camps.GetCamp(order.Bot)), Has.All.EqualTo(playerAttacks ? BotCamp.Enemy : BotCamp.Ally));
-            Assert.That(defenders.Count(order => battle.Field.IsInHall(order.Bot.Position)), Is.EqualTo(6));
+            Assert.That(defenders.Count(order => battle.Field.IsInHall(order.Bot.Position)), Is.EqualTo(guardCount));
             Assert.That(defenders.Where(order => order.Post == 0), Has.All.Matches<BotSiegeOrder>(order => order.Bot.Position.Y is > 115 and < 124));
             Assert.That(battle.GetStandingGates(), Has.Count.EqualTo(6));
             Assert.That(battle.GetStandingGates().Values, Has.All.Matches<CastleSiegeGate>(gate => gate.IsClosed));
