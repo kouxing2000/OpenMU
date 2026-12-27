@@ -98,8 +98,13 @@ internal static class SkillExplosion
             return true;
         }
 
-        return attackable is Player guildWarTarget
-               && attacker is Player guildWarAttacker
-               && guildWarAttacker.IsGuildWarOpponent(guildWarTarget);
+        if (attackable is Player guildWarTarget
+            && attacker is Player guildWarAttacker
+            && guildWarAttacker.IsGuildWarEnemy(guildWarTarget))
+        {
+            return true;
+        }
+
+        return false;
     }
 }

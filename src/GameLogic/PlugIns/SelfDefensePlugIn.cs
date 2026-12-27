@@ -56,9 +56,11 @@ public class SelfDefensePlugIn : IPeriodicTaskPlugIn, IAttackableGotHitPlugIn, I
             return ValueTask.CompletedTask;
         }
 
-        if (attackerPlayer.DuelRoom is not null || defender.DuelRoom is not null)
+        if (attackerPlayer.DuelRoom?.IsFightBetween(attackerPlayer, defender) is true)
         {
-            // No self-defense during a duel.
+            // No self-defense between the two duelists. Everybody else keeps the right to
+            // defend himself, even when the attacker is dueling - which is possible when the
+            // duel takes place in the current map.
             return ValueTask.CompletedTask;
         }
 
@@ -68,7 +70,7 @@ public class SelfDefensePlugIn : IPeriodicTaskPlugIn, IAttackableGotHitPlugIn, I
             return ValueTask.CompletedTask;
         }
 
-        if (attackerPlayer.IsGuildWarOpponent(defender))
+        if (attackerPlayer.IsGuildWarEnemy(defender))
         {
             // Kills in a guild war have no consequences, and the right to strike back must not outlast the war.
             return ValueTask.CompletedTask;

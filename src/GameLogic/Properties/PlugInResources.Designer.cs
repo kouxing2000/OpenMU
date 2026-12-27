@@ -5839,6 +5839,24 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Item registration.
+        /// </summary>
+        public static string ItemRegistrationFeaturePlugIn_Name {
+            get {
+                return ResourceManager.GetString("ItemRegistrationFeaturePlugIn_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Players can register items at item registration NPCs such as the Golden Archer. The registration rules and rewards are configured here..
+        /// </summary>
+        public static string ItemRegistrationFeaturePlugIn_Description {
+            get {
+                return ResourceManager.GetString("ItemRegistrationFeaturePlugIn_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Limits the maximum number of parallel connections from the same IP address..
         /// </summary>
         public static string MaximumConnectionsPerIpPlugIn_Description {
@@ -9241,6 +9259,42 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Claim chat command.
+        /// </summary>
+        public static string ClaimChatCommandPlugIn_Name {
+            get {
+                return ResourceManager.GetString("ClaimChatCommandPlugIn_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Handles the chat command '/claim'. Lists the gifts in the inbox of the character and moves them to the inventory. When it's deactivated, the compensation page doesn't put gifts into inboxes..
+        /// </summary>
+        public static string ClaimChatCommandPlugIn_Description {
+            get {
+                return ResourceManager.GetString("ClaimChatCommandPlugIn_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Listed gifts.
+        /// </summary>
+        public static string ClaimCommandConfiguration_EntriesListed_Name {
+            get {
+                return ResourceManager.GetString("ClaimCommandConfiguration_EntriesListed_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The number of gifts in the inbox which are listed, one per message..
+        /// </summary>
+        public static string ClaimCommandConfiguration_EntriesListed_Description {
+            get {
+                return ResourceManager.GetString("ClaimCommandConfiguration_EntriesListed_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Named items.
         /// </summary>
         public static string WaitingItemsCommandConfiguration_ItemsNamed_Name {
@@ -9372,6 +9426,24 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         public static string WeatherUpdatePlugIn_Name {
             get {
                 return ResourceManager.GetString("WeatherUpdatePlugIn_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Handles talking to the Werewolf Quarrel in Crywolf, who lets players enter the Barracks of Balgass during their quest..
+        /// </summary>
+        public static string WerewolfQuarrelTalkPlugIn_Description {
+            get {
+                return ResourceManager.GetString("WerewolfQuarrelTalkPlugIn_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Werewolf Quarrel.
+        /// </summary>
+        public static string WerewolfQuarrelTalkPlugIn_Name {
+            get {
+                return ResourceManager.GetString("WerewolfQuarrelTalkPlugIn_Name", resourceCulture);
             }
         }
         
@@ -9944,5 +10016,47 @@ namespace MUnique.OpenMU.GameLogic.Properties {
 
         /// <summary>Gets the localized SiegeChatCommandPlugIn_Name text.</summary>
         public static string SiegeChatCommandPlugIn_Name => ResourceManager.GetString("SiegeChatCommandPlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ChaosCastleContextFactoryPlugIn_Name text.</summary>
+        public static string ChaosCastleContextFactoryPlugIn_Name => ResourceManager.GetString("ChaosCastleContextFactoryPlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ChaosCastleContextFactoryPlugIn_Description text.</summary>
+        public static string ChaosCastleContextFactoryPlugIn_Description => ResourceManager.GetString("ChaosCastleContextFactoryPlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized DevilSquareContextFactoryPlugIn_Name text.</summary>
+        public static string DevilSquareContextFactoryPlugIn_Name => ResourceManager.GetString("DevilSquareContextFactoryPlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized DevilSquareContextFactoryPlugIn_Description text.</summary>
+        public static string DevilSquareContextFactoryPlugIn_Description => ResourceManager.GetString("DevilSquareContextFactoryPlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized BloodCastleContextFactoryPlugIn_Name text.</summary>
+        public static string BloodCastleContextFactoryPlugIn_Name => ResourceManager.GetString("BloodCastleContextFactoryPlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized BloodCastleContextFactoryPlugIn_Description text.</summary>
+        public static string BloodCastleContextFactoryPlugIn_Description => ResourceManager.GetString("BloodCastleContextFactoryPlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized DoppelgangerContextFactoryPlugIn_Name text.</summary>
+        public static string DoppelgangerContextFactoryPlugIn_Name => ResourceManager.GetString("DoppelgangerContextFactoryPlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized DoppelgangerContextFactoryPlugIn_Description text.</summary>
+        public static string DoppelgangerContextFactoryPlugIn_Description => ResourceManager.GetString("DoppelgangerContextFactoryPlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized KanturuContextFactoryPlugIn_Name text.</summary>
+        public static string KanturuContextFactoryPlugIn_Name => ResourceManager.GetString("KanturuContextFactoryPlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized KanturuContextFactoryPlugIn_Description text.</summary>
+        public static string KanturuContextFactoryPlugIn_Description => ResourceManager.GetString("KanturuContextFactoryPlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized IllusionTempleContextFactoryPlugIn_Name text.</summary>
+        public static string IllusionTempleContextFactoryPlugIn_Name => ResourceManager.GetString("IllusionTempleContextFactoryPlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized IllusionTempleContextFactoryPlugIn_Description text.</summary>
+        public static string IllusionTempleContextFactoryPlugIn_Description => ResourceManager.GetString("IllusionTempleContextFactoryPlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized ImperialGuardianContextFactoryPlugIn_Name text.</summary>
+        public static string ImperialGuardianContextFactoryPlugIn_Name => ResourceManager.GetString("ImperialGuardianContextFactoryPlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ImperialGuardianContextFactoryPlugIn_Description text.</summary>
+        public static string ImperialGuardianContextFactoryPlugIn_Description => ResourceManager.GetString("ImperialGuardianContextFactoryPlugIn_Description", resourceCulture)!;
     }
 }

@@ -6,7 +6,7 @@ description: Edit monster spawn areas, gates and the terrain of a map graphicall
 
 # Map editor
 
-**Navigation:** *Configuration → Map editor* — route `/map-editor`, or the
+**Navigation:** *World and monsters → Map editor* — route `/map-editor`, or the
 *Map editor* link on the edit page of a game map.
 
 Spawn areas and gates are coordinates on a terrain. Editing them in the
@@ -17,6 +17,8 @@ the map editor lets you place them on the rendered terrain of the map instead.
 
 The drop-down at the top selects the map to edit. Next to it are the buttons to
 export and import a map, see [below](#export-and-import).
+
+![The map editor with the spawn areas and gates of Lorencia](/img/admin-panel/map-editor.png)
 
 ## What you can create
 
@@ -80,7 +82,7 @@ want to be able to go back.
 
 ## Terrain editor
 
-**Navigation:** *Configuration → Terrain editor* — route `/terrain-editor`.
+**Navigation:** *World and monsters → Terrain editor* — route `/terrain-editor`.
 
 The terrain defines for every tile of a map whether it can be walked on, is a
 safezone, a wall, a hole or water. The terrain editor lets you paint these

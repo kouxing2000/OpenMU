@@ -147,35 +147,63 @@ internal class AreaSkillTargetSelectorTest
 
     /// <summary>
     /// Tests that when <see cref="GameConfiguration.AreaSkillHitsPlayer"/> is <c>false</c>,
-    /// area skills can hit the opponents of a started guild war, but neither the own team nor bystanders.
-    /// Like in the game, each team has its own <see cref="GuildWarContext"/>, and both share the score.
+    /// area skills can hit the active guild-war opponent, but not allies, bystanders and the fighters of another war.
     /// </summary>
     [Test]
     public async Task WhereAttackableByDefault_AreaSkillHitsPlayerFalse_AllowsGuildWarOpponentOnlyAsync()
     {
         var attacker = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
         var gameContext = attacker.GameContext;
-        var teamMate = await PlayerTestHelper.CreatePlayerAsync(gameContext).ConfigureAwait(false);
-        var guildWarOpponent = await PlayerTestHelper.CreatePlayerAsync(gameContext).ConfigureAwait(false);
+                var guildWarOpponent = await PlayerTestHelper.CreatePlayerAsync(gameContext).ConfigureAwait(false);
+        var guildWarAlly = await PlayerTestHelper.CreatePlayerAsync(gameContext).ConfigureAwait(false);
         var fighterOfOtherWar = await PlayerTestHelper.CreatePlayerAsync(gameContext).ConfigureAwait(false);
         var bystander = await PlayerTestHelper.CreatePlayerAsync(gameContext).ConfigureAwait(false);
 
         gameContext.Configuration.AreaSkillHitsPlayer = false;
 
-        var score = new GuildWarScore { MaximumScore = 20 };
-        var attackerContext = new GuildWarContext(GuildWarType.Normal, score, GuildWarTeam.Second, null) { State = GuildWarState.Started };
-        var opponentContext = new GuildWarContext(GuildWarType.Normal, score, GuildWarTeam.First, attacker) { State = GuildWarState.Started };
-        attacker.GuildWarContext = attackerContext;
-        teamMate.GuildWarContext = attackerContext;
-        guildWarOpponent.GuildWarContext = opponentContext;
-        fighterOfOtherWar.GuildWarContext = new GuildWarContext(GuildWarType.Normal, new GuildWarScore { MaximumScore = 20 }, GuildWarTeam.First, null) { State = GuildWarState.Started };
+        // Like in the game, each team has its own context, and both share the score.
+        var score = new GuildWarScore();
+        var guildWarContext = new GuildWarContext(GuildWarType.Normal, score, GuildWarTeam.First, attacker)
+        {
+            State = GuildWarState.Started,
+        };
+        attacker.GuildWarContext = guildWarContext;
+        guildWarAlly.GuildWarContext = guildWarContext;
+        guildWarOpponent.GuildWarContext = new GuildWarContext(GuildWarType.Normal, score, GuildWarTeam.Second, null)
+        {
+            State = GuildWarState.Started,
+        };
+        fighterOfOtherWar.GuildWarContext = new GuildWarContext(GuildWarType.Normal, new GuildWarScore(), GuildWarTeam.Second, null)
+        {
+            State = GuildWarState.Started,
+        };
 
         var skill = new Skill { SkillType = SkillType.AreaSkillAutomaticHits };
         var targets = AreaSkillTargetSelector.WhereAttackableByDefault(
-            [attacker, teamMate, guildWarOpponent, fighterOfOtherWar, bystander],
+            [attacker, guildWarOpponent, guildWarAlly, fighterOfOtherWar, bystander],
             attacker,
             skill).ToList();
 
         Assert.That(targets, Is.EquivalentTo(new[] { guildWarOpponent }));
+    }
+
+    /// <summary>
+    /// Tests that the explosion of a skill hits the enemies of a started guild war, but not the allies.
+    /// </summary>
+    /// <param name="state">The state of the guild war.</param>
+    /// <param name="targetTeam">The team of the target. The attacker is in the first team.</param>
+    /// <param name="expected">If set to <c>true</c>, the target is expected to be hit.</param>
+    [TestCase(GuildWarState.Started, GuildWarTeam.Second, true)]
+    [TestCase(GuildWarState.Started, GuildWarTeam.First, false)]
+    [TestCase(GuildWarState.Requested, GuildWarTeam.Second, false)]
+    public async Task ExplosionHitsOnlyGuildWarEnemiesAsync(GuildWarState state, GuildWarTeam targetTeam, bool expected)
+    {
+        var attacker = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        var target = await PlayerTestHelper.CreatePlayerAsync(attacker.GameContext).ConfigureAwait(false);
+        var score = new GuildWarScore();
+        attacker.GuildWarContext = new GuildWarContext(GuildWarType.Normal, score, GuildWarTeam.First, attacker) { State = state };
+        target.GuildWarContext = new GuildWarContext(GuildWarType.Normal, score, targetTeam, null) { State = state };
+
+        Assert.That(SkillExplosion.IsExplosionTarget(attacker, target), Is.EqualTo(expected));
     }
 }

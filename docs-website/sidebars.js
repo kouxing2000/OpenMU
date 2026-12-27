@@ -44,6 +44,7 @@ const sidebars = {
         "admin-panel/accounts",
         "admin-panel/online-accounts",
         "admin-panel/guilds",
+        "admin-panel/economy",
         "admin-panel/compensation",
         "admin-panel/game-configuration",
         "admin-panel/item-drops",
@@ -63,6 +64,7 @@ const sidebars = {
       label: "Server features",
       items: [
         "server-features/castle-siege",
+        "server-features/duel",
         "server-features/bots",
         "server-features/anti-cheat",
         "server-features/test-actors",
@@ -73,6 +75,7 @@ const sidebars = {
         "server-features/player-shop-currencies",
         "server-features/lucky-coins",
         "server-features/waiting-items",
+        "server-features/inbox",
       ],
     },
     {

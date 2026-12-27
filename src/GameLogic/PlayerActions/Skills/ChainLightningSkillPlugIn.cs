@@ -54,7 +54,7 @@ public class ChainLightningSkillPlugIn : IAreaSkillPlugIn
 
             if (attackable is Player guildWarTarget
                 && attacker is Player guildWarAttacker
-                && guildWarAttacker.IsGuildWarOpponent(guildWarTarget))
+                && guildWarAttacker.IsGuildWarEnemy(guildWarTarget))
             {
                 return true;
             }

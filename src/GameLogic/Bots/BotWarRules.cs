@@ -27,7 +27,7 @@ internal static class BotWarRules
     /// <param name="other">The other player.</param>
     /// <returns><c>true</c>, if both fight against each other; otherwise, <c>false</c>.</returns>
     public static bool AreOpponents(Player bot, Player other)
-        => bot.IsGuildWarOpponent(other)
+        => bot.IsGuildWarEnemy(other)
            || (bot is OfflinePlayer { SiegeOrder.Siege: { } siege } && siege.AreOpponents(bot, other));
 
     /// <summary>

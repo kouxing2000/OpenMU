@@ -58,8 +58,6 @@ internal static class BotOutfitter
     /// </summary>
     private static readonly byte[] SupportedItemLevels = [6, 3];
 
-    private static readonly ItemPriceCalculator PriceCalculator = new();
-
     /// <summary>
     /// Determines whether the bot gets the money which it's missing.
     /// </summary>
@@ -413,7 +411,7 @@ internal static class BotOutfitter
     }
 
     private static bool CanPay(OfflinePlayer bot, Item goods)
-        => IsSupported(bot) || PriceCalculator.CalculateFinalBuyingPrice(goods) + MoneyReserve <= bot.Money;
+        => IsSupported(bot) || GetPriceCalculator(bot).CalculateFinalBuyingPrice(goods) + MoneyReserve <= bot.Money;
 
     private static void ProvideMoney(OfflinePlayer bot, int amount)
     {
@@ -440,8 +438,10 @@ internal static class BotOutfitter
         return false;
     }
 
+    private static ItemPriceCalculator GetPriceCalculator(OfflinePlayer bot) => new(bot.GameContext.Configuration);
+
     private static int GetPrice(OfflinePlayer bot, Item goods)
-        => (int)Math.Min(PriceCalculator.CalculateFinalBuyingPrice(goods), bot.GameContext.Configuration.MaximumInventoryMoney);
+        => (int)Math.Min(GetPriceCalculator(bot).CalculateFinalBuyingPrice(goods), bot.GameContext.Configuration.MaximumInventoryMoney);
 
     /// <summary>
     /// Pays for the goods, and puts them into the backpack.
@@ -517,7 +517,7 @@ internal static class BotOutfitter
 
         foreach (var oldItem in replaced)
         {
-            var sellingPrice = PriceCalculator.CalculateSellingPrice(oldItem, oldItem.Durability());
+            var sellingPrice = GetPriceCalculator(bot).CalculateSellingPrice(oldItem, oldItem.Durability());
             await bot.DestroyInventoryItemAsync(oldItem).ConfigureAwait(false);
             _ = bot.TryAddMoney((int)Math.Min(sellingPrice, int.MaxValue));
         }

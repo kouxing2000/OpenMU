@@ -92,6 +92,7 @@ public static class WebApplicationExtensions
         // which another user made to another account.
         services.AddTransient<IDataSource<Account>, AccountDataSource>();
         services.AddSingleton<ConfigurationSearchIndexCache>();
+        services.AddScoped<GlobalSearchService>();
         services.AddScoped<IAdminReadModel, AdminReadModel>();
         services.AddAdminReadOperations();
         services.AddSingleton(new AdminLogAccess { LocalFilesAvailable = includeMapApp });
@@ -110,12 +111,14 @@ public static class WebApplicationExtensions
         services.AddScoped<IDataService<GuildListItem>>(serviceProvider => serviceProvider.GetRequiredService<GuildService>());
         services.AddScoped<PlugInController>();
         services.AddScoped<IDataService<PlugInConfigurationViewItem>>(serviceProvider => serviceProvider.GetService<PlugInController>()!);
+        services.AddScoped<PlugInDataController>();
         services.AddScoped<ChatCommandController>();
         services.AddScoped<IDataService<ChatCommandViewItem>>(serviceProvider => serviceProvider.GetService<ChatCommandController>()!);
         services.AddScoped<AdminUserManagementService>();
         services.AddScoped<CastleSiegeManagementService>();
         services.AddSingleton<OnlinePlayerHistory>();
         services.AddHostedService(serviceProvider => serviceProvider.GetRequiredService<OnlinePlayerHistory>());
+        services.AddHostedService<EconomySampler>();
         services.AddScoped<IChangeNotificationService, ChangeNotificationService>();
 
         // The analyzers are only created when the network analyzer page is actually used,

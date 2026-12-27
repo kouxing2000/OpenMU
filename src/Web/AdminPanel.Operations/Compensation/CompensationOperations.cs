@@ -202,6 +202,11 @@ public sealed class CompensationOperations(
         {
             throw new AdminOperationException("The gift needs a positive amount and no item.", AdminOperationErrorKind.InvalidInput);
         }
+        else if (gift.Type == CompensationGiftType.Zen && gift.Amount > configuration.MaximumInventoryMoney)
+        {
+            // It could never be claimed from the inbox.
+            throw new AdminOperationException($"An inventory can't hold more than {configuration.MaximumInventoryMoney} Zen.", AdminOperationErrorKind.InvalidInput);
+        }
         else
         {
             // The gift is valid.
@@ -314,10 +319,10 @@ public sealed class CompensationOperations(
             SentBy = sentBy,
             StartedAt = time.GetUtcNow().UtcDateTime,
         };
-        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(1));
+        using var reserveTimeout = new CancellationTokenSource(TimeSpan.FromMinutes(1));
         try
         {
-            reservation = await deliveries.TryReserveAsync(attempt, timeout.Token).ConfigureAwait(false);
+            reservation = await deliveries.TryReserveAsync(attempt, reserveTimeout.Token).ConfigureAwait(false);
         }
         catch (Exception exception)
         {
@@ -338,8 +343,12 @@ public sealed class CompensationOperations(
         CompensationRecipient result;
         try
         {
-            await sender.SendAsync(target, request.Gift, request.Campaign, deliveryId, sentBy, configuration, timeout.Token).ConfigureAwait(false);
-            result = ToRecipient(target, CompensationStatus.Delivered);
+            // The reservation could have waited for the one of another administrator, which must not shorten this time.
+            using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(1));
+            var inboxNumber = await sender.SendAsync(target, request.Gift, request.Campaign, deliveryId, sentBy, configuration, timeout.Token).ConfigureAwait(false);
+            result = inboxNumber is null
+                ? ToRecipient(target, CompensationStatus.Delivered)
+                : ToRecipient(target, CompensationStatus.Inbox, $"The character can't get it directly now. It waits as #{inboxNumber} in its inbox.");
         }
         catch (AdminOperationException exception) when (exception.Kind != AdminOperationErrorKind.Uncertain)
         {
@@ -355,7 +364,7 @@ public sealed class CompensationOperations(
         try
         {
             using var completeTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-            await deliveries.CompleteAsync(deliveryId, result.Status == CompensationStatus.Delivered ? CompensationOutcome.Delivered : CompensationOutcome.Failed, result.Message is { Length: > MaximumMessageLength } message ? message[..MaximumMessageLength] : result.Message, completeTimeout.Token).ConfigureAwait(false);
+            await deliveries.CompleteAsync(deliveryId, result.Status == CompensationStatus.Failed ? CompensationOutcome.Failed : CompensationOutcome.Delivered, result.Message is { Length: > MaximumMessageLength } message ? message[..MaximumMessageLength] : result.Message, completeTimeout.Token).ConfigureAwait(false);
         }
         catch (Exception exception)
         {

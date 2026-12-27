@@ -727,23 +727,23 @@ public partial class CastleSiegePlugIn : IPeriodicTaskPlugIn, IObjectAddedToMapP
 
         if (context.SentReadyCountdownMinutes.Add(remainingMinutes))
         {
-            await context.GameContext.ShowGlobalLocalizedMessageAsync(MessageType.GoldenCenter, nameof(PlayerMessage.CastleSiegeStartsInFormat), remainingMinutes).ConfigureAwait(false);
+            await context.GameContext.ShowGlobalLocalizedMessageAsync(MessageType.GoldenCenter, nameof(PlayerMessage.CastleSiegeStartsInMinutes), remainingMinutes).ConfigureAwait(false);
         }
     }
 
     private ValueTask SendStateNotificationAsync(CastleSiegeContext context)
     {
-        var message = context.CurrentState switch
+        var messageKey = context.CurrentState switch
         {
             CastleSiegeState.RegisterGuild => nameof(PlayerMessage.CastleSiegeGuildRegistrationOpen),
             CastleSiegeState.RegisterMark => nameof(PlayerMessage.CastleSiegeMarkRegistrationOpen),
-            CastleSiegeState.Idle3 or CastleSiegeState.Notify => nameof(PlayerMessage.CastleSiegeIsPrepared),
-            CastleSiegeState.Start => nameof(PlayerMessage.CastleSiegeIsInProgress),
-            _ => null,
+            CastleSiegeState.Idle3 or CastleSiegeState.Notify => nameof(PlayerMessage.CastleSiegePreparing),
+            CastleSiegeState.Start => nameof(PlayerMessage.CastleSiegeInProgress),
+            _ => string.Empty,
         };
 
-        return message is null
+        return string.IsNullOrEmpty(messageKey)
             ? ValueTask.CompletedTask
-            : context.GameContext.ShowGlobalLocalizedMessageAsync(MessageType.GoldenCenter, message);
+            : context.GameContext.ShowGlobalLocalizedMessageAsync(MessageType.GoldenCenter, messageKey);
     }
 }

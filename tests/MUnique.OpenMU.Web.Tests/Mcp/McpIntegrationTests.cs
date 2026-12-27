@@ -29,6 +29,7 @@ using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.Interfaces;
 using MUnique.OpenMU.Persistence;
 using MUnique.OpenMU.Persistence.AdminAuth;
+using MUnique.OpenMU.Persistence.Economy;
 using MUnique.OpenMU.Persistence.InMemory;
 using MUnique.OpenMU.PlugIns;
 using MUnique.OpenMU.Web.AdminPanel.API;
@@ -124,10 +125,17 @@ public sealed class McpIntegrationTests : System.IDisposable
         login.Setup(l => l.GetSnapshotAsync()).ReturnsAsync(new Dictionary<string, byte> { ["tester"] = 4 });
         builder.Services.AddSingleton(login.Object);
         builder.Services.AddSingleton(Mock.Of<IGuildServer>());
+        builder.Services.AddSingleton(Mock.Of<IFriendServer>());
         var servers = new Mock<IServerProvider>();
         servers.SetupGet(s => s.Servers).Returns(new List<IManageableServer>());
         builder.Services.AddSingleton(servers.Object);
         builder.Services.AddSingleton<IAdminReadModel, TestReadModel>();
+        var economy = new Mock<IEconomyRepository>();
+        economy.Setup(e => e.CountAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<System.Threading.CancellationToken>())).ReturnsAsync(new EconomyCount(1, 2, 1, 1, [], new UnreadableItems(0, 0, 0)));
+        economy.Setup(e => e.GetSamplesAsync(It.IsAny<DateOnly>(), It.IsAny<System.Threading.CancellationToken>())).ReturnsAsync([]);
+        economy.Setup(e => e.FindItemsAsync(It.IsAny<Guid>(), It.IsAny<byte>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<System.Threading.CancellationToken>())).ReturnsAsync(new StoredItemPage([], 0, 0));
+        economy.Setup(e => e.FindDuplicatesAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<Guid>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<System.Threading.CancellationToken>())).ReturnsAsync(new DuplicateScan([], 0, [], 0, new UnreadableItems(0, 0, 0)));
+        builder.Services.AddSingleton(economy.Object);
         builder.Services.AddSingleton(services => new PlugInManager([], Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance, null, new ByDataSourceReferenceHandler(services.GetRequiredService<IDataSource<GameConfiguration>>())));
         this._app = builder.Build();
         this._app.UseRouting();
@@ -195,7 +203,7 @@ public sealed class McpIntegrationTests : System.IDisposable
     {
         await using var client = await this.ConnectAsync().ConfigureAwait(false);
         var tools = await client.ListToolsAsync().ConfigureAwait(false);
-        Assert.That(tools.Count, Is.EqualTo(36));
+        Assert.That(tools.Count, Is.EqualTo(40));
         var servers = new List<IManageableServer>();
         foreach (var id in new[] { 0, 4 })
         {
@@ -227,6 +235,7 @@ public sealed class McpIntegrationTests : System.IDisposable
             ["players_get"] = new() { ["characterName"] = "Hero" },
             ["guilds_get"] = new() { ["name"] = "Knights" },
             ["item_sources"] = new() { ["group"] = 0, ["number"] = 0 },
+            ["economy_item_holders"] = new() { ["group"] = 0, ["number"] = 0 },
             ["sources_search"] = new() { ["query"] = "a" },
             ["source_items"] = new() { ["key"] = "merchant:1" },
             ["config_describe"] = new() { ["type"] = "GameConfiguration" },

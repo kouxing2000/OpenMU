@@ -18,22 +18,4 @@ public static class GuildWarExtensions
     {
         return player.GuildWarContext is { State: GuildWarState.Started };
     }
-
-    /// <summary>
-    /// Determines whether both players fight against each other in the same started guild war.
-    /// </summary>
-    /// <remarks>
-    /// Each team of a war has its own <see cref="GuildWarContext"/>. What the opponents have in common
-    /// is the <see cref="GuildWarScore"/>.
-    /// </remarks>
-    /// <param name="player">The player.</param>
-    /// <param name="other">The other player.</param>
-    /// <returns><c>true</c>, if both players are opponents in a started guild war; otherwise, <c>false</c>.</returns>
-    public static bool IsGuildWarOpponent(this Player player, Player other)
-    {
-        return player.GuildWarContext is { State: GuildWarState.Started } context
-               && other.GuildWarContext is { State: GuildWarState.Started } otherContext
-               && ReferenceEquals(context.Score, otherContext.Score)
-               && context.Team != otherContext.Team;
-    }
 }

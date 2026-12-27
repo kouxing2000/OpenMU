@@ -789,8 +789,11 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
             if (this.DuelRoom is { State: DuelState.DuelStarted } duelRoom && duelRoom.IsDuelist(this))
             {
                 await duelRoom.CancelDuelAsync().ConfigureAwait(false);
-                if (this.GameContext.Configuration.DuelConfiguration?.Exit is { } exit)
+                if (!duelRoom.IsInCurrentMap
+                    && this.GameContext.Configuration.DuelConfiguration?.Exit is { } exit)
                 {
+                    // Without this, the player would log in at the duel arena again.
+                    // A duel in the current map took place where the player wants to stay.
                     await this._mapTransitions.PlaceAtGateAsync(exit).ConfigureAwait(false);
                 }
             }
@@ -1851,7 +1854,7 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
             moveToNextSafezone = true;
         }
 
-        if (this.DuelRoom is { })
+        if (this.DuelRoom is { IsInCurrentMap: false })
         {
             moveToNextSafezone = true;
         }

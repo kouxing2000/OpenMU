@@ -1147,8 +1147,8 @@ public class CastleSiegeStateMachineTests
         gameContext.SetupGet(game => game.ServerTimeZone).Returns(TimeZoneInfo.Utc);
         gameContext.Setup(game => game.GetPlayersAsync()).ReturnsAsync([]);
         gameContext
-            .Setup(game => game.ShowGlobalLocalizedMessageAsync(It.IsAny<MessageType>(), It.IsAny<string>(), It.IsAny<object?[]>()))
-            .Callback<MessageType, string, object?[]>((_, key, arguments) => notifications.Add(string.Format(CultureInfo.InvariantCulture, PlayerMessage.ResourceManager.GetString(key, CultureInfo.InvariantCulture)!, arguments)))
+            .Setup(game => game.ShowGlobalLocalizedMessageAsync(MessageType.GoldenCenter, It.IsAny<string>(), It.IsAny<object?[]>()))
+            .Callback<MessageType, string, object?[]>((_, key, arguments) => notifications.Add(string.Format(PlayerMessage.ResourceManager.GetString(key, CultureInfo.InvariantCulture)!, arguments)))
             .Returns(ValueTask.CompletedTask);
 
         return new(

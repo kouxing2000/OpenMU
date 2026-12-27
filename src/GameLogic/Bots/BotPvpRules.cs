@@ -20,6 +20,8 @@ using MUnique.OpenMU.Interfaces;
 /// which are free by agreement: opponents of a guild war (see <see cref="BotWarRules"/>), and members of
 /// a rival guild - but a bot strikes a rival only to defend itself or to help the player in its party (see
 /// <see cref="BotSelfDefensePlugIn"/>), it never starts such a fight.
+/// If the server doesn't allow the fight at all (see <see cref="PvpExtensions.IsPvpAllowedAgainst"/>),
+/// none of them applies.
 /// The bot's grudge memory (<see cref="Offline.OfflinePlayer.RecentAggressor"/>, ~5 minutes, and the
 /// revenge march after a death) is deliberately longer than the game's self-defense window: the
 /// grudge only decides WHOM the bot prioritizes and where it walks; whether it may actually strike
@@ -51,6 +53,12 @@ public static class BotPvpRules
     /// <returns><c>true</c> if attacking is free of PK consequences; otherwise, <c>false</c>.</returns>
     public static bool IsLegalPvpTarget(Player bot, Player target)
     {
+        // On a server without PvP, the attacks would be rejected, so the bot would swing at the target forever.
+        if (!bot.IsPvpAllowedAgainst(target))
+        {
+            return false;
+        }
+
         // A running mini game with free player killing (Chaos Castle): every fellow participant
         // is fair game - such kills never escalate the hero state (see PlayerKillerStatePlugIn), the
         // game's self-defense bookkeeping doesn't even track them. Gated on the running state, so

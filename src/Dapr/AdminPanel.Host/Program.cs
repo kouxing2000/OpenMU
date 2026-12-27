@@ -30,13 +30,17 @@ services.AddPeristenceProvider(true)
     .AddSingleton<ILoginServer, LoginServer>()
     .AddSingleton<IGuildServerAdministration, GuildServerAdministration>()
 
+    // To show the letter about a gift in the inbox to a player in the game.
+    .AddSingleton<IFriendServer, FriendServer>()
+
     // E.g. to notify the Discord bot when an administrator removes the link of an account.
     .AddSingleton<IEventPublisher, EventPublisher>()
     .AddSingleton<IGameServerInstanceManager, DockerGameServerInstanceManager>()
     .AddSingleton<IConnectServerInstanceManager, DockerConnectServerInstanceManager>()
     .AddSingleton<IBackupService, BackupService>()
     .AddSingleton<IDatabaseSnapshotService, DatabaseSnapshotService>()
-    .AddAdminUserRepository();
+    .AddAdminUserRepository()
+    .AddGameDatabaseQueries();
 
 builder.AddAdminPanel();
 builder.Services.AddAdminMcp(builder.Configuration);

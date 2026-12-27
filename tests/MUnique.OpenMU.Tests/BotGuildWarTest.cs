@@ -34,7 +34,7 @@ internal class BotGuildWarTest
         await environment.RequestWarAsync(player, environment.Camps.GetGuilds(BotCamp.Enemy)[1]).ConfigureAwait(false);
 
         var playerSide = bots.Where(bot => ReferenceEquals(bot.GuildWarContext, player.GuildWarContext)).ToList();
-        var botSide = bots.Where(bot => bot.IsGuildWarOpponent(player)).ToList();
+        var botSide = bots.Where(bot => bot.IsGuildWarEnemy(player)).ToList();
         Assert.Multiple(() =>
         {
             Assert.That(player.GuildWarContext?.State, Is.EqualTo(GuildWarState.Started));
@@ -60,7 +60,7 @@ internal class BotGuildWarTest
 
         Assert.Multiple(() =>
         {
-            Assert.That(bots.Count(bot => bot.IsGuildWarOpponent(player)), Is.EqualTo(2));
+            Assert.That(bots.Count(bot => bot.IsGuildWarEnemy(player)), Is.EqualTo(2));
             Assert.That(bots.Count(bot => ReferenceEquals(bot.GuildWarContext, player.GuildWarContext)), Is.Zero);
             Assert.That(player.GuildWarContext?.Score.MaximumScore, Is.EqualTo(20));
         });
@@ -132,7 +132,7 @@ internal class BotGuildWarTest
         {
             Assert.That(enemies[0].GuildWarContext, Is.Null);
             Assert.That(enemies[0].Party, Is.SameAs(party));
-            Assert.That(enemies[1].IsGuildWarOpponent(player), Is.True);
+            Assert.That(enemies[1].IsGuildWarEnemy(player), Is.True);
             Assert.That(enemies[1].Party, Is.Null);
         });
     }
@@ -146,13 +146,13 @@ internal class BotGuildWarTest
         var configuration = new BotGuildConfiguration { MaximumWarFighters = 5 };
         var (environment, bots, player) = await CreateAsync(40, configuration).ConfigureAwait(false);
         var botMaster = await environment.RequestWarAsync(player, environment.Camps.GetGuilds(BotCamp.Enemy)[0]).ConfigureAwait(false);
-        var missing = bots.First(bot => bot.IsGuildWarOpponent(player) && !ReferenceEquals(bot, botMaster));
+        var missing = bots.First(bot => bot.IsGuildWarEnemy(player) && !ReferenceEquals(bot, botMaster));
 
         await missing.DisconnectAsync().ConfigureAwait(false);
         await environment.UpdateWarsAsync(DateTime.UtcNow).ConfigureAwait(false);
 
         var active = bots.Where(bot => !ReferenceEquals(bot, missing)).ToList();
-        Assert.That(active.Count(bot => bot.IsGuildWarOpponent(player)), Is.EqualTo(5));
+        Assert.That(active.Count(bot => bot.IsGuildWarEnemy(player)), Is.EqualTo(5));
         Assert.That(active.Count(bot => ReferenceEquals(bot.GuildWarContext, player.GuildWarContext)), Is.EqualTo(4));
     }
 

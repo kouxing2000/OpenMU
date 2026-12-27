@@ -458,6 +458,7 @@ expose host details. A missing kind is not evidence that retrying is safe.
 Configuration tools require Administrator and explicitly enabled MCP writes.
 The read-only catalog also includes `rates_get`, `drops_explain`,
 `spawns_list`, `content_list`, `effect_times_list`, `item_sources`,
+`economy_census`, `economy_trend`, `economy_item_holders`, `economy_duplicates`,
 `sources_search`, `source_items`, `recipes_list` and `warps_list`. Every
 configuration write and offline character write uses two calls:
 
@@ -497,6 +498,7 @@ it does not restart servers automatically.
 | `effect_times_list`, `effect_times_set` | Inspect/switch which magic effects send their remaining time to the client |
 | `rates_get`, `rates_set` | Inspect/set experience and money rates |
 | `drops_explain`, `drops_update` | Inspect groups/change chances or add items |
+| `economy_census`, `economy_trend`, `economy_item_holders`, `economy_duplicates` | Read the [economy reports](economy.md): zen and jewels (counted within the last hour, or again with `refresh`), who has an item, possible duplicates |
 | `item_sources`, `sources_search`, `source_items` | Find [where an item comes from](item-drops.md#item-sources), and what a source provides, with real chances |
 | `spawns_list`, `spawns_update` | Inspect/change monster spawn rectangles; areas where nothing can spawn are refused |
 | `recipes_list`, `recipes_update` | Inspect/change the price and success rate of [crafting recipes](game-configuration.md#crafting-recipes) |
@@ -724,15 +726,14 @@ available during the upgrade.
 
 ## Checks before release
 
-Run the PostgreSQL regression in a separate test process before each release;
-it is marked `[Explicit]` and does not run in the default CI suite. Point
-`OPENMU_TEST_MCP_POSTGRES` at an **empty, disposable PostgreSQL database**.
-The test creates the OpenMU tables, so never use a game or admin database.
-After building in Release, run:
+The CI runs the PostgreSQL tests of the admin panel with every push. To run them
+locally, set `OPENMU_TEST_POSTGRES` to the connection string of a **disposable
+PostgreSQL server**, with a user which may create databases and roles. Each test
+class creates its own database and drops it afterwards. After building in
+Release, run:
 
 ```shell
-dotnet test tests/MUnique.OpenMU.Web.Tests -c Release -p:ci=true --no-build \
-  --filter FullyQualifiedName~ConfigurationPostgreSqlTests
+dotnet test tests/MUnique.OpenMU.Web.Tests -c Release -p:ci=true --no-build
 ```
 
 Verify the preview/apply flow with two agent clients. In the panel, also check
