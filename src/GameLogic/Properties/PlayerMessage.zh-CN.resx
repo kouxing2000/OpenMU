@@ -1433,13 +1433,13 @@
     <value>你的等级至少需要达到 {0} 级</value>
   </data>
   <data name="AlreadyInGuild" xml:space="preserve">
-    <value>你已经加入了一个公会</value>
+    <value>你已经加入了一个战盟</value>
   </data>
   <data name="CastleSiegeStartsInMinutes" xml:space="preserve">
     <value>攻城战将在 {0} 分钟后开始。</value>
   </data>
   <data name="CastleSiegeGuildRegistrationOpen" xml:space="preserve">
-    <value>攻城战公会登记已开放。</value>
+    <value>攻城战战盟登记已开放。</value>
   </data>
   <data name="CastleSiegeMarkRegistrationOpen" xml:space="preserve">
     <value>攻城战标记登记已开放。</value>
