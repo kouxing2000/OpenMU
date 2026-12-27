@@ -9897,6 +9897,12 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         /// <summary>Gets the localized BotConfiguration_CompanionsPerStage_Name text.</summary>
         public static string BotConfiguration_CompanionsPerStage_Name => ResourceManager.GetString("BotConfiguration_CompanionsPerStage_Name", resourceCulture)!;
 
+        /// <summary>Gets the localized BotConfiguration_EqualFights_Description text.</summary>
+        public static string BotConfiguration_EqualFights_Description => ResourceManager.GetString("BotConfiguration_EqualFights_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized BotConfiguration_EqualFights_Name text.</summary>
+        public static string BotConfiguration_EqualFights_Name => ResourceManager.GetString("BotConfiguration_EqualFights_Name", resourceCulture)!;
+
         /// <summary>Gets the localized BotConfiguration_SiegeMaximumAttackers_Description text.</summary>
         public static string BotConfiguration_SiegeMaximumAttackers_Description => ResourceManager.GetString("BotConfiguration_SiegeMaximumAttackers_Description", resourceCulture)!;
 

@@ -20,11 +20,37 @@ using MUnique.OpenMU.PlugIns;
 [PlugIn]
 [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotSelfDefensePlugIn_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotSelfDefensePlugIn_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]
 [Guid("7E2B9C41-5A8D-4F36-B190-3D6E84C7F215")]
-public class BotSelfDefensePlugIn : IAttackableGotHitPlugIn
+public class BotSelfDefensePlugIn : IAttackableGotHitPlugIn, IPlayerKillPenaltyExemptionPlugIn
 {
+    /// <summary>
+    /// How long a bot which helps its party sticks to an opponent.
+    /// </summary>
+    private static readonly TimeSpan OpponentMemory = TimeSpan.FromSeconds(10);
+
+    /// <inheritdoc />
+    public void CheckExemption(Player attacker, Player defender, PlayerKillPenaltyExemptionArgs eventArgs)
+    {
+        // A bot without a guild fights at the side of the player who leads it, e.g. a companion.
+        if ((attacker.GuildStatus is null || defender.GuildStatus is null)
+            && BotPvpRules.AreRivals(attacker, defender))
+        {
+            eventArgs.IsExempted = true;
+        }
+    }
+
     /// <inheritdoc />
     public ValueTask AttackableGotHitAsync(IAttackable attackable, IAttacker attacker, HitInfo hitInfo)
     {
+        if (attackable is Player target
+            && attacker.GetResponsiblePlayer() is { } responsible
+            && !ReferenceEquals(target, responsible)
+            && BotFight.IsApplicable(target, responsible)
+            && !BotFight.RegisterHit(target, responsible, DateTime.UtcNow))
+        {
+            // Enough bots fight against the player already.
+            return ValueTask.CompletedTask;
+        }
+
         if (attackable is OfflinePlayer bot
             && bot.Account?.IsBot == true
             && bot.CurrentMiniGame is null // event fights (Chaos Castle) and wars leave no grudge outside
@@ -38,10 +64,10 @@ public class BotSelfDefensePlugIn : IAttackableGotHitPlugIn
 
         if (attackable is Player defender && attacker.GetResponsiblePlayer() is { } opponent && !ReferenceEquals(opponent, defender))
         {
-            CallTeamForHelp(defender, opponent);
+            CallTeamForHelp(defender, opponent, false);
             if (opponent is not OfflinePlayer)
             {
-                CallTeamForHelp(opponent, defender);
+                CallTeamForHelp(opponent, defender, true);
             }
         }
 
@@ -49,9 +75,10 @@ public class BotSelfDefensePlugIn : IAttackableGotHitPlugIn
     }
 
     /// <summary>
-    /// Lets the bots in the party of a player fight against the opponent of one of its members.
+    /// Lets the bots in the party of a player fight against the opponent of one of its members. They attack whom the
+    /// player attacks. Otherwise, they stick to the opponent which they already have.
     /// </summary>
-    private static void CallTeamForHelp(Player member, Player opponent)
+    private static void CallTeamForHelp(Player member, Player opponent, bool isAttackOfPlayer)
     {
         if (member.Party is not { } party
             || ReferenceEquals(party, opponent.Party)
@@ -64,10 +91,17 @@ public class BotSelfDefensePlugIn : IAttackableGotHitPlugIn
 
         foreach (var bot in party.PartyList.OfType<OfflinePlayer>())
         {
-            if (bot.Account?.IsBot == true
-                && !ReferenceEquals(bot, member)
-                && ReferenceEquals(bot.CurrentMap, opponent.CurrentMap)
-                && BotPvpRules.AreRivals(bot, opponent))
+            if (bot.Account?.IsBot != true
+                || !ReferenceEquals(bot.CurrentMap, opponent.CurrentMap)
+                || !BotPvpRules.AreRivals(bot, opponent))
+            {
+                continue;
+            }
+
+            if (isAttackOfPlayer
+                || bot.RecentAggressor is not { } current
+                || !ReferenceEquals(bot.CurrentMap, current.CurrentMap)
+                || !bot.WasHitRecentlyBy(current, OpponentMemory))
             {
                 bot.RegisterAggressor(opponent);
             }

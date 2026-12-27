@@ -253,16 +253,56 @@ public sealed class BotManager
     /// shift keeps selling (see <see cref="BotMarketShift"/>), and the companions stay free for the players.
     /// </summary>
     /// <param name="gameContext">The game context (provides the party manager).</param>
-    public async ValueTask FormPartiesAsync(IGameContext gameContext)
+    /// <param name="excludedMaps">The maps on which the bots stay as they are.</param>
+    public async ValueTask FormPartiesAsync(IGameContext gameContext, IReadOnlyCollection<GameMap> excludedMaps)
     {
         var candidates = this._bots.Values
-            .Where(b => b.Party is null && b.Attributes is not null && b.MarketShift is null && b.GuildWarContext is null && b.SiegeOrder is null && !BotCompanions.IsCompanion(b))
+            .Where(b => b.Party is null && !(b.CurrentMap is { } map && excludedMaps.Contains(map)) && b.Attributes is not null && b.MarketShift is null && b.GuildWarContext is null && b.SiegeOrder is null && !BotCompanions.IsCompanion(b))
             .OrderBy(BotResetHandler.GetEffectiveLevel)
             .ToList();
 
         var formation = BotPartyComposer.Compose(candidates);
-        await this.CreatePartiesAsync(gameContext, formation.Parties).ConfigureAwait(false);
+        await CreatePartiesAsync(gameContext, formation.Parties).ConfigureAwait(false);
         this.LogWaitingBuffers(formation.UnplacedBuffers);
+    }
+
+    /// <summary>
+    /// Creates parties of bots.
+    /// </summary>
+    /// <param name="gameContext">The game context (provides the party manager).</param>
+    /// <param name="parties">The members of each party. The first one leads it.</param>
+    internal static async ValueTask CreatePartiesAsync(IGameContext gameContext, IReadOnlyList<IReadOnlyList<OfflinePlayer>> parties)
+    {
+        foreach (var members in parties)
+        {
+            var party = gameContext.PartyManager.CreateParty();
+            var added = 0;
+            foreach (var member in members)
+            {
+                if (!await party.AddAsync(member).ConfigureAwait(false))
+                {
+                    break;
+                }
+
+                added++;
+            }
+
+            var leader = members[0];
+            if (added < members.Count)
+            {
+                leader.Logger.LogWarning(
+                    "Bot party around '{Leader}' lost {Missing} of {Count} members on join; they regroup on the next pass.",
+                    leader.Name,
+                    members.Count - added,
+                    members.Count);
+            }
+
+            leader.Logger.LogDebug(
+                "Formed bot party of {Count} around '{Leader}' (level {Level}).",
+                added,
+                leader.Name,
+                BotResetHandler.GetEffectiveLevel(leader));
+        }
     }
 
     private static string GetKey(string loginName, byte slot) => $"{loginName}/{slot}";
@@ -305,40 +345,6 @@ public sealed class BotManager
                 // connection is still opening while it is being closed during a shutdown race.
                 bot.Logger.LogWarning(ex, "Error while disposing bot '{Key}' ({Reason}).", key, reason);
             }
-        }
-    }
-
-    private async ValueTask CreatePartiesAsync(IGameContext gameContext, IReadOnlyList<IReadOnlyList<OfflinePlayer>> parties)
-    {
-        foreach (var members in parties)
-        {
-            var party = gameContext.PartyManager.CreateParty();
-            var added = 0;
-            foreach (var member in members)
-            {
-                if (!await party.AddAsync(member).ConfigureAwait(false))
-                {
-                    break;
-                }
-
-                added++;
-            }
-
-            var leader = members[0];
-            if (added < members.Count)
-            {
-                leader.Logger.LogWarning(
-                    "Bot party around '{Leader}' lost {Missing} of {Count} members on join; they regroup on the next pass.",
-                    leader.Name,
-                    members.Count - added,
-                    members.Count);
-            }
-
-            leader.Logger.LogDebug(
-                "Formed bot party of {Count} around '{Leader}' (level {Level}).",
-                added,
-                leader.Name,
-                BotResetHandler.GetEffectiveLevel(leader));
         }
     }
 

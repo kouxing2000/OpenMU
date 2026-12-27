@@ -12,6 +12,7 @@ using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.Bots;
 using MUnique.OpenMU.GameLogic.NPC;
 using MUnique.OpenMU.GameLogic.Offline;
+using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.Interfaces;
 using MUnique.OpenMU.Pathfinding;
 using BasicModel = MUnique.OpenMU.Persistence.BasicModel;
@@ -69,7 +70,7 @@ internal class BotTeamFightTest
 
     /// <summary>
     /// Tests that the bots in the party of a player fight against a rival whom the player attacks, but not
-    /// against others, and that bots without a rival guild stay out of it.
+    /// against others, and that the kills of those without a guild have no consequences.
     /// </summary>
     [Test]
     public async ValueTask TeamHelpsAgainstRivalAsync()
@@ -84,9 +85,21 @@ internal class BotTeamFightTest
         Assert.Multiple(() =>
         {
             Assert.That(CombatHandler.FindOpponent(bots[0], 8), Is.SameAs(rival));
-            Assert.That(CombatHandler.FindOpponent(bots[1], 8), Is.Null, "It has no guild.");
+            Assert.That(CombatHandler.FindOpponent(bots[1], 8), Is.SameAs(rival), "It has no guild, but fights for the player.");
             Assert.That(CombatHandler.FindOpponent(bots[2], 8), Is.Null, "It's not in the party.");
+            Assert.That(IsExempted(bots[1], rival), Is.True);
+            Assert.That(IsExempted(rival, bots[1]), Is.True);
         });
+
+        await player.Party!.KickMySelfAsync(bots[1]).ConfigureAwait(false);
+        Assert.That(IsExempted(bots[1], rival), Is.False);
+
+        static bool IsExempted(Player attacker, Player defender)
+        {
+            var eventArgs = new PlayerKillPenaltyExemptionArgs();
+            new BotSelfDefensePlugIn().CheckExemption(attacker, defender, eventArgs);
+            return eventArgs.IsExempted;
+        }
     }
 
     /// <summary>

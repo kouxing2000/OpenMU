@@ -2347,6 +2347,12 @@
   <data name="BotConfiguration_CompanionsPerStage_Name" xml:space="preserve">
     <value>常备队友：每个阶段几名</value>
   </data>
+  <data name="BotConfiguration_EqualFights_Description" xml:space="preserve">
+    <value>在野外和敌方联盟打起来时，玩家队伍有几个人，对面就只有几个电脑玩家应战，其他的不插手。玩家所在地图上的电脑玩家也按同样的人数组队；玩家单人时，他们也都单走。</value>
+  </data>
+  <data name="BotConfiguration_EqualFights_Name" xml:space="preserve">
+    <value>打架时两边人数相等</value>
+  </data>
   <data name="BotConfiguration_SiegeMaximumAttackers_Description" xml:space="preserve">
     <value>用 /siege 开始的攻城战里，最多有多少名电脑玩家攻城。优先选联盟里最强的。</value>
   </data>

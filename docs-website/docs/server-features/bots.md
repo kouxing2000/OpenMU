@@ -494,8 +494,21 @@ tiles of the player, even one which is too strong for a bot on its own, and coll
 drops only when nothing is left to fight. When the player attacks a member of a rival
 guild, or such a member attacks somebody of the party, the bots help as long as the fight
 lasts and for one minute after the last hit. The same applies to other bots in the party of
-a player. A bot which belongs to no guild, like a companion, stays out of it, because a
-kill would make it an outlaw.
+a player. A bot which belongs to no guild, like a companion, fights at the side of the
+player, and its kills have no consequences either.
+
+With the setting `Equal numbers in fights`, both sides are equal in number in the open world:
+
+- When a player attacks a bot of a rival guild, as many bots fight back as the party of
+  the player has members on this map: first those in the party of the attacked bot, then
+  others within twelve tiles. One which dies makes room for the next one the player attacks. All others
+  stay out of it, even if an area skill hits them.
+- Every ten seconds, the bots on the map of the player form parties of the same size as
+  the party of the player, the rivals among themselves. When the player is alone, they
+  hunt alone, too. The remaining ones, who are too few for another party, stay alone.
+
+Events, guild wars and sieges have their own rules. By default, the setting is off: then
+only the attacked bots fight back, no matter how many.
 
 A member of the team does no errands meanwhile, and the presence rotation
 leaves it in the game. It enters Blood Castle, Devil Square and the other events

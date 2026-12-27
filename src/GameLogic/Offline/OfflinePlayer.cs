@@ -320,6 +320,15 @@ public class OfflinePlayer : Player
     }
 
     /// <summary>
+    /// Forgets the player who attacked this bot, so that it stays out of the fight.
+    /// </summary>
+    internal void ForgetAggressor()
+    {
+        this._aggression = null;
+        this._lastPlayerHit = null;
+    }
+
+    /// <summary>
     /// Determines whether the player hit this bot, or fought against its team, within the given time. Unlike
     /// the <see cref="RecentAggressor"/>, a pending revenge doesn't count: the bot has the right to defend
     /// itself, but not to start the next fight.

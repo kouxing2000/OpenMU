@@ -126,11 +126,15 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
                 await state.GetGatheringHandler(gameContext).UpdateAsync(configuration.FollowMode, DateTime.UtcNow).ConfigureAwait(false);
                 await state.GetSoccerHandler(gameContext).UpdateAsync(DateTime.UtcNow).ConfigureAwait(false);
                 await state.GetSiegeHandler(gameContext).UpdateAsync(DateTime.UtcNow).ConfigureAwait(false);
+                if (configuration.EqualFights)
+                {
+                    await state.GetPartyMatcher(gameContext).UpdateAsync(DateTime.UtcNow).ConfigureAwait(false);
+                }
             }
             catch (Exception ex)
             {
                 // The maintenance has to run anyway.
-                gameContext.LoggerFactory.CreateLogger<BotFeaturePlugIn>().LogError(ex, "The bots which are called to a player, play soccer or besiege the castle couldn't be updated.");
+                gameContext.LoggerFactory.CreateLogger<BotFeaturePlugIn>().LogError(ex, "The bots which are called to a player, play soccer, besiege the castle or form parties around a player couldn't be updated.");
             }
 
             await this.RunMaintenanceAsync(gameContext, state).ConfigureAwait(false);
@@ -291,6 +295,18 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
         logger.LogWarning(
             "Still waiting since {Minutes:0} minute(s) for another game server to carry out the requested bot reset - is the first game server running, and did its reset fail? This server spawns no bots until the reset flag is cleared.",
             (now - waitStart).TotalMinutes);
+    }
+
+    /// <summary>
+    /// Lets the bots without a party form new ones. Those around a player form theirs by the size of the party of
+    /// the player, if the fights should be equal (see <see cref="BotPartyMatcher"/>).
+    /// </summary>
+    private static async ValueTask FormPartiesAsync(GameContext gameContext, ServerState state, BotConfiguration configuration)
+    {
+        IReadOnlyCollection<GameMap> excludedMaps = configuration.EqualFights
+            ? (await BotPartyMatcher.GetMapsOfPlayersAsync(gameContext).ConfigureAwait(false)).Keys
+            : [];
+        await state.Manager.FormPartiesAsync(gameContext, excludedMaps).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -532,7 +548,7 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
 
         try
         {
-            await state.Manager.FormPartiesAsync(gameContext).ConfigureAwait(false);
+            await FormPartiesAsync(gameContext, state, configuration).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
@@ -647,7 +663,7 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
             if (DateTime.UtcNow >= state.NextPartyReformUtc)
             {
                 state.NextPartyReformUtc = DateTime.UtcNow + PartyReformInterval;
-                await state.Manager.FormPartiesAsync(gameContext).ConfigureAwait(false);
+                await FormPartiesAsync(gameContext, state, configuration).ConfigureAwait(false);
                 await this.SpawnCompanionsAsync(gameContext, state, configuration, logger).ConfigureAwait(false);
             }
         }
@@ -879,6 +895,8 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
 
         private BotSiegeHandler? _siegeHandler;
 
+        private BotPartyMatcher? _partyMatcher;
+
         /// <summary>
         /// Gets the bots this server animates.
         /// </summary>
@@ -955,5 +973,13 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
         /// <returns>The handler.</returns>
         public BotSiegeHandler GetSiegeHandler(IGameContext gameContext)
             => LazyInitializer.EnsureInitialized(ref this._siegeHandler, () => new BotSiegeHandler(gameContext, gameContext.LoggerFactory.CreateLogger<BotSiegeHandler>()));
+
+        /// <summary>
+        /// Gets the handler which adapts the parties of the bots to those of the players. It's created with its first use.
+        /// </summary>
+        /// <param name="gameContext">The game context.</param>
+        /// <returns>The handler.</returns>
+        public BotPartyMatcher GetPartyMatcher(IGameContext gameContext)
+            => LazyInitializer.EnsureInitialized(ref this._partyMatcher, () => new BotPartyMatcher(gameContext));
     }
 }

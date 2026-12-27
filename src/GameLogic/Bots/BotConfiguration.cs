@@ -149,6 +149,15 @@ public class BotConfiguration
     public int CompanionsPerStage { get; set; } = BotCompanions.DefaultCompanionsPerStage;
 
     /// <summary>
+    /// Gets or sets a value indicating whether a player only gets into fights in the open world in which both sides
+    /// are equal in number: as many bots of a rival guild fight back as the party of the player has members (see
+    /// <see cref="BotFight"/>), and the bots on the map of the player form parties of the same size, or
+    /// none if the player is alone (see <see cref="BotPartyMatcher"/>).
+    /// </summary>
+    [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_EqualFights_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_EqualFights_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]
+    public bool EqualFights { get; set; }
+
+    /// <summary>
     /// Gets or sets the highest number of bots which attack in a castle siege started by a player.
     /// </summary>
     [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_SiegeMaximumAttackers_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_SiegeMaximumAttackers_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]

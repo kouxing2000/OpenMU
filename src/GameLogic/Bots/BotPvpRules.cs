@@ -6,6 +6,7 @@ namespace MUnique.OpenMU.GameLogic.Bots;
 
 using MUnique.OpenMU.GameLogic.Offline;
 using MUnique.OpenMU.GameLogic.PlugIns;
+using MUnique.OpenMU.Interfaces;
 
 /// <summary>
 /// The single source of truth for when a server-side bot may attack a player.
@@ -106,14 +107,21 @@ public static class BotPvpRules
     }
 
     /// <summary>
-    /// Determines whether both are members of guilds which are rivals, so that a kill has no consequences.
+    /// Determines whether both are members of guilds which are rivals, so that a kill has no consequences. A bot
+    /// without a guild belongs to the side of the player in its party.
     /// </summary>
     /// <param name="bot">The bot.</param>
     /// <param name="target">The other player.</param>
     /// <returns><c>true</c>, if they are rivals; otherwise, <c>false</c>.</returns>
     internal static bool AreRivals(Player bot, Player target)
-        => bot.GuildStatus is { } ownGuild
-           && target.GuildStatus is { } targetGuild
-           && bot.GameContext is IGameServerContext gameContext
+        => bot.GameContext is IGameServerContext gameContext
+           && GetGuildOfSide(bot) is { } ownGuild
+           && GetGuildOfSide(target) is { } targetGuild
            && gameContext.AreGuildsRival(ownGuild.GuildId, targetGuild.GuildId);
+
+    private static GuildMemberStatus? GetGuildOfSide(Player player)
+        => player.GuildStatus
+           ?? (player is OfflinePlayer
+               ? player.Party?.PartyList.OfType<Player>().FirstOrDefault(member => member is not OfflinePlayer)?.GuildStatus
+               : null);
 }

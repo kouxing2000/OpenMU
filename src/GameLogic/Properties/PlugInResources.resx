@@ -2880,6 +2880,12 @@
   <data name="BotConfiguration_CompanionsPerStage_Name" xml:space="preserve">
     <value>Companions per stage</value>
   </data>
+  <data name="BotConfiguration_EqualFights_Description" xml:space="preserve">
+    <value>As many bots of a rival guild fight back as the party of the player has members, and all others stay out of it. The bots on the map of the player form parties of the same size, or none if the player is alone.</value>
+  </data>
+  <data name="BotConfiguration_EqualFights_Name" xml:space="preserve">
+    <value>Equal numbers in fights</value>
+  </data>
   <data name="BotConfiguration_SiegeMaximumAttackers_Description" xml:space="preserve">
     <value>The highest number of bots which attack in a castle siege started with '/siege'. The strongest ones of the alliance are chosen.</value>
   </data>
