@@ -1,0 +1,62 @@
+// <copyright file="TeammateProfile.cs" company="MUnique">
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// </copyright>
+
+namespace MUnique.OpenMU.Persistence.Teammates;
+
+/// <summary>
+/// The friendship between a character of a player and a bot which talks with the help of a language model.
+/// </summary>
+public class TeammateProfile
+{
+    /// <summary>
+    /// Gets or sets the identifier.
+    /// </summary>
+    public Guid Id { get; set; } = Guid.NewGuid();
+
+    /// <summary>
+    /// Gets or sets the character identifier of the bot.
+    /// </summary>
+    public Guid TeammateId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the last known character name of the bot.
+    /// </summary>
+    public string TeammateName { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets the character identifier of the player.
+    /// </summary>
+    public Guid FriendId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the last known character name of the player.
+    /// </summary>
+    public string FriendName { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets the time (UTC) at which they became friends.
+    /// </summary>
+    public DateTime AdoptedAt { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the bot currently talks with the help of a language model.
+    /// If not, it's an ordinary bot again, but its memory is kept.
+    /// </summary>
+    public bool IsActive { get; set; }
+
+    /// <summary>
+    /// Gets or sets the name of the old friend of the player which the bot is; empty, if it's just a bot.
+    /// </summary>
+    public string OldFriendName { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets what the player wrote about this old friend: who it is, and what they went through together.
+    /// </summary>
+    public string Background { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets the decisions which the bot made because of their talks, as JSON object of names and values.
+    /// </summary>
+    public string Choices { get; set; } = "{}";
+}

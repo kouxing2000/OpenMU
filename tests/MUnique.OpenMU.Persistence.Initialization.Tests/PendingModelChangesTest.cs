@@ -7,6 +7,7 @@ namespace MUnique.OpenMU.Persistence.Initialization.Tests;
 using Microsoft.EntityFrameworkCore;
 using MUnique.OpenMU.Persistence.EntityFramework;
 using MUnique.OpenMU.Persistence.EntityFramework.AdminAuth;
+using MUnique.OpenMU.Persistence.EntityFramework.Teammates;
 
 /// <summary>
 /// Tests that every change of the data model has a migration. The corresponding warning of the entity framework is
@@ -33,6 +34,16 @@ internal class PendingModelChangesTest
     public void AdminPanelHasNoPendingModelChanges()
     {
         using var context = new AdminPanelContextFactory().CreateDbContext([]);
+        AssertNoPendingModelChanges(context);
+    }
+
+    /// <summary>
+    /// Tests that there is a migration for every change of the database schema of the teammates.
+    /// </summary>
+    [Test]
+    public void TeammatesHaveNoPendingModelChanges()
+    {
+        using var context = new TeammateContextFactory().CreateDbContext([]);
         AssertNoPendingModelChanges(context);
     }
 

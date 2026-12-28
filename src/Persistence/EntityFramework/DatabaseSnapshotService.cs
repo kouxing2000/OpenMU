@@ -12,6 +12,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using MUnique.OpenMU.Persistence.EntityFramework.AdminAuth;
+using MUnique.OpenMU.Persistence.EntityFramework.Teammates;
 using Npgsql;
 
 /// <summary>
@@ -42,6 +43,7 @@ public class DatabaseSnapshotService : IDatabaseSnapshotService
         SchemaNames.Guild,
         SchemaNames.Friend,
         SchemaNames.AdminPanel,
+        SchemaNames.Teammate,
     ];
 
     /// <inheritdoc />
@@ -56,7 +58,8 @@ public class DatabaseSnapshotService : IDatabaseSnapshotService
             DateTime.UtcNow,
             await GetAppliedMigrationsAsync<EntityDataContext>(cancellationToken).ConfigureAwait(false),
             await GetAppliedMigrationsAsync<AdminPanelContext>(cancellationToken).ConfigureAwait(false),
-            tables.Select(table => table.ToString()).ToArray());
+            tables.Select(table => table.ToString()).ToArray(),
+            await GetAppliedMigrationsAsync<TeammateContext>(cancellationToken).ConfigureAwait(false));
 
         var manifestEntry = archive.CreateEntry(ManifestEntryName);
         await using (var manifestStream = await manifestEntry.OpenAsync(cancellationToken).ConfigureAwait(false))
@@ -94,7 +97,8 @@ public class DatabaseSnapshotService : IDatabaseSnapshotService
             }
 
             return GetIncompatibilityReason<EntityDataContext>(manifest.Migrations, "game database")
-                   ?? GetIncompatibilityReason<AdminPanelContext>(manifest.AdminPanelMigrations, "admin panel database");
+                   ?? GetIncompatibilityReason<AdminPanelContext>(manifest.AdminPanelMigrations, "admin panel database")
+                   ?? GetIncompatibilityReason<TeammateContext>(manifest.TeammateMigrations ?? [], "memory of the teammates");
         }
         catch (InvalidDataException)
         {
@@ -114,7 +118,8 @@ public class DatabaseSnapshotService : IDatabaseSnapshotService
                        ?? throw new ArgumentException($"The archive doesn't contain a {ManifestEntryName}, so it's no database snapshot.", nameof(inputStream));
 
         if ((GetIncompatibilityReason<EntityDataContext>(manifest.Migrations, "game database")
-             ?? GetIncompatibilityReason<AdminPanelContext>(manifest.AdminPanelMigrations, "admin panel database")) is { } incompatibility)
+             ?? GetIncompatibilityReason<AdminPanelContext>(manifest.AdminPanelMigrations, "admin panel database")
+             ?? GetIncompatibilityReason<TeammateContext>(manifest.TeammateMigrations ?? [], "memory of the teammates")) is { } incompatibility)
         {
             throw new InvalidOperationException(incompatibility);
         }
@@ -125,6 +130,7 @@ public class DatabaseSnapshotService : IDatabaseSnapshotService
         await DeleteDatabaseAsync(cancellationToken).ConfigureAwait(false);
         await MigrateToSnapshotStateAsync<EntityDataContext>(manifest.Migrations, cancellationToken).ConfigureAwait(false);
         await MigrateToSnapshotStateAsync<AdminPanelContext>(manifest.AdminPanelMigrations, cancellationToken).ConfigureAwait(false);
+        await MigrateToSnapshotStateAsync<TeammateContext>(manifest.TeammateMigrations ?? [], cancellationToken).ConfigureAwait(false);
 
         await using var connection = await CreateConnectionAsync(cancellationToken).ConfigureAwait(false);
         var existingTables = (await GetTableNamesAsync(connection, cancellationToken).ConfigureAwait(false))
@@ -163,6 +169,7 @@ public class DatabaseSnapshotService : IDatabaseSnapshotService
         // Bring the restored data to the current state of this server.
         await MigrateToAsync<EntityDataContext>(null, cancellationToken).ConfigureAwait(false);
         await MigrateToAsync<AdminPanelContext>(null, cancellationToken).ConfigureAwait(false);
+        await MigrateToAsync<TeammateContext>(null, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -337,7 +344,8 @@ public class DatabaseSnapshotService : IDatabaseSnapshotService
     /// <param name="Migrations">The migrations of the game database which were applied when the snapshot was created.</param>
     /// <param name="AdminPanelMigrations">The migrations of the admin panel database which were applied when the snapshot was created.</param>
     /// <param name="Tables">The names of the tables which are contained in the snapshot.</param>
-    private sealed record SnapshotManifest(int FormatVersion, DateTime CreatedAt, string[] Migrations, string[] AdminPanelMigrations, string[] Tables);
+    /// <param name="TeammateMigrations">The applied migrations of the <see cref="TeammateContext"/>; <c>null</c> in an older snapshot.</param>
+    private sealed record SnapshotManifest(int FormatVersion, DateTime CreatedAt, string[] Migrations, string[] AdminPanelMigrations, string[] Tables, string[]? TeammateMigrations = null);
 
     /// <summary>
     /// The name of a table of the database.
