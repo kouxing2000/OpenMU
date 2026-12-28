@@ -6,6 +6,7 @@ namespace MUnique.OpenMU.Web.Shared.Services;
 
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Threading;
 using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.Persistence;
@@ -122,6 +123,8 @@ public class AccountService : IDataService<Account>, ISupportDataChangedNotifica
     /// </summary>
     public async Task CreateNewInModalDialogAsync()
     {
+        // Most likely, the messages of the game should have the same language as this panel. The player can change it with a chat command.
+        var language = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
         var accountParameters = new AccountCreationParameters();
         var parameters = new ModalParameters();
         parameters.Add(nameof(ModalCreateNew<AccountCreationParameters>.Item), accountParameters);
@@ -155,6 +158,7 @@ public class AccountService : IDataService<Account>, ISupportDataChangedNotifica
                         item.EMail = accountParameters.EMail;
                         item.State = accountParameters.State;
                         item.SecurityCode = accountParameters.SecurityCode;
+                        item.LanguageIsoCode = language;
                         item.RegistrationDate = DateTime.UtcNow;
                         await context.SaveChangesAsync().ConfigureAwait(false);
                         this.DataChanged?.Invoke(this, EventArgs.Empty);

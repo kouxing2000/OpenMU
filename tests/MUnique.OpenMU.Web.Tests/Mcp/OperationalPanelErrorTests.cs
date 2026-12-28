@@ -74,6 +74,27 @@ public sealed class OperationalPanelErrorTests
         source.Verify(s => s.GetContextAsync(It.IsAny<System.Threading.CancellationToken>()), Times.Never);
     }
 
+    /// <summary>The messages of the game have the language in which the panel was used to create the account.</summary>
+    /// <param name="culture">The culture of the panel.</param>
+    /// <param name="expectedLanguage">The expected language of the account.</param>
+    [TestCase("zh-CN", "zh")]
+    [TestCase("en", "en")]
+    [SetUICulture("en")]
+    public async Task CreatedAccountHasLanguageOfPanelAsync(string culture, string expectedLanguage)
+    {
+        var account = new Account();
+        var context = new Mock<IContext>();
+        context.Setup(c => c.CreateNew<Account>(It.IsAny<object?[]>())).Returns(account);
+        var source = new Mock<IDataSource<Account>>();
+        source.Setup(s => s.GetContextAsync(It.IsAny<System.Threading.CancellationToken>())).ReturnsAsync(context.Object);
+        using var service = new AccountService(source.Object, new TestModalService(true), AdminOperationTestServices.CreateExecutor(), Mock.Of<IToastService>());
+        System.Globalization.CultureInfo.CurrentUICulture = new System.Globalization.CultureInfo(culture);
+
+        await service.CreateNewInModalDialogAsync().ConfigureAwait(false);
+
+        Assert.That(account.LanguageIsoCode, Is.EqualTo(expectedLanguage));
+    }
+
     /// <summary>The account list reads with a fresh context, so it shows the changes which the editor saved with its own one.</summary>
     [Test]
     public async Task AccountListIsNotStaleAsync()
