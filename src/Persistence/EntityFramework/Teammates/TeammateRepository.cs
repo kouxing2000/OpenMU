@@ -40,7 +40,8 @@ public sealed class TeammateRepository : ITeammateRepository
         return await context.Memory
             .AsNoTracking()
             .Where(entry => profileIds.Contains(entry.ProfileId))
-            .OrderBy(entry => entry.Id)
+            .OrderBy(entry => entry.At)
+            .ThenBy(entry => entry.Id)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
     }
@@ -51,6 +52,44 @@ public sealed class TeammateRepository : ITeammateRepository
         await using var context = await this.CreateContextAsync(cancellationToken).ConfigureAwait(false);
         context.Memory.Add(entry);
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<IReadOnlyList<TeammateMemorySummary>> GetMemorySummariesAsync(CancellationToken cancellationToken = default)
+    {
+        await using var context = await this.CreateContextAsync(cancellationToken).ConfigureAwait(false);
+        return await context.Memory
+            .GroupBy(entry => entry.ProfileId)
+            .Select(entries => new TeammateMemorySummary(
+                entries.Key,
+                entries.Count(),
+                entries.Max(entry => entry.Kind == TeammateMemoryKind.FriendSaid || entry.Kind == TeammateMemoryKind.TeammateSaid ? (DateTime?)entry.At : null)))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async ValueTask AddAsync(IReadOnlyCollection<TeammateProfile> profiles, IReadOnlyCollection<TeammateMemoryEntry> memory, CancellationToken cancellationToken = default)
+    {
+        await using var context = await this.CreateContextAsync(cancellationToken).ConfigureAwait(false);
+        context.Profiles.AddRange(profiles);
+        context.Memory.AddRange(memory);
+        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async ValueTask DeleteProfilesAsync(IReadOnlyCollection<Guid> profileIds, CancellationToken cancellationToken = default)
+    {
+        // The database deletes their memory with them.
+        await using var context = await this.CreateContextAsync(cancellationToken).ConfigureAwait(false);
+        await context.Profiles.Where(profile => profileIds.Contains(profile.Id)).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<bool> DeleteMemoryAsync(long entryId, CancellationToken cancellationToken = default)
+    {
+        await using var context = await this.CreateContextAsync(cancellationToken).ConfigureAwait(false);
+        return await context.Memory.Where(entry => entry.Id == entryId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false) > 0;
     }
 
     private async ValueTask<TeammateContext> CreateContextAsync(CancellationToken cancellationToken)

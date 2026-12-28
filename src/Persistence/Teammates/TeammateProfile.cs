@@ -73,4 +73,14 @@ public class TeammateProfile
     /// Gets or sets the decisions which the bot made because of their talks, as JSON object of names and values.
     /// </summary>
     public string Choices { get; set; } = "{}";
+
+    /// <summary>
+    /// Gets the key of the person behind the profile. An old friend is the same person, no matter which bot it is this time,
+    /// and with which character of the account the player meets it. A bot which is nobody else is a person of its own.
+    /// </summary>
+    /// <returns>The key, which all profiles of the person have in common.</returns>
+    public string GetPersonKey()
+        => this.OldFriendName.Length == 0 || this.FriendAccountId == Guid.Empty
+            ? this.Id.ToString()
+            : $"{this.FriendAccountId} {this.OldFriendName.ToUpperInvariant()}";
 }

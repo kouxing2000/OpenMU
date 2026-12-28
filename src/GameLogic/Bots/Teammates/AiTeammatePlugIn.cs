@@ -118,12 +118,63 @@ public sealed class AiTeammatePlugIn
     /// <summary>
     /// Gets the configuration, or the default one.
     /// </summary>
-    internal AiTeammateConfiguration CurrentConfiguration => this.Configuration ??= new AiTeammateConfiguration();
+    public AiTeammateConfiguration CurrentConfiguration => this.Configuration ??= new AiTeammateConfiguration();
 
     private bool IsBrainAvailable => this._brain is not null && DateTime.UtcNow >= this._brainPausedUntilUtc;
 
     /// <inheritdoc />
     public object CreateDefaultConfig() => new AiTeammateConfiguration();
+
+    /// <summary>
+    /// Checks if the brain can be reached.
+    /// </summary>
+    /// <param name="logger">The logger.</param>
+    /// <returns><c>true</c>, if it can.</returns>
+    public async ValueTask<bool> CheckBrainAsync(ILogger logger)
+    {
+        if (this._brain is null)
+        {
+            return false;
+        }
+
+        try
+        {
+            using var timeout = new CancellationTokenSource(CheckInterval);
+            await this._brain.CheckAsync(new Uri(this.CurrentConfiguration.BrainAddress), timeout.Token).ConfigureAwait(false);
+            this._brainPausedUntilUtc = DateTime.MinValue;
+            this._isFailureReported = false;
+            return true;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "The brain of the teammates at {Address} can't be reached.", this.CurrentConfiguration.BrainAddress);
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Follows the changes which somebody else, e.g. the admin panel, made in the repository. Who is in the middle of a
+    /// conversation goes on with it, unless it was deleted.
+    /// </summary>
+    public async ValueTask ReloadAsync()
+    {
+        using var l = await this._loadLock.LockAsync().ConfigureAwait(false);
+        if (!this._isLoaded)
+        {
+            return;
+        }
+
+        var profiles = await this._repository.GetProfilesAsync().ConfigureAwait(false);
+        foreach (var mind in this._minds.Values.ExceptBy(profiles.Select(profile => profile.Id), mind => mind.Profile.Id).ToList())
+        {
+            mind.Delete();
+            this._minds.TryRemove(mind.Profile.Id, out _);
+            BotChoices.Set(mind.Profile.TeammateName, null);
+        }
+
+        this.Load(profiles);
+        await this._memories.RefreshAllAsync().ConfigureAwait(false);
+    }
 
     /// <inheritdoc />
     public async ValueTask ChatMessageSentAsync(Player sender, string message, ChatMessageType messageType, Player? receiver)
@@ -424,11 +475,13 @@ public sealed class AiTeammatePlugIn
     }
 
     /// <summary>
-    /// Asks the brain for what the player wrote about an old friend.
+    /// Asks the brain for what the player wrote about an old friend. If it knows nothing, but the player met this friend
+    /// before, it's what was known then.
     /// </summary>
+    /// <param name="friend">The player.</param>
     /// <param name="name">The name of the old friend.</param>
-    /// <returns>The old friend; <c>null</c>, if the brain doesn't know the name.</returns>
-    internal async ValueTask<OldFriend?> FindOldFriendAsync(string name)
+    /// <returns>The old friend; <c>null</c>, if nobody knows the name.</returns>
+    internal async ValueTask<OldFriend?> FindOldFriendAsync(Player friend, string name)
     {
         if (this._brain is null)
         {
@@ -439,7 +492,13 @@ public sealed class AiTeammatePlugIn
         var text = await this._brain.GetFriendAsync(new Uri(this.CurrentConfiguration.BrainAddress), name, timeout.Token).ConfigureAwait(false);
         if (string.IsNullOrWhiteSpace(text))
         {
-            return null;
+            await this.LoadAsync().ConfigureAwait(false);
+            return this._minds.Values
+                .Select(mind => mind.Profile)
+                .Where(profile => profile.FriendAccountId == friend.Account?.GetId() && string.Equals(profile.OldFriendName, name, StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(profile => profile.LastAdoptedAt)
+                .Select(profile => new OldFriend(profile.OldFriendName, profile.Background))
+                .FirstOrDefault();
         }
 
         if (text.Length > MaximumBackgroundLength)
@@ -469,33 +528,6 @@ public sealed class AiTeammatePlugIn
     }
 
     /// <summary>
-    /// Checks if the brain can be reached.
-    /// </summary>
-    /// <param name="logger">The logger.</param>
-    /// <returns><c>true</c>, if it can.</returns>
-    internal async ValueTask<bool> CheckBrainAsync(ILogger logger)
-    {
-        if (this._brain is null)
-        {
-            return false;
-        }
-
-        try
-        {
-            using var timeout = new CancellationTokenSource(CheckInterval);
-            await this._brain.CheckAsync(new Uri(this.CurrentConfiguration.BrainAddress), timeout.Token).ConfigureAwait(false);
-            this._brainPausedUntilUtc = DateTime.MinValue;
-            this._isFailureReported = false;
-            return true;
-        }
-        catch (Exception ex)
-        {
-            logger.LogWarning(ex, "The brain of the teammates at {Address} can't be reached.", this.CurrentConfiguration.BrainAddress);
-            return false;
-        }
-    }
-
-    /// <summary>
     /// Loads the profiles. What the bots decided counts even if nobody talks to them at the moment.
     /// </summary>
     internal async ValueTask LoadAsync()
@@ -511,15 +543,7 @@ public sealed class AiTeammatePlugIn
             return;
         }
 
-        foreach (var profile in (await this._repository.GetProfilesAsync().ConfigureAwait(false)).OrderBy(profile => profile.IsActive))
-        {
-            this._minds[profile.Id] = new TeammateMind(profile, this._repository, this._memories);
-            if (TeammateMind.ReadChoices(profile) is { } choices && choices != new BotChoices())
-            {
-                BotChoices.Set(profile.TeammateName, choices);
-            }
-        }
-
+        this.Load(await this._repository.GetProfilesAsync().ConfigureAwait(false));
         this._isLoaded = true;
     }
 
@@ -555,6 +579,26 @@ public sealed class AiTeammatePlugIn
         => !player.IsAlive
            || player.Attributes is not { } attributes
            || attributes[Stats.CurrentHealth] >= attributes[Stats.MaximumHealth] * MinimumHealthShare;
+
+    private void Load(IEnumerable<TeammateProfile> profiles)
+    {
+        foreach (var profile in profiles.OrderBy(profile => profile.IsActive))
+        {
+            if (this._minds.TryGetValue(profile.Id, out var mind))
+            {
+                mind.Profile.IsActive = profile.IsActive;
+            }
+            else
+            {
+                this._minds[profile.Id] = new TeammateMind(profile, this._repository, this._memories);
+            }
+
+            if (TeammateMind.ReadChoices(profile) is { } choices && choices != new BotChoices())
+            {
+                BotChoices.Set(profile.TeammateName, choices);
+            }
+        }
+    }
 
     /// <summary>
     /// Finds the teammate of a player who said something, if it's meant for it: everything the player says to the party or

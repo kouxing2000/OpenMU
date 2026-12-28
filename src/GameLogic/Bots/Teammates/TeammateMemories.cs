@@ -38,10 +38,10 @@ internal sealed class TeammateMemories
     public async ValueTask<TeammateMemory> GetAsync(TeammateProfile profile)
     {
         using var l = await this._lock.LockAsync().ConfigureAwait(false);
-        var person = GetPerson(profile);
+        var person = profile.GetPersonKey();
         if (!this._memories.TryGetValue(person, out var memory))
         {
-            var profiles = this._getProfiles().Where(other => GetPerson(other) == person).ToList();
+            var profiles = this._getProfiles().Where(other => other.GetPersonKey() == person).ToList();
             memory = new TeammateMemory(await this._repository.GetMemoryAsync(profiles.Select(other => other.Id).ToList()).ConfigureAwait(false), profiles);
             this._memories.Add(person, memory);
         }
@@ -56,11 +56,15 @@ internal sealed class TeammateMemories
     public async ValueTask RefreshAsync(TeammateProfile profile)
     {
         using var l = await this._lock.LockAsync().ConfigureAwait(false);
-        this._memories.Remove(GetPerson(profile));
+        this._memories.Remove(profile.GetPersonKey());
     }
 
-    private static string GetPerson(TeammateProfile profile)
-        => profile.OldFriendName.Length == 0 || profile.FriendAccountId == Guid.Empty
-            ? profile.Id.ToString()
-            : $"{profile.FriendAccountId} {profile.OldFriendName.ToUpperInvariant()}";
+    /// <summary>
+    /// Loads all memories again when they are needed the next time, because somebody changed the stored ones.
+    /// </summary>
+    public async ValueTask RefreshAllAsync()
+    {
+        using var l = await this._lock.LockAsync().ConfigureAwait(false);
+        this._memories.Clear();
+    }
 }

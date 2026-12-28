@@ -43,6 +43,7 @@ internal sealed class TeammateMind
     private DateTime _lastTalkUtc = DateTime.UtcNow;
     private DateTime _nextRemarkUtc;
     private int _unansweredOpenings;
+    private bool _isDeleted;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TeammateMind"/> class.
@@ -66,8 +67,19 @@ internal sealed class TeammateMind
     /// Reads the choices of a profile.
     /// </summary>
     /// <param name="profile">The profile.</param>
-    /// <returns>The choices.</returns>
-    public static BotChoices? ReadChoices(TeammateProfile profile) => JsonSerializer.Deserialize<BotChoices>(profile.Choices);
+    /// <returns>The choices; <c>null</c>, if they can't be read.</returns>
+    public static BotChoices? ReadChoices(TeammateProfile profile)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<BotChoices>(profile.Choices);
+        }
+        catch (JsonException)
+        {
+            // It could have been imported from a file which somebody edited. All the other teammates should still be there.
+            return null;
+        }
+    }
 
     /// <summary>
     /// Converts choices into the text which is stored in the profile.
@@ -87,6 +99,18 @@ internal sealed class TeammateMind
     /// </summary>
     /// <param name="text">What happened.</param>
     public ValueTask RememberEventAsync(string text) => this.RememberAsync(TeammateMemoryKind.Event, text);
+
+    /// <summary>
+    /// Makes it stop, because its profile and its memory were deleted.
+    /// </summary>
+    public void Delete()
+    {
+        lock (this._syncRoot)
+        {
+            this._isDeleted = true;
+            this._next = null;
+        }
+    }
 
     /// <summary>
     /// Determines whether it's time to start a conversation.
@@ -216,7 +240,7 @@ internal sealed class TeammateMind
             with { Background = this.Profile.Background is { Length: > 0 } background ? background : null };
         var situation = TeammateFacts.Describe(occasion, teammate, friend, recollection);
         var instructions = TeammateTexts.GetInstructions(situation, configuration.Personality, friend.Culture);
-        if (await talk.AskAsync(instructions, situation).ConfigureAwait(false) is not { } text)
+        if (await talk.AskAsync(instructions, situation).ConfigureAwait(false) is not { } text || this._isDeleted)
         {
             return;
         }
@@ -277,6 +301,11 @@ internal sealed class TeammateMind
 
     private async ValueTask RememberAsync(TeammateMemoryKind kind, string text)
     {
+        if (this._isDeleted)
+        {
+            return;
+        }
+
         var entry = new TeammateMemoryEntry { ProfileId = this.Profile.Id, At = DateTime.UtcNow, Kind = kind, Text = text };
         (await this.GetMemoryAsync().ConfigureAwait(false)).Add(entry);
         await this._repository.AddMemoryAsync(entry).ConfigureAwait(false);

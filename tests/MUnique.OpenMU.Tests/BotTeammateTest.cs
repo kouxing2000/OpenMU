@@ -16,6 +16,7 @@ using MUnique.OpenMU.GameLogic.Bots.Teammates;
 using MUnique.OpenMU.GameLogic.Offline;
 using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
 using MUnique.OpenMU.GameLogic.Views;
+using MUnique.OpenMU.Persistence;
 using MUnique.OpenMU.Persistence.Teammates;
 using MUnique.OpenMU.Tests.QuestScenarios;
 
@@ -229,6 +230,90 @@ internal class BotTeammateTest
     }
 
     /// <summary>
+    /// Tests that the teammate follows what somebody changes in the repository, while the game is running: it forgets a deleted
+    /// entry without losing the thread, becomes an ordinary bot, comes back, and is gone when it was deleted.
+    /// </summary>
+    [Test]
+    public async ValueTask ItFollowsTheRepositoryAsync()
+    {
+        var brain = new TestBrain();
+        var repository = new CopyingTeammateRepository();
+        await using var scenario = await CreateScenarioAsync(brain, repository).ConfigureAwait(false);
+        var plugIn = AiTeammatePlugIn.Get(scenario.GameContext)!;
+        var teammate = (await this.FormTeamAsync(scenario).ConfigureAwait(false))[0];
+        var mind = await AdoptAsync(scenario, teammate).ConfigureAwait(false);
+        await SayAsync(scenario, "my cat is called Bean", ChatMessageType.Party).ConfigureAwait(false);
+        await SayAsync(scenario, "I like tea", ChatMessageType.Party).ConfigureAwait(false);
+        await brain.WaitForAsync(TeammateOccasionKind.FriendSpoke).ConfigureAwait(false);
+
+        var wrong = (await repository.GetMemoryAsync([mind.Profile.Id]).ConfigureAwait(false)).Single(entry => entry.Text.Contains("Bean", StringComparison.Ordinal));
+        Assert.That(await repository.DeleteMemoryAsync(wrong.Id).ConfigureAwait(false), Is.True);
+        await plugIn.ReloadAsync().ConfigureAwait(false);
+        Assert.That(await plugIn.GetTeammateAsync(scenario.Player).ConfigureAwait(false), Is.SameAs(mind));
+        var memory = await mind.GetMemoryAsync().ConfigureAwait(false);
+        Assert.That(memory.Recall("cat tea", mind.Profile.Id, 10, 10, 10).Recent.Select(line => line.Text), Has.Some.EqualTo("I like tea").And.None.Contain("Bean"));
+
+        var choices = new BotChoices { TwoWeapons = true };
+        BotChoices.Set(teammate.Name, choices);
+        var stored = (await repository.GetProfilesAsync().ConfigureAwait(false)).Single();
+        (stored.IsActive, stored.Choices) = (false, TeammateMind.WriteChoices(choices));
+        await repository.SaveProfileAsync(stored).ConfigureAwait(false);
+        await plugIn.ReloadAsync().ConfigureAwait(false);
+        Assert.That(await plugIn.GetTeammateAsync(scenario.Player).ConfigureAwait(false), Is.Null);
+        Assert.That(BotChoices.Get(teammate.Name), Is.EqualTo(choices));
+        Assert.That(await AdoptAsync(scenario, teammate).ConfigureAwait(false), Is.SameAs(mind));
+
+        await repository.DeleteProfilesAsync([mind.Profile.Id]).ConfigureAwait(false);
+        await plugIn.ReloadAsync().ConfigureAwait(false);
+        await mind.RememberEventAsync("too late").ConfigureAwait(false);
+        Assert.That(await plugIn.GetTeammateAsync(scenario.Player).ConfigureAwait(false), Is.Null);
+        Assert.That(AiTeammatePlugIn.WillAnswer(scenario.Player, "hello", ChatMessageType.Party), Is.False);
+        Assert.That(BotChoices.Get(teammate.Name), Is.EqualTo(new BotChoices()));
+        Assert.That(await repository.GetMemorySummariesAsync().ConfigureAwait(false), Is.Empty);
+    }
+
+    /// <summary>
+    /// Tests that an old friend can be called back when only the game still knows this friend, e.g. after an import on
+    /// another computer, but that nobody else's friends are found.
+    /// </summary>
+    [Test]
+    public async ValueTask OldFriendComesBackWithoutTheBrainKnowingItAsync()
+    {
+        var brain = new TestBrain();
+        var repository = new InMemoryTeammateRepository();
+        await using var scenario = await CreateScenarioAsync(brain, repository).ConfigureAwait(false);
+        var plugIn = AiTeammatePlugIn.Get(scenario.GameContext)!;
+        var teammate = (await this.FormTeamAsync(scenario).ConfigureAwait(false))[0];
+        scenario.Player.Account = scenario.Player.PersistenceContext.CreateNew<Account>();
+        await plugIn.LoadAsync().ConfigureAwait(false);
+        await repository.AddAsync(
+            [
+                CreateProfile("Hong", scenario.Player.Account.GetId()),
+                CreateProfile("Stranger", Guid.NewGuid()),
+            ],
+            []).ConfigureAwait(false);
+        await plugIn.ReloadAsync().ConfigureAwait(false);
+
+        var command = new AdoptChatCommandPlugIn();
+        await command.HandleCommandAsync(scenario.Player, $"/adopt {teammate.Name} stranger").ConfigureAwait(false);
+        Assert.That(await plugIn.GetTeammateAsync(scenario.Player).ConfigureAwait(false), Is.Null);
+
+        await command.HandleCommandAsync(scenario.Player, $"/adopt {teammate.Name} hong").ConfigureAwait(false);
+        var hello = await brain.WaitForAsync(TeammateOccasionKind.Adopted).ConfigureAwait(false);
+        Assert.That(hello.Situation.Memory.Background, Is.EqualTo("About Hong"));
+        Assert.That((await plugIn.GetTeammateAsync(scenario.Player).ConfigureAwait(false))!.Profile.OldFriendName, Is.EqualTo("Hong"));
+
+        static TeammateProfile CreateProfile(string name, Guid accountId) => new()
+        {
+            TeammateId = Guid.NewGuid(),
+            FriendId = Guid.NewGuid(),
+            FriendAccountId = accountId,
+            OldFriendName = name,
+            Background = $"About {name}",
+        };
+    }
+
+    /// <summary>
     /// Tests that the teammate doesn't comment on everything: it says something about an event only after some time, but it
     /// remembers the milestones.
     /// </summary>
@@ -342,6 +427,41 @@ internal class BotTeammateTest
         }
 
         return team.Members.OfType<OfflinePlayer>().ToList();
+    }
+
+    /// <summary>
+    /// A repository which returns copies of the profiles, like a database.
+    /// </summary>
+    private sealed class CopyingTeammateRepository : ITeammateRepository
+    {
+        private readonly InMemoryTeammateRepository _repository = new();
+
+        public async ValueTask<IReadOnlyList<TeammateProfile>> GetProfilesAsync(CancellationToken cancellationToken = default)
+            => (await this._repository.GetProfilesAsync(cancellationToken).ConfigureAwait(false)).Select(Copy).ToList();
+
+        public ValueTask SaveProfileAsync(TeammateProfile profile, CancellationToken cancellationToken = default)
+            => this._repository.SaveProfileAsync(Copy(profile), cancellationToken);
+
+        public ValueTask<IReadOnlyList<TeammateMemoryEntry>> GetMemoryAsync(IReadOnlyCollection<Guid> profileIds, CancellationToken cancellationToken = default)
+            => this._repository.GetMemoryAsync(profileIds, cancellationToken);
+
+        public ValueTask AddMemoryAsync(TeammateMemoryEntry entry, CancellationToken cancellationToken = default)
+            => this._repository.AddMemoryAsync(entry, cancellationToken);
+
+        public ValueTask<IReadOnlyList<TeammateMemorySummary>> GetMemorySummariesAsync(CancellationToken cancellationToken = default)
+            => this._repository.GetMemorySummariesAsync(cancellationToken);
+
+        public ValueTask AddAsync(IReadOnlyCollection<TeammateProfile> profiles, IReadOnlyCollection<TeammateMemoryEntry> memory, CancellationToken cancellationToken = default)
+            => this._repository.AddAsync(profiles, memory, cancellationToken);
+
+        public ValueTask DeleteProfilesAsync(IReadOnlyCollection<Guid> profileIds, CancellationToken cancellationToken = default)
+            => this._repository.DeleteProfilesAsync(profileIds, cancellationToken);
+
+        public ValueTask<bool> DeleteMemoryAsync(long entryId, CancellationToken cancellationToken = default)
+            => this._repository.DeleteMemoryAsync(entryId, cancellationToken);
+
+        private static TeammateProfile Copy(TeammateProfile profile)
+            => System.Text.Json.JsonSerializer.Deserialize<TeammateProfile>(System.Text.Json.JsonSerializer.Serialize(profile))!;
     }
 
     private sealed class TestBrain : ITeammateBrain

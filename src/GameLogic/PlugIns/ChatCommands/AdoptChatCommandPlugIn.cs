@@ -64,7 +64,7 @@ public class AdoptChatCommandPlugIn : ChatCommandPlugInBase<AdoptChatCommandArgs
         {
             try
             {
-                oldFriend = await teammates.FindOldFriendAsync(oldFriendName).ConfigureAwait(false);
+                oldFriend = await teammates.FindOldFriendAsync(player, oldFriendName).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
