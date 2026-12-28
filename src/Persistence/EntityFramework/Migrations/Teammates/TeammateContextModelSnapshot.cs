@@ -67,6 +67,9 @@ namespace MUnique.OpenMU.Persistence.EntityFramework.Migrations.Teammates
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<Guid>("FriendAccountId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("FriendId")
                         .HasColumnType("uuid");
 
@@ -76,6 +79,9 @@ namespace MUnique.OpenMU.Persistence.EntityFramework.Migrations.Teammates
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
+
+                    b.Property<DateTime>("LastAdoptedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("OldFriendName")
                         .IsRequired()
@@ -90,7 +96,7 @@ namespace MUnique.OpenMU.Persistence.EntityFramework.Migrations.Teammates
 
                     b.HasKey("Id");
 
-                    b.HasIndex("FriendId", "TeammateId")
+                    b.HasIndex("FriendId", "TeammateId", "OldFriendName")
                         .IsUnique();
 
                     b.ToTable("TeammateProfile", "teammate");

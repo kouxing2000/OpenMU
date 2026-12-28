@@ -10344,6 +10344,12 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         /// <summary>Gets the localized AiTeammate_Reunited text.</summary>
         public static string AiTeammate_Reunited => ResourceManager.GetString("AiTeammate_Reunited", resourceCulture)!;
 
+        /// <summary>Gets the localized AiTeammate_BackAgain text.</summary>
+        public static string AiTeammate_BackAgain => ResourceManager.GetString("AiTeammate_BackAgain", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_Characters text.</summary>
+        public static string AiTeammate_Characters => ResourceManager.GetString("AiTeammate_Characters", resourceCulture)!;
+
         /// <summary>Gets the localized AiTeammate_Background text.</summary>
         public static string AiTeammate_Background => ResourceManager.GetString("AiTeammate_Background", resourceCulture)!;
     }

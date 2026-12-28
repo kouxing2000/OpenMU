@@ -26,14 +26,14 @@ internal class BotTeammateMemoryTest
     [TestCase("My first character was a Dark Lord with a Fenrir", "shall I get a fenrir again?")]
     public void OldLinesComeBack(string old, string topic)
     {
-        var memory = new TeammateMemory([CreateEntry(0, TeammateMemoryKind.FriendSaid, old)]);
+        var memory = new TeammateMemory([CreateEntry(0, TeammateMemoryKind.FriendSaid, old)], []);
         for (var i = 1; i <= 500; i++)
         {
             memory.Add(CreateEntry(i, i % 2 == 0 ? TeammateMemoryKind.FriendSaid : TeammateMemoryKind.TeammateSaid, $"今天打了 {i} 只怪，还不错 monster"));
         }
 
         memory.Add(CreateEntry(501, TeammateMemoryKind.FriendSaid, topic));
-        var result = memory.Recall(topic, Start, 10, 20, 3);
+        var result = memory.Recall(topic, Guid.Empty, 10, 20, 3);
 
         Assert.That(result.Related.Select(line => line.Text), Has.Member(old));
         Assert.That(result.Related, Has.Count.LessThanOrEqualTo(3));
@@ -49,13 +49,54 @@ internal class BotTeammateMemoryTest
     [Test]
     public void NotesAreKept()
     {
-        var memory = new TeammateMemory(Enumerable.Range(0, 5).Select(i => CreateEntry(i, TeammateMemoryKind.Note, $"note {i}")));
-        var result = memory.Recall("hello", Start, 3, 20, 8);
+        var memory = new TeammateMemory(Enumerable.Range(0, 5).Select(i => CreateEntry(i, TeammateMemoryKind.Note, $"note {i}")), []);
+        var result = memory.Recall("hello", Guid.Empty, 3, 20, 8);
 
         Assert.That(result.Notes, Is.EqualTo(new[] { "note 2", "note 3", "note 4" }));
         Assert.That(result.Recent, Is.Empty);
         Assert.That(result.LastContact, Is.Null);
         Assert.That(memory.Contains("note 0", DateTime.MaxValue), Is.True);
+    }
+
+    /// <summary>
+    /// Tests that an old friend remembers the same things with every character and on every bot, that it knows which characters
+    /// they had, and that it never remembers what somebody else heard.
+    /// </summary>
+    [Test]
+    public async ValueTask MemoryBelongsToThePersonAsync()
+    {
+        var (account, otherAccount) = (Guid.NewGuid(), Guid.NewGuid());
+        var (elf, knight) = (Guid.NewGuid(), Guid.NewGuid());
+        var (hero, twink) = (Guid.NewGuid(), Guid.NewGuid());
+        var ming = new TeammateProfile { TeammateId = elf, TeammateName = "Elf", FriendId = hero, FriendName = "Hero", FriendAccountId = account, OldFriendName = "Ming", AdoptedAt = Start };
+        var mingAsKnight = new TeammateProfile { TeammateId = knight, TeammateName = "Knight", FriendId = hero, FriendName = "Hero", FriendAccountId = account, OldFriendName = "ming", AdoptedAt = Start.AddDays(1) };
+        var mingWithTwink = new TeammateProfile { TeammateId = elf, TeammateName = "Elf", FriendId = twink, FriendName = "Twink", FriendAccountId = account, OldFriendName = "Ming", AdoptedAt = Start.AddDays(2) };
+        var hong = new TeammateProfile { TeammateId = elf, TeammateName = "Elf", FriendId = hero, FriendName = "Hero", FriendAccountId = account, OldFriendName = "Hong" };
+        var bot = new TeammateProfile { TeammateId = elf, TeammateName = "Elf", FriendId = hero, FriendName = "Hero", FriendAccountId = account };
+        var mingOfSomebodyElse = new TeammateProfile { TeammateId = elf, TeammateName = "Elf", FriendId = Guid.NewGuid(), FriendName = "Other", FriendAccountId = otherAccount, OldFriendName = "Ming" };
+        TeammateProfile[] profiles = [ming, mingAsKnight, mingWithTwink, hong, bot, mingOfSomebodyElse];
+        var repository = new InMemoryTeammateRepository();
+        foreach (var (profile, minute) in profiles.Select((profile, index) => (profile, index)))
+        {
+            await repository.AddMemoryAsync(new() { ProfileId = profile.Id, At = Start.AddMinutes(minute), Kind = TeammateMemoryKind.FriendSaid, Text = $"line {minute}" }).ConfigureAwait(false);
+        }
+
+        var memories = new TeammateMemories(repository, () => profiles);
+        var recollection = (await memories.GetAsync(mingAsKnight).ConfigureAwait(false)).Recall("x", mingAsKnight.Id, 10, 20, 8);
+
+        Assert.That(recollection.Recent, Is.EqualTo(new TeammateMemoryLine[]
+        {
+            new(Start, "friend", "line 0", "Elf"),
+            new(Start.AddMinutes(1), "friend", "line 1"),
+            new(Start.AddMinutes(2), "friend", "line 2", "Elf", "Twink"),
+        }));
+        Assert.That(recollection.FriendsSince, Is.EqualTo(Start));
+        Assert.That(await memories.GetAsync(ming).ConfigureAwait(false), Is.SameAs(await memories.GetAsync(mingWithTwink).ConfigureAwait(false)));
+        foreach (var (profile, text) in new[] { (hong, "line 3"), (bot, "line 4"), (mingOfSomebodyElse, "line 5") })
+        {
+            var own = (await memories.GetAsync(profile).ConfigureAwait(false)).Recall("x", profile.Id, 10, 20, 8);
+            Assert.That(own.Recent.Select(line => line.Text), Is.EqualTo(new[] { text }));
+        }
     }
 
     /// <summary>

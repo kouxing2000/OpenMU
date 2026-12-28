@@ -50,7 +50,7 @@ public class TeammateContext : DbContext
             entity.ToTable(nameof(TeammateProfile), SchemaNames.Teammate);
             entity.HasKey(profile => profile.Id);
             entity.Property(profile => profile.Id).ValueGeneratedNever();
-            entity.HasIndex(profile => new { profile.FriendId, profile.TeammateId }).IsUnique();
+            entity.HasIndex(profile => new { profile.FriendId, profile.TeammateId, profile.OldFriendName }).IsUnique();
         });
 
         modelBuilder.Entity<TeammateMemoryEntry>(entity =>

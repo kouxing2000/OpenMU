@@ -33,7 +33,7 @@ which isn't JSON is what it says.
 
 ```json
 {
-  "say": "Fine, I'll get a shield the next time we are in town.",
+  "say": "Fine, I'll get a shield right away.",
   "gesture": "smile",
   "remember": ["He thinks that a knight needs a shield"],
   "choose": { "weapons": "shield" }
@@ -54,6 +54,12 @@ With `/adopt [name] [old friend]`, the teammate is an old friend of the player f
 of the brain, `get_friend`, with the argument `name`. It returns what the player wrote about this friend as text, or an empty
 text if there is nothing. The game stores the first 6000 characters in the profile and sends them with every question, as
 `memory.background`. A brain without this tool works as well, but only for `/adopt [name]`.
+
+An old friend is a person and not a character. All bots which were the same friend for the same account share one memory, no
+matter which character the player used. The build and the outfit belong to each bot. A line in `memory.related` and
+`memory.recent` has a `myCharacter` or a `friendCharacter` if the teammate or the player had another character at that
+time. One bot can also be several friends, one after the other, and they never know what the others heard. Without the name of a
+friend, `/adopt [name]` brings back whoever this bot was the last time.
 
 ## Changes
 

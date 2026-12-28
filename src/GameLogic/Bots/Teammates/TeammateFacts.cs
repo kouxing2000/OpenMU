@@ -70,13 +70,21 @@ internal static class TeammateFacts
             : name;
     }
 
+    /// <summary>
+    /// Gets the name of the class of a character.
+    /// </summary>
+    /// <param name="player">The player.</param>
+    /// <param name="culture">The culture of the player.</param>
+    /// <returns>The name.</returns>
+    public static string? GetClassName(Player player, CultureInfo culture) => player.SelectedCharacter?.CharacterClass?.Name.GetTranslation(culture);
+
     private static bool IsIdeographic(CultureInfo culture) => culture.TwoLetterISOLanguageName is "zh" or "ja" or "ko";
 
     private static TeammateCharacter DescribeBriefly(Player player, CultureInfo culture)
         => new()
         {
             Name = player.Name,
-            Class = player.SelectedCharacter?.CharacterClass?.Name.GetTranslation(culture),
+            Class = GetClassName(player, culture),
             Level = (int)(player.Attributes?[Stats.TotalLevel] ?? 0),
         };
 

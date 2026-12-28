@@ -29,8 +29,8 @@ public sealed class InMemoryTeammateRepository : ITeammateRepository
     }
 
     /// <inheritdoc />
-    public ValueTask<IReadOnlyList<TeammateMemoryEntry>> GetMemoryAsync(Guid profileId, CancellationToken cancellationToken = default)
-        => ValueTask.FromResult<IReadOnlyList<TeammateMemoryEntry>>(this._memory.Where(entry => entry.ProfileId == profileId).ToList());
+    public ValueTask<IReadOnlyList<TeammateMemoryEntry>> GetMemoryAsync(IReadOnlyCollection<Guid> profileIds, CancellationToken cancellationToken = default)
+        => ValueTask.FromResult<IReadOnlyList<TeammateMemoryEntry>>(this._memory.Where(entry => profileIds.Contains(entry.ProfileId)).ToList());
 
     /// <inheritdoc />
     public ValueTask AddMemoryAsync(TeammateMemoryEntry entry, CancellationToken cancellationToken = default)

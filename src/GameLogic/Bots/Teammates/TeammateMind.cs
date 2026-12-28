@@ -11,7 +11,6 @@ using Microsoft.Extensions.Logging;
 using MUnique.OpenMU.GameLogic.Offline;
 using MUnique.OpenMU.GameLogic.Views;
 using MUnique.OpenMU.Persistence.Teammates;
-using Nito.AsyncEx;
 
 /// <summary>
 /// The mind of one teammate: it remembers, thinks about one thing after the other with the help of its brain, and does
@@ -37,9 +36,8 @@ internal sealed class TeammateMind
     private static readonly TimeSpan SameEventTime = TimeSpan.FromMinutes(10);
 
     private readonly ITeammateRepository _repository;
-    private readonly AsyncLock _memoryLock = new();
+    private readonly TeammateMemories _memories;
     private readonly object _syncRoot = new();
-    private TeammateMemory? _memory;
     private Thought? _next;
     private bool _isThinking;
     private DateTime _lastTalkUtc = DateTime.UtcNow;
@@ -50,11 +48,13 @@ internal sealed class TeammateMind
     /// Initializes a new instance of the <see cref="TeammateMind"/> class.
     /// </summary>
     /// <param name="profile">The profile.</param>
-    /// <param name="repository">The repository of the memory.</param>
-    public TeammateMind(TeammateProfile profile, ITeammateRepository repository)
+    /// <param name="repository">The repository of the profile and the memory.</param>
+    /// <param name="memories">The memories of all teammates.</param>
+    public TeammateMind(TeammateProfile profile, ITeammateRepository repository, TeammateMemories memories)
     {
         this.Profile = profile;
         this._repository = repository;
+        this._memories = memories;
     }
 
     /// <summary>
@@ -70,14 +70,23 @@ internal sealed class TeammateMind
     public static BotChoices? ReadChoices(TeammateProfile profile) => JsonSerializer.Deserialize<BotChoices>(profile.Choices);
 
     /// <summary>
+    /// Converts choices into the text which is stored in the profile.
+    /// </summary>
+    /// <param name="choices">The choices.</param>
+    /// <returns>The text.</returns>
+    public static string WriteChoices(BotChoices choices) => JsonSerializer.Serialize(choices);
+
+    /// <summary>
     /// Gets everything it remembers.
     /// </summary>
     /// <returns>The memory.</returns>
-    public async ValueTask<TeammateMemory> GetMemoryAsync()
-    {
-        using var l = await this._memoryLock.LockAsync().ConfigureAwait(false);
-        return this._memory ??= new TeammateMemory(await this._repository.GetMemoryAsync(this.Profile.Id).ConfigureAwait(false));
-    }
+    public ValueTask<TeammateMemory> GetMemoryAsync() => this._memories.GetAsync(this.Profile);
+
+    /// <summary>
+    /// Remembers an event.
+    /// </summary>
+    /// <param name="text">What happened.</param>
+    public ValueTask RememberEventAsync(string text) => this.RememberAsync(TeammateMemoryKind.Event, text);
 
     /// <summary>
     /// Determines whether it's time to start a conversation.
@@ -203,7 +212,7 @@ internal sealed class TeammateMind
         var (talk, occasion, channel) = thought;
         var (teammate, friend, configuration) = (talk.Teammate, talk.Friend, talk.Configuration);
         var memory = await this.GetMemoryAsync().ConfigureAwait(false);
-        var recollection = memory.Recall(occasion.Text, this.Profile.AdoptedAt, configuration.Notes, configuration.RecentLines, configuration.RelatedLines)
+        var recollection = memory.Recall(occasion.Text, this.Profile.Id, configuration.Notes, configuration.RecentLines, configuration.RelatedLines)
             with { Background = this.Profile.Background is { Length: > 0 } background ? background : null };
         var situation = TeammateFacts.Describe(occasion, teammate, friend, recollection);
         var instructions = TeammateTexts.GetInstructions(situation, configuration.Personality, friend.Culture);
@@ -258,7 +267,7 @@ internal sealed class TeammateMind
             }
 
             BotChoices.Set(teammate.Name, choices);
-            this.Profile.Choices = JsonSerializer.Serialize(choices);
+            this.Profile.Choices = WriteChoices(choices);
             await this._repository.SaveProfileAsync(this.Profile).ConfigureAwait(false);
             var option = decision.Options.First(o => o.Id == optionId);
             await this.RememberAsync(TeammateMemoryKind.Event, TeammateTexts.Get(nameof(PlugInResources.AiTeammate_Decided), culture, decision.Title, option.Text)).ConfigureAwait(false);

@@ -26,12 +26,12 @@ public interface ITeammateRepository
     ValueTask SaveProfileAsync(TeammateProfile profile, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Gets everything which belongs to the profile, the oldest first.
+    /// Gets everything which belongs to one of the profiles, the oldest first.
     /// </summary>
-    /// <param name="profileId">The identifier of the profile.</param>
+    /// <param name="profileIds">The identifiers of the profiles.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The memory.</returns>
-    ValueTask<IReadOnlyList<TeammateMemoryEntry>> GetMemoryAsync(Guid profileId, CancellationToken cancellationToken = default);
+    ValueTask<IReadOnlyList<TeammateMemoryEntry>> GetMemoryAsync(IReadOnlyCollection<Guid> profileIds, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Adds an entry to the memory.

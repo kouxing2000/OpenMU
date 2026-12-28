@@ -17,13 +17,16 @@ internal sealed class TeammateMemory
     private readonly object _syncRoot = new();
     private readonly List<TeammateMemoryEntry> _notes = [];
     private readonly List<TeammateMemoryEntry> _lines = [];
+    private readonly Dictionary<Guid, TeammateProfile> _profiles;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TeammateMemory"/> class.
     /// </summary>
     /// <param name="entries">The stored entries, the oldest first.</param>
-    public TeammateMemory(IEnumerable<TeammateMemoryEntry> entries)
+    /// <param name="profiles">The profiles to which they belong: the characters of one person.</param>
+    public TeammateMemory(IEnumerable<TeammateMemoryEntry> entries, IReadOnlyCollection<TeammateProfile> profiles)
     {
+        this._profiles = profiles.ToDictionary(profile => profile.Id);
         foreach (var entry in entries)
         {
             this.Add(entry);
@@ -75,23 +78,23 @@ internal sealed class TeammateMemory
     /// Gets what the teammate has in mind.
     /// </summary>
     /// <param name="topic">The text of the occasion.</param>
-    /// <param name="friendsSince">The time (UTC) since when the two are friends.</param>
+    /// <param name="profileId">The identifier of the profile with the current characters of the two.</param>
     /// <param name="notes">The highest number of notes.</param>
     /// <param name="recent">The number of latest lines.</param>
     /// <param name="related">The highest number of older lines about the topic.</param>
     /// <returns>The part of the memory.</returns>
-    public TeammateRecollection Recall(string topic, DateTime friendsSince, int notes, int recent, int related)
+    public TeammateRecollection Recall(string topic, Guid profileId, int notes, int recent, int related)
     {
         lock (this._syncRoot)
         {
             var olderCount = Math.Max(0, this._lines.Count - recent);
             return new TeammateRecollection
             {
-                FriendsSince = friendsSince,
+                FriendsSince = this._profiles.Values.Select(profile => profile.AdoptedAt).DefaultIfEmpty().Min(),
                 LastContact = this._lines.LastOrDefault(line => line.Text != topic)?.At,
                 Notes = this._notes.TakeLast(notes).Select(note => note.Text).ToList(),
-                Related = this.FindRelated(topic, olderCount, related).Select(ToLine).ToList(),
-                Recent = this._lines.Skip(olderCount).Select(ToLine).ToList(),
+                Related = this.FindRelated(topic, olderCount, related).Select(entry => this.ToLine(entry, profileId)).ToList(),
+                Recent = this._lines.Skip(olderCount).Select(entry => this.ToLine(entry, profileId)).ToList(),
             };
         }
     }
@@ -139,16 +142,26 @@ internal sealed class TeammateMemory
 
     private static bool IsIdeographic(char character) => character >= '\u2E80';
 
-    private static TeammateMemoryLine ToLine(TeammateMemoryEntry entry)
-        => new(
+    /// <summary>
+    /// Creates the line. It names the characters which the two played, if they were others than now.
+    /// </summary>
+    private TeammateMemoryLine ToLine(TeammateMemoryEntry entry, Guid profileId)
+    {
+        var who = entry.Kind switch
+        {
+            TeammateMemoryKind.FriendSaid => "friend",
+            TeammateMemoryKind.TeammateSaid => "me",
+            _ => "event",
+        };
+        var past = this._profiles.GetValueOrDefault(entry.ProfileId);
+        var current = this._profiles.GetValueOrDefault(profileId);
+        return new TeammateMemoryLine(
             entry.At,
-            entry.Kind switch
-            {
-                TeammateMemoryKind.FriendSaid => "friend",
-                TeammateMemoryKind.TeammateSaid => "me",
-                _ => "event",
-            },
-            entry.Text);
+            who,
+            entry.Text,
+            past?.TeammateId == current?.TeammateId ? null : past?.TeammateName,
+            past?.FriendId == current?.FriendId ? null : past?.FriendName);
+    }
 
     /// <summary>
     /// Finds the lines which share the most telling terms with the topic: a term which is in nearly every line says little.

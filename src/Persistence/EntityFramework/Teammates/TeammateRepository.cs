@@ -34,12 +34,12 @@ public sealed class TeammateRepository : ITeammateRepository
     }
 
     /// <inheritdoc />
-    public async ValueTask<IReadOnlyList<TeammateMemoryEntry>> GetMemoryAsync(Guid profileId, CancellationToken cancellationToken = default)
+    public async ValueTask<IReadOnlyList<TeammateMemoryEntry>> GetMemoryAsync(IReadOnlyCollection<Guid> profileIds, CancellationToken cancellationToken = default)
     {
         await using var context = await this.CreateContextAsync(cancellationToken).ConfigureAwait(false);
         return await context.Memory
             .AsNoTracking()
-            .Where(entry => entry.ProfileId == profileId)
+            .Where(entry => profileIds.Contains(entry.ProfileId))
             .OrderBy(entry => entry.Id)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);

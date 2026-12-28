@@ -7,6 +7,10 @@ namespace MUnique.OpenMU.Persistence.Teammates;
 /// <summary>
 /// The friendship between a character of a player and a bot which talks with the help of a language model.
 /// </summary>
+/// <remarks>
+/// An old friend can be another bot each time. The profiles of an account with the same <see cref="OldFriendName"/> are
+/// the characters of one person, who remembers all of it.
+/// </remarks>
 public class TeammateProfile
 {
     /// <summary>
@@ -35,9 +39,19 @@ public class TeammateProfile
     public string FriendName { get; set; } = string.Empty;
 
     /// <summary>
+    /// Gets or sets the account identifier of the player.
+    /// </summary>
+    public Guid FriendAccountId { get; set; }
+
+    /// <summary>
     /// Gets or sets the time (UTC) at which they became friends.
     /// </summary>
     public DateTime AdoptedAt { get; set; }
+
+    /// <summary>
+    /// Gets or sets the time (UTC) at which the player chose this teammate the last time.
+    /// </summary>
+    public DateTime LastAdoptedAt { get; set; } = DateTime.UnixEpoch;
 
     /// <summary>
     /// Gets or sets a value indicating whether the bot currently talks with the help of a language model.

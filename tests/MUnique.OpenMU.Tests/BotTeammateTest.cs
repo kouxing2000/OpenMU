@@ -8,6 +8,7 @@ using System.Collections.Concurrent;
 using System.ComponentModel.Design;
 using System.Globalization;
 using System.Threading;
+using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.Bots;
@@ -63,8 +64,8 @@ internal class BotTeammateTest
         Assert.That(question.Situation.Occasion, Is.EqualTo(new TeammateOccasion(TeammateOccasionKind.FriendSpoke, "Try something else, my cat says", "party", true)));
 
         var profile = (await repository.GetProfilesAsync().ConfigureAwait(false)).Single();
-        await UntilAsync(async () => (await repository.GetMemoryAsync(profile.Id).ConfigureAwait(false)).Any(entry => entry.Text == "Fine.")).ConfigureAwait(false);
-        var memory = await repository.GetMemoryAsync(profile.Id).ConfigureAwait(false);
+        await UntilAsync(async () => (await repository.GetMemoryAsync([profile.Id]).ConfigureAwait(false)).Any(entry => entry.Text == "Fine.")).ConfigureAwait(false);
+        var memory = await repository.GetMemoryAsync([profile.Id]).ConfigureAwait(false);
         Assert.That(memory.Select(entry => entry.Kind), Is.SupersetOf(Enum.GetValues<TeammateMemoryKind>()));
         Assert.That(BotStyle.GetOutfitStyle(teammate.Name).ToString().ToLowerInvariant(), Is.EqualTo(other.Id));
 
@@ -73,7 +74,7 @@ internal class BotTeammateTest
         await restarted.LoadAsync().ConfigureAwait(false);
         Assert.That(BotStyle.GetOutfitStyle(teammate.Name).ToString().ToLowerInvariant(), Is.EqualTo(other.Id));
         var mind = await restarted.GetTeammateAsync(scenario.Player).ConfigureAwait(false);
-        Assert.That((await mind!.GetMemoryAsync().ConfigureAwait(false)).Recall("cat", default, 10, 20, 8).Notes, Is.EqualTo(new[] { "He has a cat" }));
+        Assert.That((await mind!.GetMemoryAsync().ConfigureAwait(false)).Recall("cat", mind.Profile.Id, 10, 20, 8).Notes, Is.EqualTo(new[] { "He has a cat" }));
     }
 
     /// <summary>
@@ -180,6 +181,54 @@ internal class BotTeammateTest
     }
 
     /// <summary>
+    /// Tests that an old friend can be another bot the next time without forgetting anything, and that one bot which is several
+    /// old friends doesn't mix them up.
+    /// </summary>
+    [Test]
+    public async ValueTask OldFriendKnowsEverythingWithAnotherCharacterAsync()
+    {
+        var brain = new TestBrain();
+        await using var scenario = await CreateScenarioAsync(brain, new InMemoryTeammateRepository()).ConfigureAwait(false);
+        var plugIn = AiTeammatePlugIn.Get(scenario.GameContext)!;
+        var team = await this.FormTeamAsync(scenario).ConfigureAwait(false);
+        var (ming, hong) = (new OldFriend("Ming", "He is Ming."), new OldFriend("Hong", "She is Hong."));
+        var account = scenario.Player.PersistenceContext.CreateNew<Account>();
+        account.LoginName = "ming_and_me";
+        scenario.Player.Account = account;
+
+        await plugIn.AdoptAsync(scenario.Player, team[0].Name, ming).ConfigureAwait(false);
+        await SayAsync(scenario, "my cat is called Bean", ChatMessageType.Party).ConfigureAwait(false);
+        await brain.WaitForAsync(TeammateOccasionKind.FriendSpoke).ConfigureAwait(false);
+
+        var asOther = await AdoptAndGreetAsync(team[1], ming).ConfigureAwait(false);
+        Assert.That(asOther.Memory.Background, Is.EqualTo(ming.Background));
+        var line = asOther.Memory.Recent.Single(l => l.Text == "my cat is called Bean");
+        Assert.That((line.MyCharacter, line.FriendCharacter), Is.EqualTo((team[0].Name, (string?)null)));
+        Assert.That(asOther.Memory.Recent[^1].Text, Does.Contain(team[1].Name).And.Contain(asOther.Me.Class), "It knows that it has another character now.");
+        Assert.That(asOther.Occasion.Text, Does.Not.Contain("long time"));
+
+        var somebodyElse = await AdoptAndGreetAsync(team[0], hong).ConfigureAwait(false);
+        Assert.That(somebodyElse.Memory.Background, Is.EqualTo(hong.Background));
+        Assert.That(somebodyElse.Memory.Recent.Select(l => l.Text), Has.None.Contain("Bean"));
+
+        // Without a name, it's who it was the last time.
+        var again = await AdoptAndGreetAsync(team[0], null).ConfigureAwait(false);
+        Assert.That(again.Memory.Background, Is.EqualTo(hong.Background));
+        var back = await AdoptAndGreetAsync(team[0], ming).ConfigureAwait(false);
+        Assert.That(back.Memory.Recent.Single(l => l.Text == "my cat is called Bean").MyCharacter, Is.Null);
+        Assert.That((await plugIn.GetTeammateAsync(scenario.Player).ConfigureAwait(false))!.Profile.OldFriendName, Is.EqualTo("Ming"));
+
+        async ValueTask<TeammateSituation> AdoptAndGreetAsync(OfflinePlayer teammate, OldFriend? oldFriend)
+        {
+            var count = brain.Kinds.Count(kind => kind == TeammateOccasionKind.Adopted);
+            teammate.Attributes![Stats.CurrentHealth] = 1; // It says hello even in the middle of a fight.
+            Assert.That(await plugIn.AdoptAsync(scenario.Player, teammate.Name, oldFriend).ConfigureAwait(false), Is.SameAs(teammate));
+            await UntilAsync(() => ValueTask.FromResult(brain.Kinds.Count(kind => kind == TeammateOccasionKind.Adopted) > count)).ConfigureAwait(false);
+            return (await brain.WaitForAsync(TeammateOccasionKind.Adopted).ConfigureAwait(false)).Situation;
+        }
+    }
+
+    /// <summary>
     /// Tests that the teammate doesn't comment on everything: it says something about an event only after some time, but it
     /// remembers the milestones.
     /// </summary>
@@ -196,7 +245,7 @@ internal class BotTeammateTest
 
         scenario.Player.Attributes![Stats.Level] = 50;
         plugIn.CharacterLeveledUp(scenario.Player);
-        await UntilAsync(async () => (await repository.GetMemoryAsync(mind.Profile.Id).ConfigureAwait(false)).Any(entry => entry.Text.Contains("50", StringComparison.Ordinal))).ConfigureAwait(false);
+        await UntilAsync(async () => (await repository.GetMemoryAsync([mind.Profile.Id]).ConfigureAwait(false)).Any(entry => entry.Text.Contains("50", StringComparison.Ordinal))).ConfigureAwait(false);
         await SayAsync(scenario, "hi", ChatMessageType.Party).ConfigureAwait(false);
         await brain.WaitForAsync(TeammateOccasionKind.FriendSpoke).ConfigureAwait(false);
         Assert.That(brain.Kinds, Is.EqualTo(new[] { TeammateOccasionKind.Adopted, TeammateOccasionKind.FriendSpoke }));

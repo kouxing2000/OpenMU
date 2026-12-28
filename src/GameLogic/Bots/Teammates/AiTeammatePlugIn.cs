@@ -17,6 +17,7 @@ using MUnique.OpenMU.GameLogic.Offline;
 using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.PlugIns.PeriodicTasks;
 using MUnique.OpenMU.GameLogic.Views;
+using MUnique.OpenMU.Persistence;
 using MUnique.OpenMU.Persistence.Teammates;
 using MUnique.OpenMU.PlugIns;
 using Nito.AsyncEx;
@@ -83,6 +84,7 @@ public sealed class AiTeammatePlugIn
     private readonly ITeammateBrain? _brain;
     private readonly ITeammateRepository _repository;
     private readonly ConcurrentDictionary<Guid, TeammateMind> _minds = new();
+    private readonly TeammateMemories _memories;
     private readonly AsyncLock _loadLock = new();
     private readonly ConcurrentDictionary<IGameContext, DateTime> _nextChecks = new();
     private bool _isLoaded;
@@ -107,6 +109,7 @@ public sealed class AiTeammatePlugIn
     {
         this._brain = brain;
         this._repository = repository ?? new InMemoryTeammateRepository();
+        this._memories = new TeammateMemories(this._repository, () => this._minds.Values.Select(mind => mind.Profile));
     }
 
     /// <inheritdoc />
@@ -353,11 +356,12 @@ public sealed class AiTeammatePlugIn
     }
 
     /// <summary>
-    /// Makes a bot of the party the teammate of the player. If they were friends before, it still remembers everything.
+    /// Makes a bot of the party the teammate of the player. If they were friends before, it still remembers everything. An old
+    /// friend can be another bot each time, and one bot can be several old friends, one after the other.
     /// </summary>
     /// <param name="friend">The player.</param>
     /// <param name="botName">The name of the bot.</param>
-    /// <param name="oldFriend">The old friend who the teammate is from now on; <c>null</c>, if that doesn't change.</param>
+    /// <param name="oldFriend">The old friend who the teammate is from now on; <c>null</c>, if it's the same as the last time.</param>
     /// <returns>The teammate; <c>null</c>, if there is no such bot in the party.</returns>
     internal async ValueTask<OfflinePlayer?> AdoptAsync(Player friend, string botName, OldFriend? oldFriend = null)
     {
@@ -371,7 +375,14 @@ public sealed class AiTeammatePlugIn
         }
 
         await this.LoadAsync().ConfigureAwait(false);
-        var mind = this._minds.Values.FirstOrDefault(m => m.Profile.FriendId == friendCharacter.Id && m.Profile.TeammateId == character.Id);
+        var minds = this._minds.Values
+            .Where(m => m.Profile.FriendId == friendCharacter.Id && m.Profile.TeammateId == character.Id)
+            .OrderByDescending(m => m.Profile.LastAdoptedAt)
+            .ToList();
+        var mind = oldFriend is null
+            ? minds.FirstOrDefault()
+            : minds.FirstOrDefault(m => string.Equals(m.Profile.OldFriendName, oldFriend.Name, StringComparison.OrdinalIgnoreCase))
+              ?? minds.FirstOrDefault(m => m.Profile.OldFriendName.Length == 0);
         if (mind?.Profile.IsActive != true)
         {
             await this.LeaveAsync(friend).ConfigureAwait(false);
@@ -384,10 +395,16 @@ public sealed class AiTeammatePlugIn
                 FriendId = friendCharacter.Id,
                 AdoptedAt = DateTime.UtcNow,
             },
-            this._repository);
+            this._repository,
+            this._memories);
         mind.Profile.TeammateName = teammate.Name;
         mind.Profile.FriendName = friend.Name;
+        mind.Profile.FriendAccountId = friend.Account?.GetId() ?? Guid.Empty;
+        mind.Profile.LastAdoptedAt = DateTime.UtcNow;
         mind.Profile.IsActive = true;
+
+        // The choices are about the character, and not about the person who plays it.
+        mind.Profile.Choices = TeammateMind.WriteChoices(BotChoices.Get(teammate.Name));
         if (oldFriend is not null)
         {
             mind.Profile.OldFriendName = oldFriend.Name;
@@ -396,13 +413,13 @@ public sealed class AiTeammatePlugIn
 
         await this._repository.SaveProfileAsync(mind.Profile).ConfigureAwait(false);
         this._minds[mind.Profile.Id] = mind;
+        await this._memories.RefreshAsync(mind.Profile).ConfigureAwait(false);
 
         // It should be there the next time, too.
         await BotRegularTeam.AddAsync(friend, [teammate]).ConfigureAwait(false);
         this._brainPausedUntilUtc = DateTime.MinValue;
         this._isFailureReported = false;
-        var text = oldFriend is null ? nameof(PlugInResources.AiTeammate_Adopted) : nameof(PlugInResources.AiTeammate_Reunited);
-        await this.TellAsync(new Pair(mind, teammate, friend), TeammateOccasionKind.Adopted, text, false, friend.Name).ConfigureAwait(false);
+        await this.TellAsync(new Pair(mind, teammate, friend), TeammateOccasionKind.Adopted, await PrepareGreetingAsync(mind, teammate, friend).ConfigureAwait(false), false, friend.Name).ConfigureAwait(false);
         return teammate;
     }
 
@@ -496,7 +513,7 @@ public sealed class AiTeammatePlugIn
 
         foreach (var profile in (await this._repository.GetProfilesAsync().ConfigureAwait(false)).OrderBy(profile => profile.IsActive))
         {
-            this._minds[profile.Id] = new TeammateMind(profile, this._repository);
+            this._minds[profile.Id] = new TeammateMind(profile, this._repository, this._memories);
             if (TeammateMind.ReadChoices(profile) is { } choices && choices != new BotChoices())
             {
                 BotChoices.Set(profile.TeammateName, choices);
@@ -504,6 +521,34 @@ public sealed class AiTeammatePlugIn
         }
 
         this._isLoaded = true;
+    }
+
+    /// <summary>
+    /// Finds out what the greeting is about. An old friend remembers with which characters they play from now on.
+    /// </summary>
+    /// <returns>The name of the text.</returns>
+    private static async ValueTask<string> PrepareGreetingAsync(TeammateMind mind, OfflinePlayer teammate, Player friend)
+    {
+        if (mind.Profile.OldFriendName.Length == 0)
+        {
+            return nameof(PlugInResources.AiTeammate_Adopted);
+        }
+
+        var memory = await mind.GetMemoryAsync().ConfigureAwait(false);
+        var isNew = memory.Count == 0;
+        var characters = TeammateTexts.Get(
+            nameof(PlugInResources.AiTeammate_Characters),
+            friend.Culture,
+            teammate.Name,
+            TeammateFacts.GetClassName(teammate, friend.Culture),
+            friend.Name,
+            TeammateFacts.GetClassName(friend, friend.Culture));
+        if (!memory.Contains(characters, DateTime.MinValue))
+        {
+            await mind.RememberEventAsync(characters).ConfigureAwait(false);
+        }
+
+        return isNew ? nameof(PlugInResources.AiTeammate_Reunited) : nameof(PlugInResources.AiTeammate_BackAgain);
     }
 
     private static bool HasTimeToTalk(Player player)
@@ -579,7 +624,8 @@ public sealed class AiTeammatePlugIn
     /// </summary>
     private ValueTask TellAsync(Pair pair, string kind, string textName, bool isMemorable = false, params object?[] arguments)
     {
-        if (!HasTimeToTalk(pair.Friend) || !HasTimeToTalk(pair.Teammate))
+        // Whoever was just chosen always says hello, because the player waits for it.
+        if (kind != TeammateOccasionKind.Adopted && (!HasTimeToTalk(pair.Friend) || !HasTimeToTalk(pair.Teammate)))
         {
             return ValueTask.CompletedTask;
         }
@@ -618,15 +664,18 @@ public sealed class AiTeammatePlugIn
     private async ValueTask UpdateNamesAsync(Pair pair)
     {
         var profile = pair.Mind.Profile;
-        if (profile.TeammateName == pair.Teammate.Name && profile.FriendName == pair.Friend.Name)
+        var accountId = pair.Friend.Account?.GetId() ?? Guid.Empty;
+        if (profile.TeammateName == pair.Teammate.Name && profile.FriendName == pair.Friend.Name && profile.FriendAccountId == accountId)
         {
             return;
         }
 
+        profile.FriendAccountId = accountId;
         BotChoices.Set(pair.Teammate.Name, TeammateMind.ReadChoices(profile));
         profile.TeammateName = pair.Teammate.Name;
         profile.FriendName = pair.Friend.Name;
         await this._repository.SaveProfileAsync(profile).ConfigureAwait(false);
+        await this._memories.RefreshAsync(profile).ConfigureAwait(false);
     }
 
     /// <summary>
