@@ -54,6 +54,7 @@
     <ProjectReference Include="..\..\src\GameLogic\MUnique.OpenMU.GameLogic.csproj" />
     <ProjectReference Include="..\..\src\GuildServer\MUnique.OpenMU.GuildServer.csproj" />
     <ProjectReference Include="..\..\src\LoginServer\MUnique.OpenMU.LoginServer.csproj" />
+    <ProjectReference Include="..\..\src\TeammateBrain\MUnique.OpenMU.TeammateBrain.csproj" />
   </ItemGroup>
   <ItemGroup>
     <None Update="Mcp/tools.json" CopyToOutputDirectory="PreserveNewest" />

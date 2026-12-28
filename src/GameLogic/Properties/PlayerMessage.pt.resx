@@ -1690,4 +1690,40 @@ Extensões de inventário: {18}</value>
   <data name="CastleSiegeInProgress" xml:space="preserve">
     <value>Castle Siege está em andamento.</value>
   </data>
+  <data name="AdoptDoneFormat" xml:space="preserve">
+    <value>{0} agora é seu companheiro com IA. Fale no chat do grupo (~) ou em privado. Ele vai lembrar de tudo o que vocês disserem.</value>
+  </data>
+  <data name="AdoptNotInPartyFormat" xml:space="preserve">
+    <value>Não há nenhum jogador controlado pelo computador chamado {0} no seu grupo. Chame alguns com /team primeiro.</value>
+  </data>
+  <data name="AdoptNone" xml:space="preserve">
+    <value>Você não tem um companheiro com IA. Use /adopt [nome] com um jogador controlado pelo computador do seu grupo.</value>
+  </data>
+  <data name="AdoptEndedFormat" xml:space="preserve">
+    <value>{0} voltou a ser um companheiro comum. Nada foi esquecido: /adopt {0} continua de onde vocês pararam.</value>
+  </data>
+  <data name="AdoptStatusFormat" xml:space="preserve">
+    <value>Seu companheiro com IA é {0}, com {1} lembranças.</value>
+  </data>
+  <data name="AdoptBrainReachableFormat" xml:space="preserve">
+    <value>O cérebro em {0} está conectado.</value>
+  </data>
+  <data name="AdoptBrainMissingFormat" xml:space="preserve">
+    <value>Não há nenhum cérebro em {0}. Inicie-o e use /adopt de novo.</value>
+  </data>
+  <data name="AdoptBrainUnreachableFormat" xml:space="preserve">
+    <value>O cérebro de {0} em {1} não responde. Até lá, {0} fala como os outros.</value>
+  </data>
+  <data name="AdoptNotActive" xml:space="preserve">
+    <value>Os companheiros com IA estão desativados neste servidor.</value>
+  </data>
+  <data name="AdoptOldFriendFormat" xml:space="preserve">
+    <value>{0} agora é seu velho amigo {1}. Fale no chat do grupo (~) ou em privado.</value>
+  </data>
+  <data name="AdoptOldFriendUnknownFormat" xml:space="preserve">
+    <value>O cérebro não sabe nada sobre {0}. Escreva primeiro sobre esse amigo e tente de novo.</value>
+  </data>
+  <data name="AdoptOldFriendStatusFormat" xml:space="preserve">
+    <value>{0} é seu velho amigo {1}.</value>
+  </data>
 </root>

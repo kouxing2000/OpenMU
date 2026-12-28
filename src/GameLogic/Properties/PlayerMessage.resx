@@ -1690,4 +1690,40 @@ Inventory Extensions: {18}</value>
   <data name="CastleSiegeInProgress" xml:space="preserve">
     <value>Castle Siege is in progress.</value>
   </data>
+  <data name="AdoptDoneFormat" xml:space="preserve">
+    <value>{0} is your AI teammate from now on. Just talk in the party chat (~) or whisper. Everything you say is remembered.</value>
+  </data>
+  <data name="AdoptNotInPartyFormat" xml:space="preserve">
+    <value>There is no computer-controlled player named {0} in your party. Call some with /team first.</value>
+  </data>
+  <data name="AdoptNone" xml:space="preserve">
+    <value>You have no AI teammate. Use /adopt [name] with a computer-controlled player of your party.</value>
+  </data>
+  <data name="AdoptEndedFormat" xml:space="preserve">
+    <value>{0} is an ordinary teammate again. Nothing is forgotten: /adopt {0} continues where you stopped.</value>
+  </data>
+  <data name="AdoptStatusFormat" xml:space="preserve">
+    <value>Your AI teammate is {0}, with {1} things in memory.</value>
+  </data>
+  <data name="AdoptBrainReachableFormat" xml:space="preserve">
+    <value>The brain at {0} is connected.</value>
+  </data>
+  <data name="AdoptBrainMissingFormat" xml:space="preserve">
+    <value>There is no brain at {0}. Start it, then use /adopt again.</value>
+  </data>
+  <data name="AdoptBrainUnreachableFormat" xml:space="preserve">
+    <value>The brain of {0} at {1} does not answer. Until it does, {0} talks like the others.</value>
+  </data>
+  <data name="AdoptNotActive" xml:space="preserve">
+    <value>AI teammates are switched off on this server.</value>
+  </data>
+  <data name="AdoptOldFriendFormat" xml:space="preserve">
+    <value>{0} is your old friend {1} from now on. Just talk in the party chat (~) or whisper.</value>
+  </data>
+  <data name="AdoptOldFriendUnknownFormat" xml:space="preserve">
+    <value>The brain knows nothing about {0}. Write about this friend first, then try again.</value>
+  </data>
+  <data name="AdoptOldFriendStatusFormat" xml:space="preserve">
+    <value>{0} is your old friend {1}.</value>
+  </data>
 </root>

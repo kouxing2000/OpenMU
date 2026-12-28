@@ -22,6 +22,7 @@ using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.Discord;
 using MUnique.OpenMU.FriendServer;
 using MUnique.OpenMU.GameLogic;
+using MUnique.OpenMU.GameLogic.Bots.Teammates;
 using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.PlugIns.GameEvents;
 using MUnique.OpenMU.GameLogic.TestActors;
@@ -36,12 +37,15 @@ using MUnique.OpenMU.Persistence.AdminAuth;
 using MUnique.OpenMU.Persistence.EntityFramework;
 using MUnique.OpenMU.Persistence.EntityFramework.AdminAuth;
 using MUnique.OpenMU.Persistence.EntityFramework.Json;
+using MUnique.OpenMU.Persistence.EntityFramework.Teammates;
 using MUnique.OpenMU.Persistence.Initialization;
 using MUnique.OpenMU.Persistence.Initialization.Updates;
 using MUnique.OpenMU.Persistence.Initialization.Version075;
 using MUnique.OpenMU.Persistence.InMemory;
+using MUnique.OpenMU.Persistence.Teammates;
 using MUnique.OpenMU.PlugIns;
 using MUnique.OpenMU.Startup.TestActors;
+using MUnique.OpenMU.TeammateBrain;
 using MUnique.OpenMU.Telemetry;
 using MUnique.OpenMU.Web.AdminPanel;
 using MUnique.OpenMU.Web.AdminPanel.API;
@@ -434,6 +438,8 @@ internal sealed class Program : IDisposable
             .AddSingleton<IGuildServerAdministration>(s => (GuildServer)s.GetRequiredService<IGuildServer>())
             .AddSingleton<IFriendServer, FriendServer>()
             .AddDiscordIntegration(builder.Configuration.GetSection(DiscordSettings.SectionName), () => ServerTimeZone)
+            .AddSingleton<ITeammateBrain, McpTeammateBrain>()
+            .AddSingleton<ITeammateRepository>(_ => args.Contains("-demo") ? new InMemoryTeammateRepository() : new TeammateRepository())
             .AddSingleton<IGameEventListener, GameEventPlugInListener>()
             .AddSingleton<ChatServer>()
             .AddSingleton<IChatServer>(s => s.GetService<ChatServer>()!)

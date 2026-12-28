@@ -1543,4 +1543,40 @@
   <data name="DuelFailedByTooLowLevel" xml:space="preserve">
     <value>无法开始决斗，有一方的等级太低。</value>
   </data>
+  <data name="AdoptDoneFormat" xml:space="preserve">
+    <value>{0} 现在是你的 AI 队友了。在队伍频道（~）里或者私聊直接说话就行，你们聊的他都会记住。</value>
+  </data>
+  <data name="AdoptNotInPartyFormat" xml:space="preserve">
+    <value>你的队伍里没有叫 {0} 的电脑玩家。先用 /team 召来队友。</value>
+  </data>
+  <data name="AdoptNone" xml:space="preserve">
+    <value>你还没有 AI 队友。用 /adopt [名字] 选一位队伍里的电脑玩家。</value>
+  </data>
+  <data name="AdoptEndedFormat" xml:space="preserve">
+    <value>{0} 恢复成普通队友了。记忆都还在，用 /adopt {0} 可以接着聊。</value>
+  </data>
+  <data name="AdoptStatusFormat" xml:space="preserve">
+    <value>你的 AI 队友是 {0}，记得 {1} 件事。</value>
+  </data>
+  <data name="AdoptBrainReachableFormat" xml:space="preserve">
+    <value>大脑已接通：{0}</value>
+  </data>
+  <data name="AdoptBrainMissingFormat" xml:space="preserve">
+    <value>连不上大脑：{0}。启动它以后，再输入 /adopt 看看。</value>
+  </data>
+  <data name="AdoptBrainUnreachableFormat" xml:space="preserve">
+    <value>{0} 的大脑没有回答（{1}）。接通之前，{0} 和其他队友一样说固定的台词。</value>
+  </data>
+  <data name="AdoptNotActive" xml:space="preserve">
+    <value>服务端关掉了 AI 队友功能。</value>
+  </data>
+  <data name="AdoptOldFriendFormat" xml:space="preserve">
+    <value>{0} 现在就是你的老朋友 {1}。在队伍频道（~）里或者私聊直接说话就行。</value>
+  </data>
+  <data name="AdoptOldFriendUnknownFormat" xml:space="preserve">
+    <value>大脑里没有 {0} 的档案。先写好档案，再输入一次。</value>
+  </data>
+  <data name="AdoptOldFriendStatusFormat" xml:space="preserve">
+    <value>{0} 是你的老朋友 {1}。</value>
+  </data>
 </root>

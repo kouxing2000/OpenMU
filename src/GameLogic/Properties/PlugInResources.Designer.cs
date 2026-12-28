@@ -10148,5 +10148,203 @@ namespace MUnique.OpenMU.GameLogic.Properties {
 
         /// <summary>Gets the localized ImperialGuardianContextFactoryPlugIn_Description text.</summary>
         public static string ImperialGuardianContextFactoryPlugIn_Description => ResourceManager.GetString("ImperialGuardianContextFactoryPlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammatePlugIn_Name text.</summary>
+        public static string AiTeammatePlugIn_Name => ResourceManager.GetString("AiTeammatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammatePlugIn_Description text.</summary>
+        public static string AiTeammatePlugIn_Description => ResourceManager.GetString("AiTeammatePlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammateConfiguration_BrainAddress_Name text.</summary>
+        public static string AiTeammateConfiguration_BrainAddress_Name => ResourceManager.GetString("AiTeammateConfiguration_BrainAddress_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammateConfiguration_BrainAddress_Description text.</summary>
+        public static string AiTeammateConfiguration_BrainAddress_Description => ResourceManager.GetString("AiTeammateConfiguration_BrainAddress_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammateConfiguration_AnswerTimeout_Name text.</summary>
+        public static string AiTeammateConfiguration_AnswerTimeout_Name => ResourceManager.GetString("AiTeammateConfiguration_AnswerTimeout_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammateConfiguration_AnswerTimeout_Description text.</summary>
+        public static string AiTeammateConfiguration_AnswerTimeout_Description => ResourceManager.GetString("AiTeammateConfiguration_AnswerTimeout_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammateConfiguration_RemarkInterval_Name text.</summary>
+        public static string AiTeammateConfiguration_RemarkInterval_Name => ResourceManager.GetString("AiTeammateConfiguration_RemarkInterval_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammateConfiguration_RemarkInterval_Description text.</summary>
+        public static string AiTeammateConfiguration_RemarkInterval_Description => ResourceManager.GetString("AiTeammateConfiguration_RemarkInterval_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammateConfiguration_QuietTime_Name text.</summary>
+        public static string AiTeammateConfiguration_QuietTime_Name => ResourceManager.GetString("AiTeammateConfiguration_QuietTime_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammateConfiguration_QuietTime_Description text.</summary>
+        public static string AiTeammateConfiguration_QuietTime_Description => ResourceManager.GetString("AiTeammateConfiguration_QuietTime_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammateConfiguration_RecentLines_Name text.</summary>
+        public static string AiTeammateConfiguration_RecentLines_Name => ResourceManager.GetString("AiTeammateConfiguration_RecentLines_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammateConfiguration_RecentLines_Description text.</summary>
+        public static string AiTeammateConfiguration_RecentLines_Description => ResourceManager.GetString("AiTeammateConfiguration_RecentLines_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammateConfiguration_RelatedLines_Name text.</summary>
+        public static string AiTeammateConfiguration_RelatedLines_Name => ResourceManager.GetString("AiTeammateConfiguration_RelatedLines_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammateConfiguration_RelatedLines_Description text.</summary>
+        public static string AiTeammateConfiguration_RelatedLines_Description => ResourceManager.GetString("AiTeammateConfiguration_RelatedLines_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammateConfiguration_Notes_Name text.</summary>
+        public static string AiTeammateConfiguration_Notes_Name => ResourceManager.GetString("AiTeammateConfiguration_Notes_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammateConfiguration_Notes_Description text.</summary>
+        public static string AiTeammateConfiguration_Notes_Description => ResourceManager.GetString("AiTeammateConfiguration_Notes_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammateConfiguration_Personality_Name text.</summary>
+        public static string AiTeammateConfiguration_Personality_Name => ResourceManager.GetString("AiTeammateConfiguration_Personality_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammateConfiguration_Personality_Description text.</summary>
+        public static string AiTeammateConfiguration_Personality_Description => ResourceManager.GetString("AiTeammateConfiguration_Personality_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized AdoptChatCommandPlugIn_Name text.</summary>
+        public static string AdoptChatCommandPlugIn_Name => ResourceManager.GetString("AdoptChatCommandPlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized AdoptChatCommandPlugIn_Description text.</summary>
+        public static string AdoptChatCommandPlugIn_Description => ResourceManager.GetString("AdoptChatCommandPlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_Instructions text.</summary>
+        public static string AiTeammate_Instructions => ResourceManager.GetString("AiTeammate_Instructions", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_Personality1 text.</summary>
+        public static string AiTeammate_Personality1 => ResourceManager.GetString("AiTeammate_Personality1", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_Personality2 text.</summary>
+        public static string AiTeammate_Personality2 => ResourceManager.GetString("AiTeammate_Personality2", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_Personality3 text.</summary>
+        public static string AiTeammate_Personality3 => ResourceManager.GetString("AiTeammate_Personality3", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_Personality4 text.</summary>
+        public static string AiTeammate_Personality4 => ResourceManager.GetString("AiTeammate_Personality4", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_Personality5 text.</summary>
+        public static string AiTeammate_Personality5 => ResourceManager.GetString("AiTeammate_Personality5", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_Personality6 text.</summary>
+        public static string AiTeammate_Personality6 => ResourceManager.GetString("AiTeammate_Personality6", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_AncientItem text.</summary>
+        public static string AiTeammate_AncientItem => ResourceManager.GetString("AiTeammate_AncientItem", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_ExcellentItem text.</summary>
+        public static string AiTeammate_ExcellentItem => ResourceManager.GetString("AiTeammate_ExcellentItem", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_Strength text.</summary>
+        public static string AiTeammate_Strength => ResourceManager.GetString("AiTeammate_Strength", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_Agility text.</summary>
+        public static string AiTeammate_Agility => ResourceManager.GetString("AiTeammate_Agility", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_Vitality text.</summary>
+        public static string AiTeammate_Vitality => ResourceManager.GetString("AiTeammate_Vitality", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_Energy text.</summary>
+        public static string AiTeammate_Energy => ResourceManager.GetString("AiTeammate_Energy", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_Command text.</summary>
+        public static string AiTeammate_Command => ResourceManager.GetString("AiTeammate_Command", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_BuildDecision text.</summary>
+        public static string AiTeammate_BuildDecision => ResourceManager.GetString("AiTeammate_BuildDecision", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_BuildNote text.</summary>
+        public static string AiTeammate_BuildNote => ResourceManager.GetString("AiTeammate_BuildNote", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_OnlySupporterNote text.</summary>
+        public static string AiTeammate_OnlySupporterNote => ResourceManager.GetString("AiTeammate_OnlySupporterNote", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_SupporterBuild text.</summary>
+        public static string AiTeammate_SupporterBuild => ResourceManager.GetString("AiTeammate_SupporterBuild", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_WeaponsDecision text.</summary>
+        public static string AiTeammate_WeaponsDecision => ResourceManager.GetString("AiTeammate_WeaponsDecision", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_TwoWeapons text.</summary>
+        public static string AiTeammate_TwoWeapons => ResourceManager.GetString("AiTeammate_TwoWeapons", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_Shield text.</summary>
+        public static string AiTeammate_Shield => ResourceManager.GetString("AiTeammate_Shield", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_OutfitDecision text.</summary>
+        public static string AiTeammate_OutfitDecision => ResourceManager.GetString("AiTeammate_OutfitDecision", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_SetOutfit text.</summary>
+        public static string AiTeammate_SetOutfit => ResourceManager.GetString("AiTeammate_SetOutfit", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_MixedOutfit text.</summary>
+        public static string AiTeammate_MixedOutfit => ResourceManager.GetString("AiTeammate_MixedOutfit", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_PracticalOutfit text.</summary>
+        public static string AiTeammate_PracticalOutfit => ResourceManager.GetString("AiTeammate_PracticalOutfit", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_ArmorSetDecision text.</summary>
+        public static string AiTeammate_ArmorSetDecision => ResourceManager.GetString("AiTeammate_ArmorSetDecision", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_JewelryDecision text.</summary>
+        public static string AiTeammate_JewelryDecision => ResourceManager.GetString("AiTeammate_JewelryDecision", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_Decided text.</summary>
+        public static string AiTeammate_Decided => ResourceManager.GetString("AiTeammate_Decided", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_Adopted text.</summary>
+        public static string AiTeammate_Adopted => ResourceManager.GetString("AiTeammate_Adopted", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_MetAgain text.</summary>
+        public static string AiTeammate_MetAgain => ResourceManager.GetString("AiTeammate_MetAgain", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_Quiet text.</summary>
+        public static string AiTeammate_Quiet => ResourceManager.GetString("AiTeammate_Quiet", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_LevelUp text.</summary>
+        public static string AiTeammate_LevelUp => ResourceManager.GetString("AiTeammate_LevelUp", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_FriendLevelUp text.</summary>
+        public static string AiTeammate_FriendLevelUp => ResourceManager.GetString("AiTeammate_FriendLevelUp", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_Died text.</summary>
+        public static string AiTeammate_Died => ResourceManager.GetString("AiTeammate_Died", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_FriendDied text.</summary>
+        public static string AiTeammate_FriendDied => ResourceManager.GetString("AiTeammate_FriendDied", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_RareDrop text.</summary>
+        public static string AiTeammate_RareDrop => ResourceManager.GetString("AiTeammate_RareDrop", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_BossNearby text.</summary>
+        public static string AiTeammate_BossNearby => ResourceManager.GetString("AiTeammate_BossNearby", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_EventOpen text.</summary>
+        public static string AiTeammate_EventOpen => ResourceManager.GetString("AiTeammate_EventOpen", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_EventFinished text.</summary>
+        public static string AiTeammate_EventFinished => ResourceManager.GetString("AiTeammate_EventFinished", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_NewGear text.</summary>
+        public static string AiTeammate_NewGear => ResourceManager.GetString("AiTeammate_NewGear", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_NewWings text.</summary>
+        public static string AiTeammate_NewWings => ResourceManager.GetString("AiTeammate_NewWings", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_FriendNewGear text.</summary>
+        public static string AiTeammate_FriendNewGear => ResourceManager.GetString("AiTeammate_FriendNewGear", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_WearableSet text.</summary>
+        public static string AiTeammate_WearableSet => ResourceManager.GetString("AiTeammate_WearableSet", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_LaterSet text.</summary>
+        public static string AiTeammate_LaterSet => ResourceManager.GetString("AiTeammate_LaterSet", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_Reunited text.</summary>
+        public static string AiTeammate_Reunited => ResourceManager.GetString("AiTeammate_Reunited", resourceCulture)!;
+
+        /// <summary>Gets the localized AiTeammate_Background text.</summary>
+        public static string AiTeammate_Background => ResourceManager.GetString("AiTeammate_Background", resourceCulture)!;
     }
 }

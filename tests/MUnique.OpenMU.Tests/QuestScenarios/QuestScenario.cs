@@ -93,8 +93,9 @@ public sealed class QuestScenario : IAsyncDisposable
     /// <param name="prepareCharacter">Prepares the character before it enters the world, e.g. its stats or money.</param>
     /// <param name="seed">The seed of the drops. The same seed gives the same drops.</param>
     /// <param name="guildServer">The guild server, by default one without any guilds.</param>
+    /// <param name="services">The services for the plugins, by default none.</param>
     /// <returns>The scenario.</returns>
-    public static async ValueTask<QuestScenario> CreateAsync(byte characterClassNumber, short level, Action<Character>? prepareCharacter = null, int seed = 1, IGuildServer? guildServer = null)
+    public static async ValueTask<QuestScenario> CreateAsync(byte characterClassNumber, short level, Action<Character>? prepareCharacter = null, int seed = 1, IGuildServer? guildServer = null, IServiceProvider? services = null)
     {
         var (contextProvider, configuration) = await Season6Data.Task.ConfigureAwait(false);
         var dropGenerator = new DefaultDropGenerator(configuration, new SeededRandomizer(seed));
@@ -113,7 +114,7 @@ public sealed class QuestScenario : IAsyncDisposable
             contextProvider,
             new WithoutMonstersMapInitializer(mapInitializer),
             NullLoggerFactory.Instance,
-            new PlugInManager(configuration.PlugInConfigurations.ToList(), NullLoggerFactory.Instance, null, null),
+            new PlugInManager(configuration.PlugInConfigurations.ToList(), NullLoggerFactory.Instance, services, null),
             dropGenerator,
             new ConfigurationChangeMediator());
         mapInitializer.PlugInManager = gameContext.PlugInManager;

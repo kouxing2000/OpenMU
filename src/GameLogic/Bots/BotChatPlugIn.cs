@@ -10,6 +10,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Threading;
 using MUnique.OpenMU.GameLogic.Attributes;
+using MUnique.OpenMU.GameLogic.Bots.Teammates;
 using MUnique.OpenMU.GameLogic.MiniGames;
 using MUnique.OpenMU.GameLogic.NPC;
 using MUnique.OpenMU.GameLogic.Offline;
@@ -427,7 +428,8 @@ public class BotChatPlugIn
         if (this.Configuration is not { WhisperReplyChancePercent: > 0 } configuration
             || messageType is not (ChatMessageType.Normal or ChatMessageType.Party)
             || sender is OfflinePlayer
-            || sender.SelectedCharacter?.Name is not { } senderName)
+            || sender.SelectedCharacter?.Name is not { } senderName
+            || AiTeammatePlugIn.WillAnswer(sender, message, messageType))
         {
             return;
         }
@@ -501,7 +503,7 @@ public class BotChatPlugIn
     {
         // The bot has no trade window, so the request goes nowhere - the bot says why.
         if (this.Configuration is { } configuration
-            && IsBot(partner)
+            && IsAnyBot(partner)
             && requester is not OfflinePlayer)
         {
             this.DeclineLater(partner, requester, configuration, configuration.TradeDeclineLines, null);
@@ -516,7 +518,7 @@ public class BotChatPlugIn
         // A bot never answered a duel request, which left the challenger waiting in vain: it refuses,
         // like a player clicking "no", and says why.
         if (this.Configuration is { } configuration
-            && IsBot(target)
+            && IsAnyBot(target)
             && requester is not OfflinePlayer)
         {
             this.DeclineLater(target, requester, configuration, configuration.DuelDeclineLines, () => RefuseDuelAsync(target, requester));
@@ -882,7 +884,20 @@ public class BotChatPlugIn
     /// <returns>The throttle.</returns>
     internal BotChatThrottle GetThrottle(IGameContext gameContext) => this._throttles.GetOrCreateValue(gameContext);
 
-    private static bool IsBot(Player player) => player is OfflinePlayer && player.Account?.IsBot == true;
+    /// <summary>
+    /// Determines whether the monster is one of the configured remarkable ones.
+    /// </summary>
+    /// <param name="number">The number of the monster.</param>
+    /// <returns><c>true</c>, if it is.</returns>
+    internal bool IsNotableMonster(short number) => this.Configuration is { } configuration && this.IsNotableMonster(number, configuration);
+
+    /// <summary>
+    /// Determines whether the player is a bot which talks with the lines of this plugin. A teammate with a brain has its own
+    /// words, see <see cref="AiTeammatePlugIn"/>.
+    /// </summary>
+    private static bool IsBot(Player player) => IsAnyBot(player) && !AiTeammatePlugIn.SpeaksForItself(player);
+
+    private static bool IsAnyBot(Player player) => player is OfflinePlayer && player.Account?.IsBot == true;
 
     private static IEnumerable<(MiniGameType Type, string Keywords)> GetPartyEventKeywords(BotChatConfiguration configuration) =>
     [

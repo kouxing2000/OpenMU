@@ -957,6 +957,35 @@ post chances are 30 % by default, so not every opened event or invasion gets a
 post. Bots post only while the `/post` command is enabled on the server, and
 their messages look exactly like a player's post.
 
+### Talking with a language model
+
+One bot in the party of a player can become its *AI teammate*: `/adopt [name]`. As long as the program
+of the player which asks the language model - its *brain* - is running, this bot has its own words
+instead of the prepared lines above.
+
+- **It answers** what its player says to the party, whispers to it, or says within 12 tiles, unless the
+  message names another bot. The others leave the answer to it.
+- **It remembers** every line, together with milestones, deaths, rare drops and finished events, in the
+  schema `teammate` of the database. With each question, the brain gets its notes, the latest lines, and
+  older ones about the same topic.
+- **It comments** on such events on its own, at most every 3 minutes, and starts a conversation when
+  nobody said anything for 10 minutes. It stays silent while one of the two has less than 35 % health.
+- **It can be convinced.** Its build, shield or second weapon, the way it chooses its armor, its favourite
+  set and the excellent option of its jewelry otherwise follow from its name. These it can change, and it
+  does so the next time it spends points or goes shopping. It only gets the options which exist for its
+  class and level, and what it answers beyond that is ignored.
+
+With `/adopt [name] [old friend]`, the bot is somebody whom the player knew: the brain returns what the player
+wrote about this friend, and the bot has it in mind from the first word on.
+
+Everything else stays the job of the bot, so a slow or missing brain never disturbs the game: after a
+failure, the bot talks like the others for a minute. `/adopt` shows who the teammate is and whether the
+brain can be reached, and `/adopt off` ends it, without forgetting anything. The plugin *AI teammate*
+has the address of the brain, the intervals, and the personality.
+
+The server never gets a key for the language model. How to write a brain is described in the
+[Readme of the project TeammateBrain](https://github.com/MUnique/OpenMU/blob/master/src/TeammateBrain/Readme.md).
+
 ### Keeping itself alive
 
 The engine's attribute system is not thread-safe, and a lost race can corrupt a

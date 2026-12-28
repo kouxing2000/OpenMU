@@ -4698,5 +4698,113 @@ namespace MUnique.OpenMU.GameLogic.Properties {
                 return ResourceManager.GetString("SiegeUsage", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to {0} is your AI teammate from now on. Just talk in the party chat (~) or whisper. Everything you say is remembered..
+        /// </summary>
+        public static string AdoptDoneFormat {
+            get {
+                return ResourceManager.GetString("AdoptDoneFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to There is no computer-controlled player named {0} in your party. Call some with /team first..
+        /// </summary>
+        public static string AdoptNotInPartyFormat {
+            get {
+                return ResourceManager.GetString("AdoptNotInPartyFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to You have no AI teammate. Use /adopt [name] with a computer-controlled player of your party..
+        /// </summary>
+        public static string AdoptNone {
+            get {
+                return ResourceManager.GetString("AdoptNone", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to {0} is an ordinary teammate again. Nothing is forgotten: /adopt {0} continues where you stopped..
+        /// </summary>
+        public static string AdoptEndedFormat {
+            get {
+                return ResourceManager.GetString("AdoptEndedFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Your AI teammate is {0}, with {1} things in memory..
+        /// </summary>
+        public static string AdoptStatusFormat {
+            get {
+                return ResourceManager.GetString("AdoptStatusFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The brain at {0} is connected..
+        /// </summary>
+        public static string AdoptBrainReachableFormat {
+            get {
+                return ResourceManager.GetString("AdoptBrainReachableFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to There is no brain at {0}. Start it, then use /adopt again..
+        /// </summary>
+        public static string AdoptBrainMissingFormat {
+            get {
+                return ResourceManager.GetString("AdoptBrainMissingFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The brain of {0} at {1} does not answer. Until it does, {0} talks like the others..
+        /// </summary>
+        public static string AdoptBrainUnreachableFormat {
+            get {
+                return ResourceManager.GetString("AdoptBrainUnreachableFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to AI teammates are switched off on this server..
+        /// </summary>
+        public static string AdoptNotActive {
+            get {
+                return ResourceManager.GetString("AdoptNotActive", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to {0} is your old friend {1} from now on. Just talk in the party chat (~) or whisper..
+        /// </summary>
+        public static string AdoptOldFriendFormat {
+            get {
+                return ResourceManager.GetString("AdoptOldFriendFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The brain knows nothing about {0}. Write about this friend first, then try again..
+        /// </summary>
+        public static string AdoptOldFriendUnknownFormat {
+            get {
+                return ResourceManager.GetString("AdoptOldFriendUnknownFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to {0} is your old friend {1}..
+        /// </summary>
+        public static string AdoptOldFriendStatusFormat {
+            get {
+                return ResourceManager.GetString("AdoptOldFriendStatusFormat", resourceCulture);
+            }
+        }
     }
 }

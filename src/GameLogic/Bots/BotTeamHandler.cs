@@ -4,6 +4,7 @@
 
 namespace MUnique.OpenMU.GameLogic.Bots;
 
+using MUnique.OpenMU.GameLogic.Bots.Teammates;
 using MUnique.OpenMU.GameLogic.MuHelper;
 using MUnique.OpenMU.GameLogic.Offline;
 using Nito.AsyncEx;
@@ -152,6 +153,8 @@ internal static class BotTeamHandler
         bot.IsTeamMember = true;
         if (leader.Party is { } party && await party.AddAsync(bot).ConfigureAwait(false))
         {
+            // The others don't greet every time the team comes back, but a friend does.
+            AiTeammatePlugIn.Get(leader.GameContext)?.BotJoinedParty(bot, leader);
             return true;
         }
 

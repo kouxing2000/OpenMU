@@ -60,6 +60,7 @@
     <Project Path="GameServer/MUnique.OpenMU.GameServer.csproj" />
     <Project Path="GuildServer/MUnique.OpenMU.GuildServer.csproj" />
     <Project Path="LoginServer/MUnique.OpenMU.LoginServer.csproj" />
+    <Project Path="TeammateBrain/MUnique.OpenMU.TeammateBrain.csproj" />
   </Folder>
   <Folder Name="/Solution Items/">
     <File Path="../.github/workflows/docker.yml" />
