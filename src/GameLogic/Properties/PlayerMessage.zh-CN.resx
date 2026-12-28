@@ -121,10 +121,10 @@
     <value>这个服务器上还没有电脑战盟。</value>
   </data>
   <data name="BotGuildAllyFormat" xml:space="preserve">
-    <value>{0}（正义联盟）- 盟主 {1}，在线 {2} 人，平均等级 {3}</value>
+    <value>{0}（正义联盟）- 盟主 {1}，成员 {2} 人，平均等级 {3}</value>
   </data>
   <data name="BotGuildEnemyFormat" xml:space="preserve">
-    <value>{0}（邪恶联盟）- 盟主 {1}，在线 {2} 人，平均等级 {3}</value>
+    <value>{0}（邪恶联盟）- 盟主 {1}，成员 {2} 人，平均等级 {3}</value>
   </data>
   <data name="BotGuildCommandNeedsGuildMaster" xml:space="preserve">
     <value>只有盟主才能这样做。</value>
@@ -1521,6 +1521,9 @@
   </data>
   <data name="SiegeSwitchesTakenFormat" xml:space="preserve">
     <value>攻方占住了两个开关！在皇冠旁累计守住 {0} 秒就能夺城，中断不清零。</value>
+  </data>
+  <data name="SiegeTroopsAreComing" xml:space="preserve">
+    <value>双方的人正在集合，请稍等几秒。</value>
   </data>
   <data name="SiegeUsage" xml:space="preserve">
     <value>/siege 攻城，/siege defend 守城，/siege status 查看战况，/siege stop 结束。</value>

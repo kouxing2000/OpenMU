@@ -1349,10 +1349,10 @@ Extensiones de inventario: {18}</value>
     <value>Todavía no hay guilds de bots en este servidor.</value>
   </data>
   <data name="BotGuildAllyFormat" xml:space="preserve">
-    <value>{0} (Alianza de la Justicia) - maestro {1}, {2} miembros en el juego, nivel medio {3}</value>
+    <value>{0} (Alianza de la Justicia) - maestro {1}, {2} miembros, nivel medio {3}</value>
   </data>
   <data name="BotGuildEnemyFormat" xml:space="preserve">
-    <value>{0} (Alianza del Mal) - maestro {1}, {2} miembros en el juego, nivel medio {3}</value>
+    <value>{0} (Alianza del Mal) - maestro {1}, {2} miembros, nivel medio {3}</value>
   </data>
   <data name="BotGuildCommandNeedsGuildMaster" xml:space="preserve">
     <value>Solo un maestro de guild puede hacer esto.</value>
@@ -1677,6 +1677,9 @@ Extensiones de inventario: {18}</value>
   </data>
   <data name="SiegeSwitchesTakenFormat" xml:space="preserve">
     <value>Los atacantes ocupan ambos interruptores. Toman el castillo tras {0} segundos junto a la corona; las interrupciones no reinician el tiempo.</value>
+  </data>
+  <data name="SiegeTroopsAreComing" xml:space="preserve">
+    <value>Las tropas de ambos bandos se están reuniendo. Tarda unos segundos.</value>
   </data>
   <data name="SiegeUsage" xml:space="preserve">
     <value>Usa /siege para atacar el castillo, /siege defend para defenderlo, /siege status para ver la situación y /siege stop para terminarlo.</value>

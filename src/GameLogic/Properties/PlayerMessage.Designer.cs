@@ -3845,7 +3845,7 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to {0} (Justice alliance) - master {1}, {2} members in the game, average level {3}.
+        ///   Looks up a localized string similar to {0} (Justice alliance) - master {1}, {2} members, average level {3}.
         /// </summary>
         public static string BotGuildAllyFormat {
             get {
@@ -3854,7 +3854,7 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to {0} (Evil alliance) - master {1}, {2} members in the game, average level {3}.
+        ///   Looks up a localized string similar to {0} (Evil alliance) - master {1}, {2} members, average level {3}.
         /// </summary>
         public static string BotGuildEnemyFormat {
             get {
@@ -4678,6 +4678,15 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         public static string SiegeSwitchesTakenFormat {
             get {
                 return ResourceManager.GetString("SiegeSwitchesTakenFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The troops of both sides are gathering. This takes a few seconds..
+        /// </summary>
+        public static string SiegeTroopsAreComing {
+            get {
+                return ResourceManager.GetString("SiegeTroopsAreComing", resourceCulture);
             }
         }
 

@@ -67,6 +67,11 @@ internal sealed class BotGuildWarHandler
 
             var players = await this._gameContext.GetPlayersAsync().ConfigureAwait(false);
             var battle = new BotBattle(playerSide, botSide, requester, botMaster, DateTime.UtcNow);
+            if (await this.BringFightersAsync(battle, configuration).ConfigureAwait(false))
+            {
+                players = await this._gameContext.GetPlayersAsync().ConfigureAwait(false);
+            }
+
             var (playerSideReserve, botSideReserve) = await this.GetReservesAsync(battle, players).ConfigureAwait(false);
             var sizes = BotGuildWarPlanner.GetSizes(
                 1,
@@ -330,6 +335,27 @@ internal sealed class BotGuildWarHandler
             bot.Battle = battle;
             await GuildWarAnswerAction.JoinWarAsync(bot, side).ConfigureAwait(false);
         }
+    }
+
+    /// <summary>
+    /// Brings the bots which could join each side into the game.
+    /// </summary>
+    /// <returns><c>true</c>, if somebody came.</returns>
+    private async ValueTask<bool> BringFightersAsync(BotBattle battle, BotGuildConfiguration configuration)
+    {
+        if (BotPopulation.Get(this._gameContext) is not { } population)
+        {
+            return false;
+        }
+
+        var playerSideGuilds = await this.GetAlliedGuildsAsync(battle.RallyPlayer).ConfigureAwait(false);
+        var botSideGuilds = await this.GetAlliedGuildsAsync(battle.BotMaster).ConfigureAwait(false);
+        botSideGuilds.ExceptWith(playerSideGuilds);
+        var arrivals = await population.BringGuildMembersAsync(playerSideGuilds, configuration.MaximumWarFighters, GetLevelDifference).ConfigureAwait(false)
+                       + await population.BringGuildMembersAsync(botSideGuilds, configuration.MaximumWarFighters, GetLevelDifference).ConfigureAwait(false);
+        return arrivals > 0;
+
+        int GetLevelDifference(BotRosterEntry entry) => Math.Abs(entry.Level - battle.RallyPlayer.Level);
     }
 
     /// <summary>

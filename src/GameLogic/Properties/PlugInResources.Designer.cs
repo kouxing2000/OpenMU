@@ -10017,6 +10017,24 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         /// <summary>Gets the localized BotConfiguration_ExcellentJewelry_Name text.</summary>
         public static string BotConfiguration_ExcellentJewelry_Name => ResourceManager.GetString("BotConfiguration_ExcellentJewelry_Name", resourceCulture)!;
 
+        /// <summary>Gets the localized BotConfiguration_PopulationOnDemand_Description text.</summary>
+        public static string BotConfiguration_PopulationOnDemand_Description => ResourceManager.GetString("BotConfiguration_PopulationOnDemand_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized BotConfiguration_PopulationOnDemand_Name text.</summary>
+        public static string BotConfiguration_PopulationOnDemand_Name => ResourceManager.GetString("BotConfiguration_PopulationOnDemand_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized BotConfiguration_BotsPerPlayerMap_Description text.</summary>
+        public static string BotConfiguration_BotsPerPlayerMap_Description => ResourceManager.GetString("BotConfiguration_BotsPerPlayerMap_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized BotConfiguration_BotsPerPlayerMap_Name text.</summary>
+        public static string BotConfiguration_BotsPerPlayerMap_Name => ResourceManager.GetString("BotConfiguration_BotsPerPlayerMap_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized BotConfiguration_BotsPerGathering_Description text.</summary>
+        public static string BotConfiguration_BotsPerGathering_Description => ResourceManager.GetString("BotConfiguration_BotsPerGathering_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized BotConfiguration_BotsPerGathering_Name text.</summary>
+        public static string BotConfiguration_BotsPerGathering_Name => ResourceManager.GetString("BotConfiguration_BotsPerGathering_Name", resourceCulture)!;
+
         /// <summary>Gets the localized BotConfiguration_RegularTeams_Description text.</summary>
         public static string BotConfiguration_RegularTeams_Description => ResourceManager.GetString("BotConfiguration_RegularTeams_Description", resourceCulture)!;
 

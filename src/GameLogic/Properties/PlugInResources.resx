@@ -2952,6 +2952,24 @@
   <data name="BotConfiguration_ExcellentJewelry_Name" xml:space="preserve">
     <value>Excellent jewelry</value>
   </data>
+  <data name="BotConfiguration_PopulationOnDemand_Description" xml:space="preserve">
+    <value>Bots are only in the game around the players, or when they are needed for a team, a guild war, a soccer match or a castle siege. They come a few at a time and leave about two minutes after nobody needs them anymore. Only the masters of the bot guilds always stay. This takes load off the server. The presence rotation doesn't apply then.</value>
+  </data>
+  <data name="BotConfiguration_PopulationOnDemand_Name" xml:space="preserve">
+    <value>Bots only around players</value>
+  </data>
+  <data name="BotConfiguration_BotsPerPlayerMap_Description" xml:space="preserve">
+    <value>How many bots come to the map on which a player is, when bots are only around players. On a map with several floors, it's the number for the floor of the player. Their levels suit the player and the map.</value>
+  </data>
+  <data name="BotConfiguration_BotsPerPlayerMap_Name" xml:space="preserve">
+    <value>Bots per map of a player</value>
+  </data>
+  <data name="BotConfiguration_BotsPerGathering_Description" xml:space="preserve">
+    <value>The highest number of bots in the game when a player calls them with '/gather', when bots are only around players.</value>
+  </data>
+  <data name="BotConfiguration_BotsPerGathering_Name" xml:space="preserve">
+    <value>Bots per '/gather'</value>
+  </data>
   <data name="BotConfiguration_RegularTeams_Description" xml:space="preserve">
     <value>The bots which came when a character called a team for the first time come first at its next calls, too, and grow together with it. They are in the friend list of the character and don't join the team of another one. After deleting one there, somebody else comes.</value>
   </data>

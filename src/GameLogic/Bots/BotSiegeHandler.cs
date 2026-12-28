@@ -124,6 +124,7 @@ internal sealed class BotSiegeHandler
 
         var siege = new BotSiege(host, context, battle, map, field, now) { HallGuards = configuration.SiegeHallGuards };
         this.Siege = siege;
+        await this.BringBotsAsync(siege, playerAttacks, configuration).ConfigureAwait(false);
         await this.AddBotsAsync(siege, configuration).ConfigureAwait(false);
         if (siege.Orders.All(order => order.IsAttacker == playerAttacks))
         {
@@ -240,6 +241,30 @@ internal sealed class BotSiegeHandler
         return camps.GetCamp(guildId) != BotCamp.Enemy
             ? camps.EnemyLeaderGuildId
             : camps.AllyLeaderGuildId != 0 ? camps.AllyLeaderGuildId : camps.GetGuilds(BotCamp.Ally).FirstOrDefault()?.Id ?? 0;
+    }
+
+    /// <summary>
+    /// Brings the strongest bots of both sides into the game.
+    /// </summary>
+    private async ValueTask BringBotsAsync(BotSiege siege, bool playerAttacks, BotConfiguration configuration)
+    {
+        if (BotPopulation.Get(this._gameContext) is not { } population || BotCamps.Get(this._gameContext) is not { } camps)
+        {
+            return;
+        }
+
+        var start = DateTime.UtcNow;
+        await siege.Host.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.SiegeTroopsAreComing)).ConfigureAwait(false);
+        var guilds = camps.Guilds.Select(guild => guild.Id)
+            .Append(camps.AllyLeaderGuildId)
+            .Append(siege.Host.GuildStatus!.GuildId)
+            .Distinct()
+            .Select(id => (Id: id, Side: siege.Context.GetFinalGuild(id)?.Side))
+            .Where(guild => guild.Side is not (null or CastleSiegeJoinSide.None))
+            .ToLookup(guild => guild.Side != CastleSiegeJoinSide.Defense, guild => guild.Id);
+        var arrivals = await population.BringGuildMembersAsync(guilds[true].ToList(), configuration.SiegeMaximumAttackers, entry => -entry.Level).ConfigureAwait(false)
+                       + await population.BringGuildMembersAsync(guilds[false].ToList(), playerAttacks ? configuration.SiegeMaximumDefenders : configuration.SiegeMaximumAttackers, entry => -entry.Level).ConfigureAwait(false);
+        this._logger.LogInformation("{Count} bots came for the castle siege of '{Player}' after {Duration}.", arrivals, siege.HostName, DateTime.UtcNow - start);
     }
 
     private async ValueTask AddBotsAsync(BotSiege siege, BotConfiguration configuration)

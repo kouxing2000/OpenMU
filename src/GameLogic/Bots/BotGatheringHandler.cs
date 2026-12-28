@@ -46,6 +46,11 @@ internal sealed class BotGatheringHandler
     }
 
     /// <summary>
+    /// Gets the player who called the bots, or <c>null</c> if nobody did or the player left the place.
+    /// </summary>
+    public Player? Caller => this._call is { LeftUtc: null } call ? call.Player : null;
+
+    /// <summary>
     /// Determines whether bots may come to the current place of the player: a normal map, no event, no
     /// running castle siege, and no map which is forbidden for bots.
     /// </summary>
@@ -90,7 +95,10 @@ internal sealed class BotGatheringHandler
         var inPlayerParty = bots.Count(BotPartyHandler.HasHumanCompanion);
         var atWar = bots.Count(bot => bot.Gathering is not null && BotWarRules.IsAtWar(bot));
         var busy = bots.Count(bot => bot.Gathering is not null && !BotWarRules.IsAtWar(bot) && IsBusy(bot));
-        return new BotGatheringResult(true, bots.Count - inPlayerParty - atWar - busy, atWar, inPlayerParty, busy);
+        var arrivals = BotPopulation.Get(this._gameContext) is { } population && BotFeaturePlugIn.GetConfiguration(this._gameContext) is { } configuration
+            ? population.GetExpectedArrivals(configuration.BotsPerGathering)
+            : 0;
+        return new BotGatheringResult(true, bots.Count - inPlayerParty - atWar - busy + arrivals, atWar, inPlayerParty, busy);
     }
 
     /// <summary>

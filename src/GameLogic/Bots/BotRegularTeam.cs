@@ -97,6 +97,8 @@ internal static class BotRegularTeam
             bot.RegularLeaderName = null;
             bot.FormerRegularLeaderName = leader.Name;
         }
+
+        BotPopulation.Get(leader.GameContext)?.Release(leader.Name, friendName);
     }
 
     /// <summary>

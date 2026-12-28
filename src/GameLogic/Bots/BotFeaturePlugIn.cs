@@ -126,6 +126,11 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
                 await state.GetGatheringHandler(gameContext).UpdateAsync(configuration.FollowMode, DateTime.UtcNow).ConfigureAwait(false);
                 await state.GetSoccerHandler(gameContext).UpdateAsync(DateTime.UtcNow).ConfigureAwait(false);
                 await state.GetSiegeHandler(gameContext).UpdateAsync(DateTime.UtcNow).ConfigureAwait(false);
+                if (configuration.PopulationOnDemand)
+                {
+                    await state.GetPopulation(gameContext).UpdateAsync(configuration, state.GetGatheringHandler(gameContext).Caller, DateTime.UtcNow).ConfigureAwait(false);
+                }
+
                 if (configuration.EqualFights)
                 {
                     await state.GetPartyMatcher(gameContext).UpdateAsync(DateTime.UtcNow).ConfigureAwait(false);
@@ -134,7 +139,7 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
             catch (Exception ex)
             {
                 // The maintenance has to run anyway.
-                gameContext.LoggerFactory.CreateLogger<BotFeaturePlugIn>().LogError(ex, "The bots which are called to a player, play soccer, besiege the castle or form parties around a player couldn't be updated.");
+                gameContext.LoggerFactory.CreateLogger<BotFeaturePlugIn>().LogError(ex, "The bots which come to a player, play soccer, besiege the castle or form parties around a player couldn't be updated.");
             }
 
             await this.RunMaintenanceAsync(gameContext, state).ConfigureAwait(false);
@@ -207,6 +212,16 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
             : null;
 
     /// <summary>
+    /// Gets the bots of the game server which come and go with the players.
+    /// </summary>
+    /// <param name="gameContext">The game context.</param>
+    /// <returns>The population, or <c>null</c> if all bots are in the game anyway.</returns>
+    internal static BotPopulation? GetPopulation(IGameContext gameContext)
+        => gameContext.FeaturePlugIns.GetPlugIn<BotFeaturePlugIn>() is { Configuration: { Enabled: true, PopulationOnDemand: true } } plugIn
+            ? plugIn._states.GetOrAdd(gameContext, _ => new ServerState()).GetPopulation(gameContext)
+            : null;
+
+    /// <summary>
     /// Determines whether the bots of the game server were spawned, so that a decision about all of them
     /// can be made.
     /// </summary>
@@ -263,6 +278,27 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
             logger.LogError(ex, "Failed to check whether the requested bot reset is done.");
             return true;
         }
+    }
+
+    private static int GetCharactersPerAccount(IGameContext gameContext, BotConfiguration configuration)
+        => Math.Clamp(
+            Math.Min(configuration.MaxCharactersPerAccount, gameContext.Configuration.MaximumCharactersPerAccount),
+            1,
+            BotConfiguration.MaxCharactersPerAccountLimit);
+
+    /// <summary>
+    /// Determines whether new companions have to be generated.
+    /// </summary>
+    private static bool AreCompanionsMissing(BotConfiguration configuration, IReadOnlyCollection<(string LoginName, byte Slot, int Level, bool IsRegular)> companions)
+    {
+        var withStages = companions
+            .GroupBy(companion => companion.LoginName)
+            .Where(account => BotCompanions.HasStages(account.Select(companion => (companion.Slot, companion.Level))))
+            .SelectMany(account => account)
+            .ToList();
+        var levels = withStages.Where(companion => !companion.IsRegular).Select(companion => companion.Level).ToList();
+        return companions.Count == 0
+               || BotCompanions.GetMissing(configuration.CompanionMaximumLevel, configuration.CompanionsPerStage, levels, withStages.Count - levels.Count).Sum() > 0;
     }
 
     private static BotConfiguration CreateDefaultConfiguration()
@@ -339,6 +375,7 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
         {
             var stopped = state.Manager.BotCount;
             await state.Manager.StopAllAsync().ConfigureAwait(false);
+            state.GetPopulation(gameContext).Clear();
             state.PendingRespawns.Clear();
             if (stopped > 0)
             {
@@ -490,14 +527,10 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
             }
         }
 
-        var charactersPerAccount = Math.Clamp(
-            Math.Min(configuration.MaxCharactersPerAccount, gameContext.Configuration.MaximumCharactersPerAccount),
-            1,
-            BotConfiguration.MaxCharactersPerAccountLimit);
-
+        var charactersPerAccount = GetCharactersPerAccount(gameContext, configuration);
         var started = 0;
         var total = 0;
-        for (var i = partition.FirstAccount; i < partition.FirstAccount + partition.AccountCount; i++)
+        for (var i = partition.FirstAccount; !configuration.PopulationOnDemand && i < partition.FirstAccount + partition.AccountCount; i++)
         {
             var loginName = BotGenerator.GetLoginName(i);
             for (byte slot = 0; slot < charactersPerAccount; slot++)
@@ -543,6 +576,12 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
             }
         }
 
+        if (configuration.PopulationOnDemand)
+        {
+            await this.LoadPopulationAsync(gameContext, state, configuration, logger).ConfigureAwait(false);
+            return true;
+        }
+
         logger.LogInformation("Bot feature started {Started} of {Total} bots.", started, total);
         await this.SpawnCompanionsAsync(gameContext, state, configuration, logger).ConfigureAwait(false);
 
@@ -560,21 +599,62 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
     }
 
     /// <summary>
+    /// Reads which bots there are, and brings only those into the game which have to be there even when nobody plays
+    /// (see <see cref="BotPopulation"/>).
+    /// </summary>
+    private async ValueTask LoadPopulationAsync(GameContext gameContext, ServerState state, BotConfiguration configuration, ILogger logger)
+    {
+        if (state.Partition is not { } partition)
+        {
+            return;
+        }
+
+        try
+        {
+            var population = state.GetPopulation(gameContext);
+            var loginNames = Enumerable.Range(partition.FirstAccount, partition.AccountCount).Select(BotGenerator.GetLoginName).ToList();
+            loginNames.AddRange(await this.EnsureCompanionsAsync(gameContext, state, configuration, logger).ConfigureAwait(false));
+            await population.LoadAsync(loginNames, GetCharactersPerAccount(gameContext, configuration), DateTime.UtcNow).ConfigureAwait(false);
+            var started = await population.BringPermanentBotsAsync(DateTime.UtcNow).ConfigureAwait(false);
+            logger.LogInformation("Bot feature started {Started} of {Total} bots. The others come when a player needs them.", started, population.Roster.Count);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to read the bot population.");
+        }
+    }
+
+    /// <summary>
+    /// Generates new companions for those which grew together with a player.
+    /// </summary>
+    /// <returns>The login names of the accounts of all companions, if they had to be read; otherwise, an empty list.</returns>
+    private async ValueTask<IReadOnlyCollection<string>> EnsureCompanionsAsync(GameContext gameContext, ServerState state, BotConfiguration configuration, ILogger logger)
+    {
+        var companions = state.GetPopulation(gameContext).Roster.Where(entry => entry.IsCompanion).ToList();
+        if (configuration.CompanionMaximumLevel <= 0
+            || state.Partition is not { IsGenerator: true }
+            || !AreCompanionsMissing(configuration, companions.Select(entry => (entry.LoginName, entry.Slot, entry.Level, entry.RegularLeaderName is not null)).ToList()))
+        {
+            return [];
+        }
+
+        var characters = await new BotGenerator(gameContext, logger).EnsureCompanionsAsync(configuration.CompanionMaximumLevel, configuration.CompanionsPerStage).ConfigureAwait(false);
+        return characters.Select(character => character.LoginName).ToHashSet();
+    }
+
+    /// <summary>
     /// Brings the companions into the game, and generates new ones for those which grew together with a player
     /// (see <see cref="BotCompanions"/>). The server which generates the population animates them all.
     /// </summary>
     private async ValueTask SpawnCompanionsAsync(GameContext gameContext, ServerState state, BotConfiguration configuration, ILogger logger)
     {
-        var companions = state.Manager.Bots.Where(BotCompanions.IsCompanion).ToList();
-        var withStages = companions
-            .GroupBy(bot => bot.Account)
-            .Where(account => BotCompanions.HasStages(account.Select(bot => (bot.SelectedCharacter?.CharacterSlot ?? 0, bot.Level))))
-            .SelectMany(account => account)
+        var companions = state.Manager.Bots
+            .Where(BotCompanions.IsCompanion)
+            .Select(bot => (bot.Account?.LoginName ?? string.Empty, bot.SelectedCharacter?.CharacterSlot ?? 0, bot.Level, bot.RegularLeaderName is not null))
             .ToList();
-        var levels = withStages.Where(bot => bot.RegularLeaderName is null).Select(bot => bot.Level).ToList();
         if (configuration.CompanionMaximumLevel <= 0
             || state.Partition is not { IsGenerator: true }
-            || (companions.Count > 0 && BotCompanions.GetMissing(configuration.CompanionMaximumLevel, configuration.CompanionsPerStage, levels, withStages.Count - levels.Count).Sum() == 0))
+            || !AreCompanionsMissing(configuration, companions))
         {
             return;
         }
@@ -655,6 +735,12 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
             await this.RestartFaultedBotsAsync(gameContext, state, logger).ConfigureAwait(false);
             await this.EvolveDueMastersAsync(gameContext, state, logger).ConfigureAwait(false);
 
+            if (configuration.PopulationOnDemand)
+            {
+                await this.MaintainPopulationAsync(gameContext, state, configuration, logger).ConfigureAwait(false);
+                return;
+            }
+
             if (configuration.PresenceRotation)
             {
                 await this.RotatePresenceAsync(gameContext, state, configuration, logger).ConfigureAwait(false);
@@ -674,6 +760,33 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
         finally
         {
             Interlocked.Exchange(ref state.MaintenanceRunning, 0);
+        }
+    }
+
+    /// <summary>
+    /// Runs the maintenance of a population which comes and goes with the players: new companions, and parties for the bots
+    /// around the players. It's also read here, if the option was just switched on.
+    /// </summary>
+    private async ValueTask MaintainPopulationAsync(GameContext gameContext, ServerState state, BotConfiguration configuration, ILogger logger)
+    {
+        var population = state.GetPopulation(gameContext);
+        if (!population.IsLoaded)
+        {
+            await this.LoadPopulationAsync(gameContext, state, configuration, logger).ConfigureAwait(false);
+            return;
+        }
+
+        if (population.HasNewGuests)
+        {
+            population.HasNewGuests = false;
+            await FormPartiesAsync(gameContext, state, configuration).ConfigureAwait(false);
+        }
+
+        if (DateTime.UtcNow >= state.NextPartyReformUtc)
+        {
+            state.NextPartyReformUtc = DateTime.UtcNow + PartyReformInterval;
+            var loginNames = await this.EnsureCompanionsAsync(gameContext, state, configuration, logger).ConfigureAwait(false);
+            await population.LoadAsync(loginNames, GetCharactersPerAccount(gameContext, configuration), DateTime.UtcNow).ConfigureAwait(false);
         }
     }
 
@@ -897,6 +1010,8 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
 
         private BotPartyMatcher? _partyMatcher;
 
+        private BotPopulation? _population;
+
         /// <summary>
         /// Gets the bots this server animates.
         /// </summary>
@@ -981,5 +1096,13 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
         /// <returns>The handler.</returns>
         public BotPartyMatcher GetPartyMatcher(IGameContext gameContext)
             => LazyInitializer.EnsureInitialized(ref this._partyMatcher, () => new BotPartyMatcher(gameContext));
+
+        /// <summary>
+        /// Gets the bots which come and go with the players. It's created with its first use.
+        /// </summary>
+        /// <param name="gameContext">The game context.</param>
+        /// <returns>The population.</returns>
+        public BotPopulation GetPopulation(IGameContext gameContext)
+            => LazyInitializer.EnsureInitialized(ref this._population, () => new BotPopulation(gameContext, this.Manager, gameContext.LoggerFactory.CreateLogger<BotPopulation>()));
     }
 }

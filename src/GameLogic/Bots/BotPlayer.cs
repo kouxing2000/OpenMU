@@ -5,6 +5,7 @@
 namespace MUnique.OpenMU.GameLogic.Bots;
 
 using System.Threading;
+using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic.Offline;
 
 /// <summary>
@@ -60,6 +61,11 @@ public sealed class BotPlayer : OfflinePlayer
     /// </summary>
     public bool AwaitsFaultRestart { get; set; }
 
+    /// <summary>
+    /// Gets or sets the place at which the bot enters the game, or <c>null</c> for the one where it left.
+    /// </summary>
+    internal BotEntrance? Entrance { get; set; }
+
     /// <inheritdoc />
     /// <remarks>
     /// A member of a regular team stays at the level of its leader: it only catches up while the leader plays without it.
@@ -82,6 +88,17 @@ public sealed class BotPlayer : OfflinePlayer
     {
         await this.StopNavigatorAsync().ConfigureAwait(false);
         await base.StopAsync().ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    internal override void OnCharacterLoaded(Character character)
+    {
+        if (this.Entrance is { } entrance)
+        {
+            character.CurrentMap = entrance.Map;
+            character.PositionX = entrance.Position.X;
+            character.PositionY = entrance.Position.Y;
+        }
     }
 
     /// <inheritdoc />

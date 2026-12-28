@@ -326,10 +326,37 @@ internal sealed class BotSoccerHandler
     private async ValueTask<(List<Player> RedTeam, List<Player> BlueTeam)> PickTeamsAsync(Player host, int teamSize)
     {
         var partyMembers = host.Party?.PartyList.OfType<Player>().Where(member => !ReferenceEquals(member, host) && IsFree(member)).ToList() ?? [];
+        await this.BringPlayersAsync(host, Math.Clamp(teamSize, 1, MaximumTeamSize)).ConfigureAwait(false);
         var bots = (await BotGuildFounder.GetBotsAsync(this._gameContext).ConfigureAwait(false))
             .Where(BotPartyHandler.IsAvailable)
             .ToList();
         return BotSoccerTeamPicker.Pick(host, partyMembers, bots, BotCamps.Get(this._gameContext), Math.Clamp(teamSize, 1, MaximumTeamSize));
+    }
+
+    /// <summary>
+    /// Brings enough bots for both teams into the game: comrades of the player, and the members of one guild of the other camp.
+    /// </summary>
+    private async ValueTask BringPlayersAsync(Player host, int teamSize)
+    {
+        if (BotPopulation.Get(this._gameContext) is not { } population)
+        {
+            return;
+        }
+
+        var camps = BotCamps.Get(this._gameContext);
+        var ownCamp = camps?.GetCamp(host) ?? BotCamp.Ally;
+        var comrades = camps?.GetGuilds(ownCamp) ?? [];
+        var opponents = camps?.GetGuilds(ownCamp == BotCamp.Ally ? BotCamp.Enemy : BotCamp.Ally).Where(guild => guild.MemberCount >= teamSize).ToList() ?? [];
+        if (comrades.Count == 0 || opponents.Count == 0)
+        {
+            await population.BringSimilarBotsAsync(host.Level, 2 * teamSize).ConfigureAwait(false);
+            return;
+        }
+
+        await population.BringGuildMembersAsync(comrades.Select(guild => guild.Id).ToList(), teamSize, GetLevelDifference).ConfigureAwait(false);
+        await population.BringGuildMembersAsync([opponents[Rand.NextInt(0, opponents.Count)].Id], teamSize, GetLevelDifference).ConfigureAwait(false);
+
+        int GetLevelDifference(BotRosterEntry entry) => Math.Abs(entry.Level - host.Level);
     }
 
     private async ValueTask<string?> GetGuildNameAsync(Player player)

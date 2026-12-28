@@ -2809,7 +2809,8 @@ internal sealed partial class BotNavigator : AsyncDisposable
         // are other maps which suit it, it tries those.
         var mapIsBarren = DateTime.UtcNow - this._player.LastAttackUtc > BarrenMapDuration;
 
-        if ((plainLevel < this.GetMinWarpLevel() && !mustEscape && !mapIsBarren)
+        var isGuest = currentMap is not null && ReferenceEquals(currentMap, this._player.GuestOnMap);
+        if (((plainLevel < this.GetMinWarpLevel() || isGuest) && !mustEscape && !mapIsBarren)
             || this.IsInWarpCooldown())
         {
             return false;

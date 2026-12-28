@@ -47,6 +47,7 @@ internal sealed class BotGuildRecruiter
             return (BotRecruitmentResult.CampIsTaken, null);
         }
 
+        await this.BringBotAsync(guildMaster, botName).ConfigureAwait(false);
         var bots = await BotGuildFounder.GetBotsAsync(this._gameContext).ConfigureAwait(false);
         var bot = string.IsNullOrWhiteSpace(botName)
             ? this.FindMostSuitable(bots, guildMaster, ownGuild.GuildId)
@@ -71,6 +72,26 @@ internal sealed class BotGuildRecruiter
         await this._gameContext.GuildServer.KickMemberAsync(bot.GuildStatus!.GuildId, character.Name).ConfigureAwait(false);
         await this._gameContext.GuildServer.CreateGuildMemberAsync(ownGuild.GuildId, character.Id, character.Name, GuildPosition.NormalMember, this._gameContext.Id).ConfigureAwait(false);
         return (BotRecruitmentResult.Success, bot);
+    }
+
+    /// <summary>
+    /// Brings the wanted bot into the game, or if it's up to us, the ally with the most similar level.
+    /// </summary>
+    private async ValueTask BringBotAsync(Player guildMaster, string? botName)
+    {
+        if (BotPopulation.Get(this._gameContext) is not { } population)
+        {
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(botName))
+        {
+            await population.BringByNameAsync(botName).ConfigureAwait(false);
+            return;
+        }
+
+        var guilds = this._camps.GetGuilds(BotCamp.Ally).Select(guild => guild.Id).ToList();
+        await population.BringGuildMembersAsync(guilds, 1, entry => (entry.GuildPosition == GuildPosition.GuildMaster, Math.Abs(entry.Level - guildMaster.Level))).ConfigureAwait(false);
     }
 
     private BotRecruitmentResult Check(OfflinePlayer bot, uint ownGuildId)

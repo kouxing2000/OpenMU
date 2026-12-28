@@ -36,17 +36,19 @@ public class GuildsChatCommandPlugIn : ChatCommandPlugInBase<EmptyChatCommandArg
             return;
         }
 
-        var membersByGuild = (await BotGuildFounder.GetBotsAsync(player.GameContext).ConfigureAwait(false))
-            .ToLookup(bot => bot.GuildStatus?.GuildId ?? 0);
+        var bots = await BotGuildFounder.GetBotsAsync(player.GameContext).ConfigureAwait(false);
+        var population = BotPopulation.Get(player.GameContext);
         foreach (var guild in camps.Guilds)
         {
-            var members = membersByGuild[guild.Id].ToList();
+            var levels = population is null
+                ? bots.Where(bot => bot.GuildStatus?.GuildId == guild.Id).Select(bot => bot.Level).ToList()
+                : await population.GetGuildLevelsAsync(guild.Id).ConfigureAwait(false);
             await player.ShowLocalizedBlueMessageAsync(
                 guild.Camp == BotCamp.Ally ? nameof(PlayerMessage.BotGuildAllyFormat) : nameof(PlayerMessage.BotGuildEnemyFormat),
                 guild.Name,
                 guild.MasterName,
-                members.Count,
-                members.Count == 0 ? 0 : (int)Math.Round(members.Average(member => member.Level))).ConfigureAwait(false);
+                guild.MemberCount,
+                levels.Count == 0 ? 0 : (int)Math.Round(levels.Average())).ConfigureAwait(false);
         }
 
         // The chat only shows the last few lines, so the most important one is at the end.

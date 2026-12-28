@@ -92,8 +92,9 @@ public sealed class QuestScenario : IAsyncDisposable
     /// <param name="level">The level of the character.</param>
     /// <param name="prepareCharacter">Prepares the character before it enters the world, e.g. its stats or money.</param>
     /// <param name="seed">The seed of the drops. The same seed gives the same drops.</param>
+    /// <param name="guildServer">The guild server, by default one without any guilds.</param>
     /// <returns>The scenario.</returns>
-    public static async ValueTask<QuestScenario> CreateAsync(byte characterClassNumber, short level, Action<Character>? prepareCharacter = null, int seed = 1)
+    public static async ValueTask<QuestScenario> CreateAsync(byte characterClassNumber, short level, Action<Character>? prepareCharacter = null, int seed = 1, IGuildServer? guildServer = null)
     {
         var (contextProvider, configuration) = await Season6Data.Task.ConfigureAwait(false);
         var dropGenerator = new DefaultDropGenerator(configuration, new SeededRandomizer(seed));
@@ -105,7 +106,7 @@ public sealed class QuestScenario : IAsyncDisposable
                 ServerConfiguration = new BasicModel.GameServerConfiguration(),
                 ExperienceRate = 1,
             },
-            new Mock<IGuildServer>().Object,
+            guildServer ?? new Mock<IGuildServer>().Object,
             new Mock<IEventPublisher>().Object,
             new Mock<ILoginServer>().Object,
             new FriendServer.FriendServer(new Mock<OpenMU.FriendServer.IFriendNotifier>().Object, new Mock<IChatServer>().Object, contextProvider, NullLogger<FriendServer.FriendServer>.Instance),

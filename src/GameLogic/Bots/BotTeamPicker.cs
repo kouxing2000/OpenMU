@@ -50,12 +50,25 @@ internal static class BotTeamPicker
     /// <param name="count">The wanted number of bots.</param>
     /// <returns>The picked bots.</returns>
     public static List<OfflinePlayer> Pick(Player leader, IReadOnlyCollection<Player> members, IEnumerable<OfflinePlayer> bots, BotCamps? camps, int count)
+        => Pick(leader, members, [], bots.Select(bot => BotCandidate.Create(bot, camps)), camps, count).Select(candidate => candidate.Bot!).ToList();
+
+    /// <summary>
+    /// Picks the bots, also some which aren't in the game at the moment.
+    /// </summary>
+    /// <param name="leader">The player who leads the team.</param>
+    /// <param name="members">The members of the player's party, including the player.</param>
+    /// <param name="newMembers">The bots which were picked before.</param>
+    /// <param name="bots">The bots which are free.</param>
+    /// <param name="camps">The camps of the bot guilds, or <c>null</c> if there are none.</param>
+    /// <param name="count">The wanted number of bots.</param>
+    /// <returns>The picked bots.</returns>
+    public static List<BotCandidate> Pick(Player leader, IReadOnlyCollection<Player> members, IReadOnlyCollection<BotCandidate> newMembers, IEnumerable<BotCandidate> bots, BotCamps? camps, int count)
     {
         var ownCamp = camps?.GetCamp(leader) ?? BotCamp.Ally;
         var levelStep = Math.Clamp(leader.Level / LevelStepDivisor, MinimumLevelStep, MaximumLevelStep);
         var ranked = bots
             .OrderBy(GetSteps)
-            .ThenBy(bot => ReferenceEquals(bot.CurrentMap, leader.CurrentMap) ? bot.GetDistanceTo(leader.Position) : double.MaxValue)
+            .ThenBy(candidate => candidate.Bot is { } bot && ReferenceEquals(bot.CurrentMap, leader.CurrentMap) ? bot.GetDistanceTo(leader.Position) : double.MaxValue)
             .ThenBy(bot => Math.Abs(bot.Level - leader.Level))
             .ToList();
         if (ranked.Count == 0 || count <= 0)
@@ -65,35 +78,39 @@ internal static class BotTeamPicker
 
         var maximumSteps = GetSteps(ranked[Math.Min(count, ranked.Count) - 1]) + ToleratedLevelSteps;
         var candidates = ranked.Where(bot => GetSteps(bot) <= maximumSteps).ToList();
-        var picked = new List<OfflinePlayer>();
+        var picked = new List<BotCandidate>();
         if (!members.OfType<OfflinePlayer>().Any(BotBuild.IsSupportElf)
-            && ranked.FirstOrDefault(BotBuild.IsSupportElf) is { } healer)
+            && !newMembers.Any(candidate => candidate.IsHealer)
+            && ranked.FirstOrDefault(candidate => candidate.IsHealer) is { } healer)
         {
             // The team always needs one, so it comes even when its level isn't similar.
             picked.Add(healer);
         }
 
         // First one of each class which is missing, then another build of the same classes.
-        AddDifferent(bot => BotBuild.GetBuildKey(bot).Line);
-        AddDifferent(bot => BotBuild.GetBuildKey(bot));
+        AddDifferent(build => build.Line);
+        AddDifferent(build => build);
 
         // When there aren't enough different ones, anybody is welcome.
         picked.AddRange(ranked.Except(picked).Take(count - picked.Count).ToList());
         return picked;
 
-        void AddDifferent<TKey>(Func<Player, TKey> getKey)
+        void AddDifferent<TKey>(Func<(byte Line, int Slot), TKey> getKey)
         {
-            var keys = members.Concat(picked).Select(getKey).ToHashSet();
-            foreach (var bot in candidates.Except(picked).Where(bot => !BotBuild.IsSupportElf(bot)).ToList())
+            var keys = members.Select(BotBuild.GetBuildKey)
+                .Concat(newMembers.Concat(picked).Select(candidate => candidate.BuildKey))
+                .Select(getKey)
+                .ToHashSet();
+            foreach (var bot in candidates.Except(picked).Where(candidate => !candidate.IsHealer).ToList())
             {
-                if (picked.Count < count && keys.Add(getKey(bot)))
+                if (picked.Count < count && keys.Add(getKey(bot.BuildKey)))
                 {
                     picked.Add(bot);
                 }
             }
         }
 
-        int GetSteps(OfflinePlayer bot)
-            => (Math.Abs(bot.Level - leader.Level) / levelStep) + (camps?.GetCamp(bot) is { } camp && camp != ownCamp ? EnemyPenaltySteps : 0);
+        int GetSteps(BotCandidate bot)
+            => (Math.Abs(bot.Level - leader.Level) / levelStep) + (bot.Camp is { } camp && camp != ownCamp ? EnemyPenaltySteps : 0);
     }
 }

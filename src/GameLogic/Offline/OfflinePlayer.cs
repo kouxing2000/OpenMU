@@ -4,6 +4,7 @@
 
 namespace MUnique.OpenMU.GameLogic.Offline;
 
+using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic.MuHelper;
 using MUnique.OpenMU.GameLogic.Views;
@@ -235,6 +236,12 @@ public class OfflinePlayer : Player
     internal Bots.BotGathering? Gathering { get; set; }
 
     /// <summary>
+    /// Gets or sets the map on which the bot keeps a player company, so that it doesn't look for a better one there,
+    /// see <see cref="Bots.BotPopulation"/>.
+    /// </summary>
+    internal GameMapDefinition? GuestOnMap { get; set; }
+
+    /// <summary>
     /// Gets the answers which the bot is going to give as a guild master, see <see cref="Bots.BotGuildAnswerHandler"/>.
     /// </summary>
     internal System.Collections.Concurrent.ConcurrentQueue<Bots.PendingGuildAnswer> PendingGuildAnswers { get; } = new();
@@ -285,6 +292,7 @@ public class OfflinePlayer : Player
                 return false;
             }
 
+            this.OnCharacterLoaded(character);
             this.Account = account;
 
             await this.AdvanceToCharacterSelectionStateAsync().ConfigureAwait(false);
@@ -508,6 +516,16 @@ public class OfflinePlayer : Player
                 this.Logger.LogError(ex, "Queued bot action failed for {Account}.", this.AccountLoginName);
             }
         }
+    }
+
+    /// <summary>
+    /// Called when the character was loaded, before it enters the world. Does nothing here - a bot uses it to
+    /// enter at another place.
+    /// </summary>
+    /// <param name="character">The character.</param>
+    internal virtual void OnCharacterLoaded(Character character)
+    {
+        // Nothing to do for a plain offline player.
     }
 
     /// <summary>

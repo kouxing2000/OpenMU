@@ -1349,10 +1349,10 @@ Inventory Extensions: {18}</value>
     <value>There are no bot guilds on this server yet.</value>
   </data>
   <data name="BotGuildAllyFormat" xml:space="preserve">
-    <value>{0} (Justice alliance) - master {1}, {2} members in the game, average level {3}</value>
+    <value>{0} (Justice alliance) - master {1}, {2} members, average level {3}</value>
   </data>
   <data name="BotGuildEnemyFormat" xml:space="preserve">
-    <value>{0} (Evil alliance) - master {1}, {2} members in the game, average level {3}</value>
+    <value>{0} (Evil alliance) - master {1}, {2} members, average level {3}</value>
   </data>
   <data name="BotGuildCommandNeedsGuildMaster" xml:space="preserve">
     <value>Only a guild master can do this.</value>
@@ -1677,6 +1677,9 @@ Inventory Extensions: {18}</value>
   </data>
   <data name="SiegeSwitchesTakenFormat" xml:space="preserve">
     <value>The attackers hold both switches. They take the castle after {0} seconds at the crown, interruptions don't reset the time.</value>
+  </data>
+  <data name="SiegeTroopsAreComing" xml:space="preserve">
+    <value>The troops of both sides are gathering. This takes a few seconds.</value>
   </data>
   <data name="SiegeUsage" xml:space="preserve">
     <value>Use /siege to attack the castle, /siege defend to defend it, /siege status to see how it goes, and /siege stop to end it.</value>

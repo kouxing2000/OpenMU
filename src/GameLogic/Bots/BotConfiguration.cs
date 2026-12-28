@@ -66,6 +66,29 @@ public class BotConfiguration
     public int MinOnlineSharePercent { get; set; } = 60;
 
     /// <summary>
+    /// Gets or sets a value indicating whether bots are only in the game where a player can meet them, or when somebody
+    /// needs them: for a team, a guild war, a soccer match or a castle siege (see <see cref="BotPopulation"/>). The
+    /// <see cref="PresenceRotation"/> doesn't apply then.
+    /// </summary>
+    [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_PopulationOnDemand_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_PopulationOnDemand_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]
+    public bool PopulationOnDemand { get; set; }
+
+    /// <summary>
+    /// Gets or sets the number of bots which come to the map of a player, if <see cref="PopulationOnDemand"/> is active.
+    /// </summary>
+    [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_BotsPerPlayerMap_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_BotsPerPlayerMap_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]
+    [Range(0, 500)]
+    public int BotsPerPlayerMap { get; set; } = 30;
+
+    /// <summary>
+    /// Gets or sets the highest number of bots in the game when a player calls them with a command, if
+    /// <see cref="PopulationOnDemand"/> is active.
+    /// </summary>
+    [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_BotsPerGathering_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_BotsPerGathering_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]
+    [Range(0, 1000)]
+    public int BotsPerGathering { get; set; } = 100;
+
+    /// <summary>
     /// Gets or sets which bots come on their own to the map on which a player stays, so that a player
     /// who is alone on the server always has company. Off by default. Applied without a restart. A
     /// player can always call the bots with the chat command '/gather', too.

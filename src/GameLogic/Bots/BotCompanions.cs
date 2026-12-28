@@ -50,7 +50,14 @@ internal static class BotCompanions
     /// <param name="player">The player.</param>
     /// <returns><c>true</c>, if the player is a companion; otherwise, <c>false</c>.</returns>
     public static bool IsCompanion(Player player)
-        => player.Account is { IsBot: true, LoginName: { } loginName } && loginName.StartsWith(LoginPrefix, StringComparison.Ordinal);
+        => player.Account is { IsBot: true, LoginName: { } loginName } && IsCompanion(loginName);
+
+    /// <summary>
+    /// Determines whether the account of a bot is one of companions.
+    /// </summary>
+    /// <param name="loginName">The login name.</param>
+    /// <returns><c>true</c>, if it is; otherwise, <c>false</c>.</returns>
+    public static bool IsCompanion(string loginName) => loginName.StartsWith(LoginPrefix, StringComparison.Ordinal);
 
     /// <summary>
     /// Gets the stages of the levels.

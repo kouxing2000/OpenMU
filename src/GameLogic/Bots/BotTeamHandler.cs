@@ -61,17 +61,32 @@ internal static class BotTeamHandler
         if (wanted > 0)
         {
             // The regular team comes first. The regulars of other characters stay with them.
-            var bots = (await BotGuildFounder.GetBotsAsync(gameContext).ConfigureAwait(false)).Where(BotPartyHandler.IsAvailable).ToList();
             var camps = BotCamps.Get(gameContext);
-            var picked = BotTeamPicker.Pick(leader, members, bots.Where(bot => bot.RegularLeaderName == leader.Name), camps, wanted);
-            if (!onlyRegulars)
+            var population = BotPopulation.Get(gameContext);
+            var bots = (await BotGuildFounder.GetBotsAsync(gameContext).ConfigureAwait(false))
+                .Where(BotPartyHandler.IsAvailable)
+                .Select(bot => BotCandidate.Create(bot, camps))
+                .ToList();
+            if (population is not null)
             {
-                picked.AddRange(BotTeamPicker.Pick(leader, [.. members, .. picked], bots.Where(bot => bot.RegularLeaderName is null && bot.FormerRegularLeaderName != leader.Name), camps, wanted - picked.Count));
+                bots.AddRange(await population.GetAbsentCandidatesAsync().ConfigureAwait(false));
             }
 
-            foreach (var bot in picked)
+            var picked = BotTeamPicker.Pick(leader, members, [], bots.Where(bot => bot.RegularLeaderName == leader.Name), camps, wanted);
+            if (!onlyRegulars)
             {
-                if (await JoinAsync(leader, bot).ConfigureAwait(false))
+                picked.AddRange(BotTeamPicker.Pick(leader, members, picked, bots.Where(bot => bot.RegularLeaderName is null && bot.FormerRegularLeaderName != leader.Name), camps, wanted - picked.Count));
+            }
+
+            foreach (var candidate in picked)
+            {
+                var bot = candidate.Bot;
+                if (candidate.Entry is { } entry && population is not null)
+                {
+                    bot = await population.BringToAsync(entry, leader).ConfigureAwait(false);
+                }
+
+                if (bot is not null && await JoinAsync(leader, bot).ConfigureAwait(false))
                 {
                     team.Add(bot);
                     joined.Add(bot);

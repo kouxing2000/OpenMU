@@ -5,6 +5,7 @@
 namespace MUnique.OpenMU.GameLogic.PlugIns;
 
 using System.Runtime.InteropServices;
+using MUnique.OpenMU.GameLogic.Bots;
 using MUnique.OpenMU.Interfaces;
 using MUnique.OpenMU.PlugIns;
 
@@ -21,6 +22,12 @@ public class ShowMessageToAllWhenPlayerEnteredWorldPlugIn : IPlayerStateChangedP
     {
         if (previousState != PlayerState.CharacterSelection || currentState != PlayerState.EnteredWorld || player.SelectedCharacter is not { } selectedCharacter)
         {
+            return;
+        }
+
+        if (player is BotPlayer && BotPopulation.Get(player.GameContext) is not null)
+        {
+            // About 30 of them come whenever a player goes to another map.
             return;
         }
 

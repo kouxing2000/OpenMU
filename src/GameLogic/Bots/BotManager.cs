@@ -43,70 +43,8 @@ public sealed class BotManager
     /// <param name="loginName">The login name of an existing account.</param>
     /// <param name="characterSlot">The character slot to drive; <c>null</c> drives the first character by slot.</param>
     /// <returns><c>true</c> if a bot was started; <c>false</c> if it could not be started or was already active.</returns>
-    public async ValueTask<bool> SpawnBotAsync(IGameContext gameContext, string loginName, byte? characterSlot = null)
-    {
-        if (string.IsNullOrWhiteSpace(loginName))
-        {
-            return false;
-        }
-
-        var bot = new BotPlayer(gameContext);
-        var added = false;
-        string? key = null;
-        try
-        {
-            // Load the account through the bot's OWN persistence context (no cross-context attach).
-            var account = await bot.PersistenceContext.GetAccountByLoginNameAsync(loginName).ConfigureAwait(false);
-            var character = characterSlot is { } slot
-                ? account?.Characters.FirstOrDefault(c => c.CharacterSlot == slot)
-                : account?.Characters.OrderBy(c => c.CharacterSlot).FirstOrDefault();
-            if (account is null || character is null)
-            {
-                bot.Logger.LogWarning("Bot account '{LoginName}' (slot {Slot}) could not be loaded or has no character.", loginName, characterSlot);
-                await bot.DisposeAsync().ConfigureAwait(false);
-                return false;
-            }
-
-            key = GetKey(loginName, character.CharacterSlot);
-            if (!this._bots.TryAdd(key, bot))
-            {
-                // Already animating this character.
-                await bot.DisposeAsync().ConfigureAwait(false);
-                return false;
-            }
-
-            added = true;
-
-            // Provide AI settings so the bot actually hunts (a missing config means a single-tile range).
-            bot.MuHelperSettings = new BotMuHelperSettings();
-            bot.RegularLeaderName = await BotRegularTeam.FindLeaderNameAsync(gameContext, character.Id).ConfigureAwait(false);
-
-            if (!await bot.InitializeAsync(loginName, character.Name).ConfigureAwait(false))
-            {
-                await this.RemoveAndDisposeAsync(key, bot).ConfigureAwait(false);
-                return false;
-            }
-
-            BotSkillProgressionPlugIn.CatchUpPendingProgress(bot);
-
-            bot.Logger.LogDebug("Bot started for account '{LoginName}', character '{Character}'.", loginName, character.Name);
-            return true;
-        }
-        catch (Exception ex)
-        {
-            bot.Logger.LogError(ex, "Failed to spawn bot for account '{LoginName}' (slot {Slot}).", loginName, characterSlot);
-            if (added && key is not null)
-            {
-                await this.RemoveAndDisposeAsync(key, bot).ConfigureAwait(false);
-            }
-            else
-            {
-                await bot.DisposeAsync().ConfigureAwait(false);
-            }
-
-            return false;
-        }
-    }
+    public ValueTask<bool> SpawnBotAsync(IGameContext gameContext, string loginName, byte? characterSlot = null)
+        => this.SpawnBotAsync(gameContext, loginName, characterSlot, null);
 
     /// <summary>
     /// Stops and removes all currently active bots.
@@ -129,6 +67,45 @@ public sealed class BotManager
     /// <param name="loginName">The account login name.</param>
     /// <param name="slot">The character slot.</param>
     public bool IsActive(string loginName, byte slot) => this._bots.ContainsKey(GetKey(loginName, slot));
+
+    /// <summary>
+    /// Finds the bot which animates the given character of the given account.
+    /// </summary>
+    /// <param name="loginName">The account login name.</param>
+    /// <param name="slot">The character slot.</param>
+    /// <returns>The bot, or <c>null</c> if it's not in the game.</returns>
+    public BotPlayer? Find(string loginName, byte slot) => this._bots.GetValueOrDefault(GetKey(loginName, slot));
+
+    /// <summary>
+    /// Stops the bot like a regular logout. If it leads a party of bots, the party is broken up.
+    /// </summary>
+    /// <param name="bot">The bot.</param>
+    /// <param name="reason">The reason, for the log.</param>
+    public async ValueTask StopBotAsync(BotPlayer bot, string reason)
+    {
+        if (bot.Account?.LoginName is not { } loginName || bot.SelectedCharacter is not { } character)
+        {
+            return;
+        }
+
+        var key = GetKey(loginName, character.CharacterSlot);
+        if (!this._bots.TryRemove(new(key, bot)))
+        {
+            return;
+        }
+
+        try
+        {
+            await BotPartyHandler.LeaveBotPartyAsync(bot).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            // The party cleans up a disconnected member itself.
+            bot.Logger.LogWarning(ex, "Bot '{Key}' couldn't leave its party ({Reason}).", key, reason);
+        }
+
+        await StopAndDisposeAsync(bot, key, reason).ConfigureAwait(false);
+    }
 
     /// <summary>
     /// Stops one randomly chosen bot (used by the presence rotation, so the population ebbs and flows
@@ -273,9 +250,16 @@ public sealed class BotManager
     /// <param name="bot">The bot.</param>
     /// <returns><c>true</c>, if nobody needs the bot.</returns>
     internal static bool CanLogOut(BotPlayer bot)
-        => bot.GuildStatus?.Position != GuildPosition.GuildMaster
-           && bot is { GuildWarContext: null, SiegeOrder: null, IsTeamMember: false, RegularLeaderName: null }
-           && !BotCompanions.IsCompanion(bot);
+        => !IsIndispensable(bot) && bot.RegularLeaderName is null && !BotCompanions.IsCompanion(bot);
+
+    /// <summary>
+    /// Determines whether the bot has to stay in the game: as a guild master, a fighter or a member of a team.
+    /// </summary>
+    /// <param name="bot">The bot.</param>
+    /// <returns><c>true</c>, if the bot has to stay.</returns>
+    internal static bool IsIndispensable(BotPlayer bot)
+        => bot.GuildStatus?.Position == GuildPosition.GuildMaster
+           || bot is not { GuildWarContext: null, SiegeOrder: null, IsTeamMember: false };
 
     /// <summary>
     /// Creates parties of bots.
@@ -313,6 +297,80 @@ public sealed class BotManager
                 added,
                 leader.Name,
                 BotResetHandler.GetEffectiveLevel(leader));
+        }
+    }
+
+    /// <summary>
+    /// Spawns a bot which drives a specific character of the given account, at the given place.
+    /// </summary>
+    /// <param name="gameContext">The game context.</param>
+    /// <param name="loginName">The login name of an existing account.</param>
+    /// <param name="characterSlot">The character slot to drive; <c>null</c> drives the first character by slot.</param>
+    /// <param name="entrance">The place at which the bot enters the game; <c>null</c> for the one where it left.</param>
+    /// <returns><c>true</c> if a bot was started; <c>false</c> if it could not be started or was already active.</returns>
+    internal async ValueTask<bool> SpawnBotAsync(IGameContext gameContext, string loginName, byte? characterSlot, BotEntrance? entrance)
+    {
+        if (string.IsNullOrWhiteSpace(loginName))
+        {
+            return false;
+        }
+
+        var bot = new BotPlayer(gameContext);
+        var added = false;
+        string? key = null;
+        try
+        {
+            // Load the account through the bot's OWN persistence context (no cross-context attach).
+            var account = await bot.PersistenceContext.GetAccountByLoginNameAsync(loginName).ConfigureAwait(false);
+            var character = characterSlot is { } slot
+                ? account?.Characters.FirstOrDefault(c => c.CharacterSlot == slot)
+                : account?.Characters.OrderBy(c => c.CharacterSlot).FirstOrDefault();
+            if (account is null || character is null)
+            {
+                bot.Logger.LogWarning("Bot account '{LoginName}' (slot {Slot}) could not be loaded or has no character.", loginName, characterSlot);
+                await bot.DisposeAsync().ConfigureAwait(false);
+                return false;
+            }
+
+            key = GetKey(loginName, character.CharacterSlot);
+            if (!this._bots.TryAdd(key, bot))
+            {
+                // Already animating this character.
+                await bot.DisposeAsync().ConfigureAwait(false);
+                return false;
+            }
+
+            added = true;
+
+            // Provide AI settings so the bot actually hunts (a missing config means a single-tile range).
+            bot.MuHelperSettings = new BotMuHelperSettings();
+            bot.Entrance = entrance;
+            bot.RegularLeaderName = await BotRegularTeam.FindLeaderNameAsync(gameContext, character.Id).ConfigureAwait(false);
+
+            if (!await bot.InitializeAsync(loginName, character.Name).ConfigureAwait(false))
+            {
+                await this.RemoveAndDisposeAsync(key, bot).ConfigureAwait(false);
+                return false;
+            }
+
+            BotSkillProgressionPlugIn.CatchUpPendingProgress(bot);
+
+            bot.Logger.LogDebug("Bot started for account '{LoginName}', character '{Character}'.", loginName, character.Name);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            bot.Logger.LogError(ex, "Failed to spawn bot for account '{LoginName}' (slot {Slot}).", loginName, characterSlot);
+            if (added && key is not null)
+            {
+                await this.RemoveAndDisposeAsync(key, bot).ConfigureAwait(false);
+            }
+            else
+            {
+                await bot.DisposeAsync().ConfigureAwait(false);
+            }
+
+            return false;
         }
     }
 
