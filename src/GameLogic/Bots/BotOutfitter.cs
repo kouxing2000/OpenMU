@@ -143,7 +143,8 @@ internal static class BotOutfitter
                             && !refused.Contains(entry.Offer))
             .ToList();
 
-        foreach (var (merchant, offer) in offers)
+        // The Orbs of Summoning with a higher level teach to summon a stronger monster. The bot only needs the best one.
+        foreach (var (merchant, offer) in offers.OrderByDescending(entry => entry.Offer.Level))
         {
             if (BotSkillHandler.WantsSkillItem(bot, offer)
                 && inventory.Items.All(item => item.Definition != offer.Definition)

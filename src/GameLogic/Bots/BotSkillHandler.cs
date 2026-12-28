@@ -23,8 +23,9 @@ internal static class BotSkillHandler
     /// <summary>
     /// Determines whether the dropped item teaches the bot a skill it wants: an orb or scroll for a
     /// skill the bot does not know yet, is qualified for (skill and item alike), may currently consume
-    /// (the item's own requirements), and may actually fight with (no siege-only, mount-bound, master
-    /// or non-combat skills). Like for gear upgrades, the pickup handler asks
+    /// (the requirements of the item and the skill), and may actually fight with (no siege-only, mount-bound,
+    /// master or non-combat skills). A weaker monster than the one it can summon already is of no use for it.
+    /// Like for gear upgrades, the pickup handler asks
     /// this before collecting anything from the ground.
     /// </summary>
     /// <param name="player">The bot player which would learn the skill.</param>
@@ -33,7 +34,7 @@ internal static class BotSkillHandler
     {
         if (player.SelectedCharacter?.CharacterClass is not { } characterClass
             || item.Definition is not { } definition
-            || definition.Skill is not { } skill)
+            || BotProgression.GetTaughtSkill(item, player.GameContext.Configuration) is not { } skill)
         {
             return false;
         }
@@ -55,8 +56,14 @@ internal static class BotSkillHandler
             return false;
         }
 
+        if (skill.SkillType == SkillType.SummonMonster
+            && player.SkillList?.Skills.Any(known => known.Skill is { SkillType: SkillType.SummonMonster } summon && summon.Number > skill.Number) == true)
+        {
+            return false;
+        }
+
         // The same gate a human faces when consuming the orb or scroll.
-        return player.CompliesRequirements(item);
+        return player.CompliesRequirements(item) && player.CompliesRequirements(skill);
     }
 
     /// <summary>
@@ -86,7 +93,7 @@ internal static class BotSkillHandler
                 continue;
             }
 
-            var skillName = item.Definition?.Skill?.Name;
+            var skillName = BotProgression.GetTaughtSkill(item, player.GameContext.Configuration)?.Name;
             var slot = item.ItemSlot;
 
             // No target item: skill orbs and scrolls are consumed on their own. Byte.MaxValue addresses

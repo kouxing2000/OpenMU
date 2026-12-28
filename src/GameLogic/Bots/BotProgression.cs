@@ -399,7 +399,22 @@ internal static class BotProgression
     /// <param name="gameConfiguration">The game configuration which defines the items.</param>
     /// <returns>The numbers of all skills which are granted by an item.</returns>
     public static IReadOnlySet<short> GetItemGrantedSkillNumbers(GameConfiguration gameConfiguration)
-        => (gameConfiguration.Items ?? []).Where(item => item.Skill is not null).Select(item => item.Skill!.Number).ToHashSet();
+        => (gameConfiguration.Items ?? [])
+            .Where(item => item.Skill is not null)
+            .SelectMany(item => Enumerable
+                .Range(0, item.Skill!.SkillType == SkillType.SummonMonster ? item.MaximumItemLevel + 1 : 1)
+                .Select(level => (short)(item.Skill.Number + level)))
+            .ToHashSet();
+
+    /// <summary>
+    /// Gets the skill which the item teaches. The Orb of Summoning teaches another one at each item level.
+    /// </summary>
+    /// <param name="item">The orb or scroll.</param>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    public static Skill? GetTaughtSkill(Item item, GameConfiguration gameConfiguration)
+        => item.Definition?.Skill is { SkillType: SkillType.SummonMonster } firstSkill
+            ? gameConfiguration.Skills.FirstOrDefault(skill => skill.Number == firstSkill.Number + item.Level)
+            : item.Definition?.Skill;
 
     /// <summary>
     /// Determines whether the skill deals damage to a target, as opposed to buffing, summoning or the like.
@@ -449,9 +464,9 @@ internal static class BotProgression
     public static bool RequiresMount(Skill skill) => MountRequiredSkillNumbers.Contains(skill.Number);
 
     /// <summary>
-    /// Determines whether the skill is one a bot may own at all: an actual attack skill, or a
+    /// Determines whether the skill is one a bot may own at all: an actual attack skill, a
     /// self/party buff or heal with a magic effect (which the offline buff/heal handlers know how to
-    /// cast) - but never a master skill (those go through the regular master action like for a human
+    /// cast), or one which summons a monster - but never a master skill (those go through the regular master action like for a human
     /// player, see <see cref="BotMasterHandler"/>), a castle-siege-only skill, or a mount-bound skill
     /// (never used by bots). Item-granted skills are welcome here: the orb or scroll in the bot's
     /// backpack is the gate, exactly as for a human consuming it. Passive boosts, event skills, enemy
@@ -480,9 +495,10 @@ internal static class BotProgression
                    || IsAreaSkill(skill);
         }
 
-        return skill.SkillType is SkillType.Buff or SkillType.Regeneration
-               && skill.MagicEffectDef is not null
-               && !ExcludedBuffSkillNumbers.Contains(skill.Number);
+        return skill.SkillType == SkillType.SummonMonster
+               || (skill.SkillType is SkillType.Buff or SkillType.Regeneration
+                   && skill.MagicEffectDef is not null
+                   && !ExcludedBuffSkillNumbers.Contains(skill.Number));
     }
 
     /// <summary>

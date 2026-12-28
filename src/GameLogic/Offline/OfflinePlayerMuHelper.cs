@@ -12,6 +12,7 @@ using System.Threading;
 /// <list type="bullet">
 ///   <item>Basic / conditional / combo skill attack selection</item>
 ///   <item>Buff application (up to 3 configured buff skills)</item>
+///   <item>Summoned monsters (server-side bots only)</item>
 ///   <item>Heal / drain-life based on HP %</item>
 ///   <item>Return-to-origin regrouping</item>
 ///   <item>Item pickup (Zen, Jewels, Excellent, Ancient, and named extra items)</item>
@@ -25,6 +26,7 @@ public sealed class OfflinePlayerMuHelper : AsyncDisposable
 
     private readonly CombatHandler _combatHandler;
     private readonly BuffHandler _buffHandler;
+    private readonly SummonHandler _summonHandler;
     private readonly ItemPickupHandler _itemPickupHandler;
     private readonly MovementHandler _movementHandler;
     private readonly RepairHandler _repairHandler;
@@ -49,6 +51,7 @@ public sealed class OfflinePlayerMuHelper : AsyncDisposable
         var config = player.MuHelperSettings;
 
         this._buffHandler = new BuffHandler(player, config);
+        this._summonHandler = new SummonHandler(player, config);
         this._healingHandler = new HealingHandler(player, config);
         this._movementHandler = new MovementHandler(player, config);
         this._itemPickupHandler = new ItemPickupHandler(player, config, this._movementHandler);
@@ -192,6 +195,7 @@ public sealed class OfflinePlayerMuHelper : AsyncDisposable
 
         await this._repairHandler.PerformRepairsAsync().ConfigureAwait(false);
         await this._petHandler.CheckPetDurabilityAsync().ConfigureAwait(false);
+        await this._summonHandler.DismissIfUnwantedAsync().ConfigureAwait(false);
 
         if (this._player.SoccerMatch is { } soccerMatch)
         {
@@ -207,7 +211,8 @@ public sealed class OfflinePlayerMuHelper : AsyncDisposable
         }
 
         // CMuHelper::Work() order: Buff → RecoverHealth → ObtainItem → Regroup → Attack.
-        if (!await this._buffHandler.PerformBuffsAsync().ConfigureAwait(false))
+        if (!await this._buffHandler.PerformBuffsAsync().ConfigureAwait(false)
+            || !await this._summonHandler.PerformSummonAsync(this._combatHandler.HasTargetInHuntingRange).ConfigureAwait(false))
         {
             return;
         }

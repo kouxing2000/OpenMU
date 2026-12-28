@@ -609,19 +609,32 @@ public class BotProgressionTests
     }
 
     /// <summary>
-    /// Tests that non-combat skills stay out of the loot rotation: summons, excluded buffs and
-    /// siege-only attacks alike.
+    /// Tests that non-combat skills stay out of the loot rotation: excluded buffs and siege-only
+    /// attacks alike.
     /// </summary>
     [Test]
     public void MayBotOwnSkill_NonCombatSkill_ReturnsFalse()
     {
-        var summonGoblin = new Skill { Number = 30, Name = "Summon Goblin", SkillType = SkillType.SummonMonster, AttackDamage = 0 };
         var defense = new Skill { Number = 18, Name = "Defense", SkillType = SkillType.Buff, AttackDamage = 0, MagicEffectDef = new MagicEffectDefinition() };
         var crescentMoon = new Skill { Number = 44, Name = "Crescent Moon Slash", SkillType = SkillType.DirectHit, AttackDamage = 90 };
 
-        Assert.That(BotProgression.MayBotOwnSkill(summonGoblin), Is.False);
         Assert.That(BotProgression.MayBotOwnSkill(defense), Is.False);
         Assert.That(BotProgression.MayBotOwnSkill(crescentMoon), Is.False);
+    }
+
+    /// <summary>
+    /// Tests that a bot may summon monsters, although the skill has neither damage nor an effect. All of these
+    /// skills come from the levels of one orb, so none of them is for free.
+    /// </summary>
+    [Test]
+    public void SummoningSkillsAreLearnedFromTheOrb()
+    {
+        var summonGoblin = new MUnique.OpenMU.Persistence.BasicModel.Skill { Number = 30, Name = "Summon Goblin", SkillType = SkillType.SummonMonster, AttackDamage = 0 };
+        var configuration = new MUnique.OpenMU.Persistence.BasicModel.GameConfiguration();
+        configuration.Items.Add(new MUnique.OpenMU.Persistence.BasicModel.ItemDefinition { Group = 12, Number = 11, MaximumItemLevel = 6, Skill = summonGoblin });
+
+        Assert.That(BotProgression.MayBotOwnSkill(summonGoblin), Is.True);
+        Assert.That(BotProgression.GetItemGrantedSkillNumbers(configuration), Is.EquivalentTo(new short[] { 30, 31, 32, 33, 34, 35, 36 }));
     }
 
     /// <summary>
