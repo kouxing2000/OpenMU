@@ -15,7 +15,9 @@ using MUnique.OpenMU.GameLogic.Attributes;
 /// Change it only together with an intentional change of the formula, see the remarks of the test.
 /// </summary>
 /// <remarks>
-/// The class body is copied unchanged, except the 64 bit calculation of the drop level based price (see there).
+/// The class body is copied unchanged, except the 64 bit calculation of the drop level based price (see there), and
+/// that merchants only pay for the first six levels of an item, and neither for the base price nor for the additional
+/// option of wings.
 /// The maximum durability comes from <see cref="LegacyItemExtensions"/>.
 /// </remarks>
 internal class LegacyItemPriceCalculator
@@ -27,6 +29,7 @@ internal class LegacyItemPriceCalculator
     private const long MaximumPrice = 3_000_000_000;
     private const float DestroyedPetPenalty = 2.0f;
     private const float DestroyedItemPenalty = 1.4f;
+    private const byte MaximumSoldItemLevel = 6;
 
     private static readonly List<short> WorthlessSkills = [ForceWaveSkillId, ExplosionSkillId, RequiemSkillId, PollutionSkillId];
 
@@ -356,7 +359,7 @@ internal class LegacyItemPriceCalculator
     {
         item.ThrowNotInitializedProperty(item.Definition is null, nameof(item.Definition));
 
-        var sellingPrice = CalculateBuyingPrice(item) / 3;
+        var sellingPrice = CalculateBuyingPrice(item, true) / 3;
         if (item.Definition.Group == 14 && item.Definition.Number <= 8)
         {
             // Potions + Antidote
@@ -473,7 +476,7 @@ internal class LegacyItemPriceCalculator
         return result;
     }
 
-    private static long CalculateBuyingPrice(Item item)
+    private static long CalculateBuyingPrice(Item item, bool isSold = false)
     {
         item.ThrowNotInitializedProperty(item.Definition is null, nameof(item.Definition));
 
@@ -496,7 +499,8 @@ internal class LegacyItemPriceCalculator
         }
 
         long price = 0;
-        int dropLevel = definition.DropLevel + (item.Level * 3);
+        var pricedLevel = isSold ? Math.Min(item.Level, MaximumSoldItemLevel) : item.Level;
+        int dropLevel = definition.DropLevel + (pricedLevel * 3);
         if (item.ItemOptions.Any(o => o.ItemOption?.OptionType == ItemOptionTypes.Excellent))
         {
             // increased drop level of excellent item
@@ -541,7 +545,7 @@ internal class LegacyItemPriceCalculator
         }
         else
         {
-            if (DropLevelIncreaseByLevel.TryGetValue(item.Level, out var dropLevelIncrease))
+            if (DropLevelIncreaseByLevel.TryGetValue(pricedLevel, out var dropLevelIncrease))
             {
                 dropLevel += dropLevelIncrease;
             }
@@ -552,7 +556,7 @@ internal class LegacyItemPriceCalculator
             if (item.IsWing())
             {
                 // maybe we have to exclude small wings here
-                price = (((long)dropLevel + 40) * dropLevel * dropLevel * 11) + 40000000;
+                price = (((long)dropLevel + 40) * dropLevel * dropLevel * 11) + (isSold ? 0 : 40000000);
             }
             else
             {
@@ -578,7 +582,7 @@ internal class LegacyItemPriceCalculator
             }
 
             var opt = item.ItemOptions.FirstOrDefault(o => o.ItemOption?.OptionType == ItemOptionTypes.Option);
-            var optionLevel = opt?.Level ?? 0;
+            var optionLevel = isSold && item.IsWing() ? 0 : opt?.Level ?? 0;
 
             // Item Options (1 to 4, or 4 to 16)
             switch (optionLevel)
