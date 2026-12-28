@@ -215,6 +215,42 @@ internal static class BotGearPlanner
     }
 
     /// <summary>
+    /// Gets the complete armor sets between which a bot of the class can choose at the level, because the merchants sell
+    /// them and they are about equally good. The points which it needs for them aren't considered.
+    /// </summary>
+    /// <param name="configuration">The game configuration.</param>
+    /// <param name="characterClass">The class of the bot.</param>
+    /// <param name="characterName">The name of the bot.</param>
+    /// <param name="characterLevel">The level which counts for the requirements.</param>
+    /// <returns>The first part of each set, the best set first.</returns>
+    internal static IReadOnlyList<ItemDefinition> GetChoosableSets(GameConfiguration configuration, CharacterClass characterClass, string characterName, int characterLevel)
+    {
+        var candidates = GetCandidates(configuration, characterClass, characterName);
+        var sold = configuration.Monsters
+            .Where(monster => monster is { ObjectKind: NpcObjectKind.PassiveNpc, MerchantStore: not null })
+            .SelectMany(monster => monster.MerchantStore!.Items)
+            .Select(item => item.Definition)
+            .ToHashSet();
+        var sets = GetSets(
+                candidates.Where(candidate => sold.Contains(candidate.Definition) && candidate.Definition.DropLevel <= characterLevel && candidate.LevelRequirement <= characterLevel),
+                GetPartsPerSet(candidates.Select(candidate => candidate.Definition)))
+            .Select(parts => (Definition: parts.MinBy(part => part.Definition.Group)!.Definition, DropLevel: parts.Average(part => part.Definition.DropLevel)))
+            .OrderByDescending(set => set.DropLevel)
+            .ToList();
+        return sets
+            .Where(set => set.DropLevel >= sets[0].DropLevel - BotStyle.GetTolerance(sets[0].DropLevel))
+            .Select(set => set.Definition)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Determines whether the item is a part of an armor set.
+    /// </summary>
+    /// <param name="definition">The item definition.</param>
+    /// <returns><c>true</c>, if it is.</returns>
+    internal static bool IsArmor(ItemDefinition definition) => ArmorGroups.Contains((byte)definition.Group);
+
+    /// <summary>
     /// Gets how many armor parts a class can wear at the same time.
     /// </summary>
     /// <param name="definitions">The items for which the class is qualified.</param>

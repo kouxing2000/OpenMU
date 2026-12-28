@@ -63,7 +63,7 @@ internal static class BotStyle
     /// <param name="characterName">The name of the bot.</param>
     /// <returns>The style.</returns>
     public static BotOutfitStyle GetOutfitStyle(string characterName)
-        => (GetHash(characterName, Topic.Outfit) % 100) switch
+        => BotChoices.Get(characterName).Outfit ?? (GetHash(characterName, Topic.Outfit) % 100) switch
         {
             < SetPercent => BotOutfitStyle.Set,
             < SetPercent + MixedPercent => BotOutfitStyle.Mixed,
@@ -82,7 +82,7 @@ internal static class BotStyle
             BotClassNumbers.RageFighterNumber => true,
             BotClassNumbers.DarkKnightNumber or BotClassNumbers.MagicGladiatorNumber
                 => BotProgression.IsPreferredWeaponGroup(characterClass, characterName, 0)
-                   && GetHash(characterName, Topic.TwoWeapons) % 100 < TwoWeaponsPercent,
+                   && (BotChoices.Get(characterName).TwoWeapons ?? (GetHash(characterName, Topic.TwoWeapons) % 100 < TwoWeaponsPercent)),
             _ => false,
         };
 
@@ -102,10 +102,26 @@ internal static class BotStyle
     /// <returns>The value.</returns>
     public static uint GetTaste(string characterName, ItemDefinition definition)
     {
+        if (definition.Group > BotGearPlanner.ShieldGroup && definition.Number == BotChoices.Get(characterName).FavoriteSet)
+        {
+            return 0;
+        }
+
         var isPartOfSet = definition.Group > BotGearPlanner.ShieldGroup && GetOutfitStyle(characterName) != BotOutfitStyle.Mixed;
         var item = ((uint)definition.Number << 8) + (isPartOfSet ? BotGearPlanner.ShieldGroup + 1u : definition.Group);
         return GetHash(characterName, Topic.Taste, item);
     }
+
+    /// <summary>
+    /// Gets which of the builds of its class a bot follows.
+    /// </summary>
+    /// <param name="characterName">The character name.</param>
+    /// <param name="count">The number of builds.</param>
+    /// <returns>The index of the build.</returns>
+    public static int GetBuildIndex(string characterName, int count)
+        => BotChoices.Get(characterName).Build is { } choice && choice < count
+            ? choice
+            : (int)(GetHash(characterName, Topic.Build) % count);
 
     /// <summary>
     /// Gets a personal value for one of the decisions about a pendant or ring.
@@ -125,7 +141,7 @@ internal static class BotStyle
     /// <returns>The personal shares, which add up to 100.</returns>
     public static (AttributeDefinition Stat, int Weight)[] GetPersonalBuild(string characterName, params (AttributeDefinition Stat, int Weight)[][] builds)
     {
-        var build = builds[GetHash(characterName, Topic.Build) % builds.Length];
+        var build = builds[GetBuildIndex(characterName, builds.Length)];
         var result = new (AttributeDefinition Stat, int Weight)[build.Length];
         var remaining = 100;
         for (var i = 1; i < build.Length; i++)

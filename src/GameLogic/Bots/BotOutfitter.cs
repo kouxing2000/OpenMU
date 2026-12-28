@@ -125,6 +125,19 @@ internal static class BotOutfitter
         return bought.Count;
     }
 
+    /// <summary>
+    /// Determines whether the bot has already spent enough points to wear a set of the merchants.
+    /// </summary>
+    /// <param name="bot">The bot.</param>
+    /// <param name="part">A part of the set.</param>
+    /// <returns><c>true</c>, if it can wear all parts.</returns>
+    internal static bool CanWearSet(OfflinePlayer bot, ItemDefinition part)
+        => GetOffers(bot)
+            .Where(entry => entry.Offer.Definition is { Group: > BotGearPlanner.ShieldGroup and <= LastGearGroup } definition
+                            && definition.Number == part.Number
+                            && definition.QualifiedCharacters.Contains(bot.SelectedCharacter!.CharacterClass!))
+            .All(entry => IsWearable(bot, GetGoods(bot, entry.Offer, item => IsWearable(bot, item))));
+
     private static IEnumerable<(MonsterDefinition Merchant, Item Offer)> GetOffers(OfflinePlayer bot)
         => bot.GameContext.Configuration.Monsters
             .Where(monster => monster is { ObjectKind: NpcObjectKind.PassiveNpc, MerchantStore.Items.Count: > 0 })
@@ -173,6 +186,10 @@ internal static class BotOutfitter
             if (kind.Key == BotGearPlanner.ShieldGroup && TryPlanSecondWeapon(bot, characterClass, gear, out purchase))
             {
                 // It doesn't need a shield.
+            }
+            else if (kind.Key == BotGearPlanner.ShieldGroup && TryPlanShieldForWeapon(bot, kind, out purchase))
+            {
+                // It decided to fight with a shield from now on.
             }
             else if (!TryPlanWanted(bot, kind, wanted, out purchase))
             {
@@ -249,10 +266,12 @@ internal static class BotOutfitter
             .OrderByDescending(set => wanted.Contains(set.Parts[0].Offer.Definition!))
             .ThenBy(set => BotStyle.GetTaste(bot.Name, set.Parts[0].Offer.Definition!))
             .First();
+        var favorite = sets.FirstOrDefault(set => IsFavoriteSet(bot, set.Parts[0].Offer.Definition!));
+        choice = favorite.Parts is null ? choice : favorite;
         var worn = choice.Parts.Select(entry => bot.Inventory!.GetItem(GetSlot(entry.Offer.Definition!))).ToList();
         var isCompleteSet = worn.All(item => item is not null) && worn.Select(item => item!.Definition!.Number).Distinct().Count() == 1;
         var gain = choice.Score - worn.Average(item => item is null ? 0 : BotEquipmentHandler.GetScore(item));
-        if (isCompleteSet ? gain > 0 : gain >= -tolerance)
+        if (favorite.Parts is not null || (isCompleteSet ? gain > 0 : gain >= -tolerance))
         {
             purchase = choice.Parts
                 .Where(entry => IsMissing(entry.Goods, bot.Inventory!.GetItem(GetSlot(entry.Offer.Definition!))) && CanPay(bot, entry.Goods))
@@ -267,6 +286,15 @@ internal static class BotOutfitter
             => wornPart?.Definition != part.Definition
                && (wornPart is null || !(wornPart.IsExcellent() || wornPart.IsAncient()) || BotEquipmentHandler.GetScore(wornPart) < BotEquipmentHandler.GetScore(part));
     }
+
+    /// <summary>
+    /// Determines whether the bot decided for the set, and hasn't outgrown it since.
+    /// </summary>
+    private static bool IsFavoriteSet(OfflinePlayer bot, ItemDefinition part)
+        => BotChoices.Get(bot.Name).FavoriteSet == part.Number
+           && BotGearPlanner
+               .GetChoosableSets(bot.GameContext.Configuration, bot.SelectedCharacter!.CharacterClass!, bot.Name, BotSkillProgressionPlugIn.GetGearRequirementLevel(bot))
+               .Any(set => set.Number == part.Number);
 
     /// <summary>
     /// Plans to buy a second weapon of the same kind, if the bot likes to fight with two of them.
@@ -302,6 +330,28 @@ internal static class BotOutfitter
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Plans to buy a shield instead of the second weapon, if the bot changed its mind about how to fight. A shield never
+    /// looks better than a weapon, so it wouldn't do that on its own.
+    /// </summary>
+    /// <returns><c>true</c>, if it gives up the second weapon.</returns>
+    private static bool TryPlanShieldForWeapon(OfflinePlayer bot, IEnumerable<(MonsterDefinition Merchant, Item Offer)> shields, out Purchase? purchase)
+    {
+        purchase = null;
+        if (BotChoices.Get(bot.Name).TwoWeapons != false
+            || bot.Inventory!.GetItem(InventoryConstants.RightHandSlot)?.Definition is not { Group: <= BotGearPlanner.LastWeaponGroup, IsAmmunition: false })
+        {
+            return false;
+        }
+
+        purchase = shields
+            .Where(entry => entry.Offer.Definition!.Group == BotGearPlanner.ShieldGroup)
+            .Select(entry => new Purchase(entry.Merchant, entry.Offer, GetGoods(bot, entry.Offer, item => IsWearable(bot, item)), InventoryConstants.RightHandSlot))
+            .Where(plan => IsWearable(bot, plan.Goods) && CanPay(bot, plan.Goods))
+            .MaxBy(plan => BotEquipmentHandler.GetScore(plan.Goods));
+        return purchase is not null;
     }
 
     /// <summary>

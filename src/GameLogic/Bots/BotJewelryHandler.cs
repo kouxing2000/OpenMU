@@ -84,8 +84,15 @@ internal static class BotJewelryHandler
     {
         if (bot.Inventory is not { } inventory
             || bot.Attributes is not { } attributes
-            || bot.SelectedCharacter?.CharacterClass is not { } characterClass
-            || (inventory.GetItem(slot) is { } worn && IsPrecious(worn)))
+            || bot.SelectedCharacter?.CharacterClass is not { } characterClass)
+        {
+            return null;
+        }
+
+        var wantedAttribute = BotChoices.Get(bot.Name).JewelryAttribute;
+        if (inventory.GetItem(slot) is { } worn
+            && IsPrecious(worn)
+            && (worn.IsAncient() || wantedAttribute is null || worn.ItemOptions.Any(link => Increases(link.ItemOption, wantedAttribute))))
         {
             return null;
         }
@@ -94,16 +101,42 @@ internal static class BotJewelryHandler
         var isCaster = !BotBuild.IsElf(characterClass) && attributes[Stats.TotalEnergy] > attributes[Stats.TotalStrength];
         var otherSlot = slot == InventoryConstants.Ring1Slot ? InventoryConstants.Ring2Slot : InventoryConstants.Ring1Slot;
         var otherRing = inventory.GetItem(otherSlot)?.Definition;
-        return bot.GameContext.Configuration.Items
-            .Where(definition => definition.Group == JewelryGroup
-                                 && definition.ItemSlot?.ItemSlots.Contains(slot) == true
-                                 && GetExcellentOptions(definition).Any())
+        var definitions = GetDefinitions(bot.GameContext.Configuration, slot);
+        if (inventory.GetItem(slot) is { } replaced && IsPrecious(replaced))
+        {
+            // It only takes off a precious one for the option which it decided for. A pendant doesn't have the options of a ring.
+            definitions = definitions.Where(definition => GetExcellentOptions(definition).Any(option => Increases(option, wantedAttribute)));
+        }
+
+        return definitions
             .OrderByDescending(definition => FitsFightingStyle(definition, isCaster))
             .ThenBy(definition => definition == otherRing)
             .ThenBy(definition => BotStyle.GetJewelryTaste(bot.Name, slot, (uint)definition.Number))
             .Select(definition => CreateWearable(bot, definition, slot))
             .FirstOrDefault(item => item is not null);
     }
+
+    /// <summary>
+    /// Gets the options for which a bot can decide: all excellent options of the pendants and rings of the game.
+    /// </summary>
+    /// <param name="configuration">The game configuration.</param>
+    /// <returns>One option per attribute.</returns>
+    internal static IEnumerable<IncreasableItemOption> GetChoosableOptions(GameConfiguration configuration)
+        => Slots
+            .SelectMany(slot => GetDefinitions(configuration, slot))
+            .Distinct()
+            .SelectMany(GetExcellentOptions)
+            .Where(option => option.PowerUpDefinition?.TargetAttribute is not null)
+            .DistinctBy(option => option.PowerUpDefinition!.TargetAttribute!.Id);
+
+    private static IEnumerable<ItemDefinition> GetDefinitions(GameConfiguration configuration, byte slot)
+        => configuration.Items
+            .Where(definition => definition.Group == JewelryGroup
+                                 && definition.ItemSlot?.ItemSlots.Contains(slot) == true
+                                 && GetExcellentOptions(definition).Any());
+
+    private static bool Increases(IncreasableItemOption? option, Guid? attributeId)
+        => attributeId is not null && option?.PowerUpDefinition?.TargetAttribute?.Id == attributeId;
 
     private static IEnumerable<IncreasableItemOption> GetExcellentOptions(ItemDefinition definition)
         => definition.PossibleItemOptions
@@ -140,7 +173,8 @@ internal static class BotJewelryHandler
         uint GetTaste(IncreasableItemOption option) => BotStyle.GetJewelryTaste(characterName, slot, 0x100u + (uint)option.Number);
 
         var count = 1 + (int)(BotStyle.GetJewelryTaste(characterName, slot, 0x200u) % MaximumExcellentOptions);
-        foreach (var option in GetExcellentOptions(item.Definition!).OrderByDescending(BotMerchandise.IsWanted).ThenBy(GetTaste).Take(count))
+        var wantedAttribute = BotChoices.Get(characterName).JewelryAttribute;
+        foreach (var option in GetExcellentOptions(item.Definition!).OrderByDescending(option => Increases(option, wantedAttribute)).ThenByDescending(BotMerchandise.IsWanted).ThenBy(GetTaste).Take(count))
         {
             item.ItemOptions.Add(new ItemOptionLink { ItemOption = option });
         }

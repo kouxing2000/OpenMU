@@ -22,7 +22,7 @@ internal static class BotBuild
     /// <param name="characterName">The character name.</param>
     internal static int GetVariant(string characterName)
     {
-        return characterName.Aggregate(0, (acc, c) => acc + c) % 2;
+        return BotChoices.Get(characterName).BuildKind ?? (characterName.Aggregate(0, (acc, c) => acc + c) % 2);
     }
 
     /// <summary>

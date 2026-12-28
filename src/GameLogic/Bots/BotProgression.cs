@@ -130,7 +130,20 @@ internal static class BotProgression
     /// <param name="characterName">The character name; decides the build.</param>
     public static IReadOnlyList<(AttributeDefinition Stat, int Weight)> GetStatWeights(CharacterClass characterClass, string characterName)
     {
-        var variant = BotBuild.GetVariant(characterName);
+        var builds = GetBuilds(characterClass, BotBuild.GetVariant(characterName));
+        return builds.Length > 1
+            ? BotStyle.GetPersonalBuild(characterName, builds)
+            : builds[0];
+    }
+
+    /// <summary>
+    /// Gets the builds of a class, before a bot varies the shares.
+    /// </summary>
+    /// <param name="characterClass">The character class.</param>
+    /// <param name="variant">The kind of build, see <see cref="BotBuild.GetVariant"/>.</param>
+    /// <returns>The builds, each with the stats and their shares in percent.</returns>
+    public static (AttributeDefinition Stat, int Weight)[][] GetBuilds(CharacterClass characterClass, int variant)
+    {
         var vit = Stats.BaseVitality;
         var str = Stats.BaseStrength;
         var agi = Stats.BaseAgility;
@@ -140,77 +153,65 @@ internal static class BotProgression
         return characterClass.Number switch
         {
             BotClassNumbers.DarkKnightNumber or BotClassNumbers.BladeKnightNumber or BotClassNumbers.BladeMasterNumber => variant == 0
-                ? BotStyle.GetPersonalBuild(
-                    characterName,
+                ? AllOf(
                     [(str, 62), (agi, 26), (vit, 8), (ene, 4)],
                     [(str, 46), (agi, 40), (vit, 10), (ene, 4)],
                     [(str, 74), (agi, 13), (vit, 9), (ene, 4)])
-                : BotStyle.GetPersonalBuild(
-                    characterName,
+                : AllOf(
                     [(str, 50), (vit, 28), (agi, 18), (ene, 4)],
                     [(str, 44), (vit, 38), (agi, 14), (ene, 4)],
                     [(str, 50), (vit, 22), (ene, 15), (agi, 13)]),
             BotClassNumbers.DarkWizardNumber or BotClassNumbers.SoulMasterNumber or BotClassNumbers.GrandMasterNumber => variant == 0
-                ? BotStyle.GetPersonalBuild(
-                    characterName,
+                ? AllOf(
                     [(ene, 66), (vit, 22), (agi, 8), (str, 4)],
                     [(ene, 78), (vit, 10), (agi, 8), (str, 4)],
                     [(ene, 56), (vit, 32), (agi, 8), (str, 4)])
-                : BotStyle.GetPersonalBuild(
-                    characterName,
+                : AllOf(
                     [(ene, 56), (agi, 26), (vit, 14), (str, 4)],
                     [(ene, 48), (agi, 38), (vit, 10), (str, 4)]),
             BotClassNumbers.FairyElfNumber or BotClassNumbers.MuseElfNumber or BotClassNumbers.HighElfNumber => variant == 0
-                ? BotStyle.GetPersonalBuild(
-                    characterName,
+                ? AllOf(
                     [(agi, 62), (vit, 23), (ene, 10), (str, 5)],
                     [(agi, 58), (str, 24), (vit, 14), (ene, 4)],
                     [(agi, 76), (vit, 13), (ene, 6), (str, 5)])
-                : BotStyle.GetPersonalBuild(
-                    characterName,
+                : AllOf(
                     [(ene, 65), (vit, 22), (agi, 8), (str, 5)],
                     [(ene, 57), (agi, 25), (vit, 13), (str, 5)],
                     [(ene, 77), (vit, 11), (agi, 8), (str, 4)]),
             BotClassNumbers.MagicGladiatorNumber or BotClassNumbers.DuelMasterNumber => variant == 0
-                ? BotStyle.GetPersonalBuild(
-                    characterName,
+                ? AllOf(
                     [(str, 57), (agi, 22), (vit, 15), (ene, 6)],
                     [(str, 46), (agi, 36), (vit, 12), (ene, 6)],
                     [(str, 52), (vit, 30), (agi, 12), (ene, 6)])
-                : BotStyle.GetPersonalBuild(
-                    characterName,
+                : AllOf(
                     [(ene, 58), (vit, 26), (agi, 11), (str, 5)],
                     [(ene, 54), (agi, 28), (vit, 13), (str, 5)],
                     [(ene, 73), (vit, 13), (agi, 9), (str, 5)]),
             BotClassNumbers.DarkLordNumber or BotClassNumbers.LordEmperorNumber => variant == 0
-                ? BotStyle.GetPersonalBuild(
-                    characterName,
+                ? AllOf(
                     [(str, 38), (cmd, 30), (vit, 22), (agi, 8), (ene, 2)],
                     [(cmd, 42), (str, 32), (vit, 16), (agi, 8), (ene, 2)])
-                : BotStyle.GetPersonalBuild(
-                    characterName,
+                : AllOf(
                     [(str, 50), (vit, 20), (cmd, 18), (agi, 10), (ene, 2)],
                     [(str, 40), (vit, 32), (cmd, 18), (agi, 8), (ene, 2)]),
             BotClassNumbers.SummonerNumber or BotClassNumbers.BloodySummonerNumber or BotClassNumbers.DimensionMasterNumber => variant == 0
-                ? BotStyle.GetPersonalBuild(
-                    characterName,
+                ? AllOf(
                     [(ene, 64), (vit, 24), (agi, 8), (str, 4)],
                     [(ene, 77), (vit, 11), (agi, 8), (str, 4)])
-                : BotStyle.GetPersonalBuild(
-                    characterName,
+                : AllOf(
                     [(ene, 56), (agi, 26), (vit, 14), (str, 4)],
                     [(ene, 52), (vit, 36), (agi, 8), (str, 4)]),
             BotClassNumbers.RageFighterNumber or BotClassNumbers.FistMasterNumber => variant == 0
-                ? BotStyle.GetPersonalBuild(
-                    characterName,
+                ? AllOf(
                     [(str, 45), (vit, 35), (ene, 20)],
                     [(str, 56), (vit, 22), (ene, 12), (agi, 10)])
-                : BotStyle.GetPersonalBuild(
-                    characterName,
+                : AllOf(
                     [(vit, 50), (str, 32), (ene, 18)],
                     [(vit, 40), (str, 30), (agi, 20), (ene, 10)]),
-            _ => new[] { (GetMainDamageStat(characterClass), 50), (vit, 50) },
+            _ => AllOf([(GetMainDamageStat(characterClass), 50), (vit, 50)]),
         };
+
+        static (AttributeDefinition Stat, int Weight)[][] AllOf(params (AttributeDefinition Stat, int Weight)[][] builds) => builds;
     }
 
     /// <summary>
