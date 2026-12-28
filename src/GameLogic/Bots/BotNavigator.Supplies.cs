@@ -31,12 +31,13 @@ internal sealed partial class BotNavigator
     private DateTimeOffset? _teamShoppingStartUtc;
     private Point? _teamMerchant;
     private bool _isTeamShoppingDone;
+    private BotChoices? _teamShoppingChoices;
     private int _outfitLevel;
 
     /// <summary>
     /// Lets a member of a team visit a merchant once each time when its leader comes to a town: it walks there,
     /// sells, repairs and buys, and returns to the side of its leader. When there is no merchant, or no way to
-    /// one, it gets everything where it stands.
+    /// one, it gets everything where it stands. It goes again when somebody talks it into other gear meanwhile.
     /// </summary>
     /// <param name="map">The current map.</param>
     /// <param name="leader">The player who leads the team.</param>
@@ -57,6 +58,14 @@ internal sealed partial class BotNavigator
             return false;
         }
 
+        var choices = BotChoices.Get(this._player.Name);
+        if (this._isTeamShoppingDone && choices != this._teamShoppingChoices)
+        {
+            this._teamShoppingStartUtc = null;
+            this._teamMerchant = null;
+            this._isTeamShoppingDone = false;
+        }
+
         var now = this._timeProvider.GetUtcNow();
         this._teamShoppingStartUtc ??= now + TimeSpan.FromMilliseconds(Rand.NextInt(0, MaximumShoppingDelayMilliseconds));
         if (this._isTeamShoppingDone || now < this._teamShoppingStartUtc)
@@ -66,6 +75,7 @@ internal sealed partial class BotNavigator
 
         if (this._teamMerchant is null)
         {
+            this._teamShoppingChoices = choices;
             if (!BotShoppingHandler.NeedsSupplies(this._player))
             {
                 this._isTeamShoppingDone = true;

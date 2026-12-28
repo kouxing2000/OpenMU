@@ -108,7 +108,7 @@ internal class BotOutfitterTest
 
     /// <summary>
     /// Tests that a member of a team walks to a merchant when its leader is in town, gets its gear there, and does
-    /// it only once per visit.
+    /// it only once per visit - unless somebody talks it into something else.
     /// </summary>
     [Test]
     public async ValueTask TeamGoesShoppingInTownAsync()
@@ -139,9 +139,29 @@ internal class BotOutfitterTest
 
         Assert.That(GetGear(bot).Where(item => item.Definition!.Group > 5), Is.Not.Empty.And.All.Matches<Item>(item => item.Durability > item.GetMaximumDurabilityOfOnePiece() * 0.75));
         Assert.That(bot.PlayerState.CurrentState, Is.EqualTo(PlayerState.EnteredWorld));
+        armor = GetGear(bot).Where(item => item.Definition!.Group > 5).ToList();
+        armor.ForEach(item => item.Durability = 1);
         time.Now += TimeSpan.FromMinutes(5);
         await FollowAsync().ConfigureAwait(false);
         Assert.That(bot.PendingBotActions, Is.Empty);
+
+        BotChoices.Set(bot.Name, new BotChoices { Outfit = BotStyle.GetOutfitStyle(bot.Name) == BotOutfitStyle.Mixed ? BotOutfitStyle.Set : BotOutfitStyle.Mixed });
+        try
+        {
+            await FollowAsync().ConfigureAwait(false);
+            time.Now += TimeSpan.FromSeconds(5);
+            await bot.MoveAsync(BotShoppingHandler.FindMerchantForTeam(bot, map)!.Value).ConfigureAwait(false);
+            await FollowAsync().ConfigureAwait(false);
+            Assert.That(bot.PendingBotActions, Has.Count.EqualTo(1), "It goes again, because it wants other gear now.");
+            await bot.DrainPendingBotActionsAsync().ConfigureAwait(false);
+            time.Now += TimeSpan.FromMinutes(5);
+            await FollowAsync().ConfigureAwait(false);
+            Assert.That(bot.PendingBotActions, Is.Empty);
+        }
+        finally
+        {
+            BotChoices.Set(bot.Name, null);
+        }
 
         async ValueTask FollowAsync()
             => Assert.That(await navigator.TryFollowTeamLeaderAsync(map, true, false, CancellationToken.None).ConfigureAwait(false), Is.True);

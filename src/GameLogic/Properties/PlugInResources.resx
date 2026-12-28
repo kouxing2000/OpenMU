@@ -3186,6 +3186,9 @@ If you want to stay silent, answer {{}}.</value>
   <data name="AiTeammate_BuildNote" xml:space="preserve">
     <value>It only counts for the points of the next levels. Points which are already spent stay as they are.</value>
   </data>
+  <data name="AiTeammate_GearNote" xml:space="preserve">
+    <value>In town you go to the shops right after you changed your mind. Anywhere else, you buy it the next time you are in town.</value>
+  </data>
   <data name="AiTeammate_OnlySupporterNote" xml:space="preserve">
     <value>You are the only one in the party who heals and strengthens the others. Warn your friend before you give that up.</value>
   </data>
@@ -3214,7 +3217,7 @@ If you want to stay silent, answer {{}}.</value>
     <value>always the piece with the best defense</value>
   </data>
   <data name="AiTeammate_ArmorSetDecision" xml:space="preserve">
-    <value>Your favourite armor set. You buy it the next time you go shopping in town.</value>
+    <value>Your favourite armor set</value>
   </data>
   <data name="AiTeammate_JewelryDecision" xml:space="preserve">
     <value>The excellent option you want on your pendant and rings</value>

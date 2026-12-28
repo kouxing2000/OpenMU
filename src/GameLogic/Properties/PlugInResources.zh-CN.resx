@@ -2653,6 +2653,9 @@
   <data name="AiTeammate_BuildNote" xml:space="preserve">
     <value>只影响以后升级得到的点数，已经加上去的不会变。</value>
   </data>
+  <data name="AiTeammate_GearNote" xml:space="preserve">
+    <value>人在城里的话，改了主意马上就去商店买；在野外就等下次回城。</value>
+  </data>
   <data name="AiTeammate_OnlySupporterNote" xml:space="preserve">
     <value>队伍里只有你会给大家加血、加攻、加防。放弃之前，先提醒你的朋友。</value>
   </data>
@@ -2681,7 +2684,7 @@
     <value>哪件防御高穿哪件</value>
   </data>
   <data name="AiTeammate_ArmorSetDecision" xml:space="preserve">
-    <value>最喜欢的套装。下次回城买东西时换上。</value>
+    <value>最喜欢的套装</value>
   </data>
   <data name="AiTeammate_JewelryDecision" xml:space="preserve">
     <value>项链和戒指上想要的卓越属性</value>

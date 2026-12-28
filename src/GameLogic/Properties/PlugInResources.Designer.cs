@@ -10257,6 +10257,9 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         /// <summary>Gets the localized AiTeammate_BuildNote text.</summary>
         public static string AiTeammate_BuildNote => ResourceManager.GetString("AiTeammate_BuildNote", resourceCulture)!;
 
+        /// <summary>Gets the localized AiTeammate_GearNote text.</summary>
+        public static string AiTeammate_GearNote => ResourceManager.GetString("AiTeammate_GearNote", resourceCulture)!;
+
         /// <summary>Gets the localized AiTeammate_OnlySupporterNote text.</summary>
         public static string AiTeammate_OnlySupporterNote => ResourceManager.GetString("AiTeammate_OnlySupporterNote", resourceCulture)!;
 

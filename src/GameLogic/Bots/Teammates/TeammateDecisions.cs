@@ -142,7 +142,8 @@ internal static class TeammateDecisions
                 [
                     new(TwoWeaponsId, TeammateTexts.Get(nameof(PlugInResources.AiTeammate_TwoWeapons), culture)),
                     new(ShieldId, TeammateTexts.Get(nameof(PlugInResources.AiTeammate_Shield), culture)),
-                ])
+                ],
+                TeammateTexts.Get(nameof(PlugInResources.AiTeammate_GearNote), culture))
             : null;
 
     private static TeammateDecision GetOutfit(string name, CultureInfo culture)
@@ -154,7 +155,8 @@ internal static class TeammateDecisions
                 new(GetOutfitId(BotOutfitStyle.Set), TeammateTexts.Get(nameof(PlugInResources.AiTeammate_SetOutfit), culture)),
                 new(GetOutfitId(BotOutfitStyle.Mixed), TeammateTexts.Get(nameof(PlugInResources.AiTeammate_MixedOutfit), culture)),
                 new(GetOutfitId(BotOutfitStyle.Practical), TeammateTexts.Get(nameof(PlugInResources.AiTeammate_PracticalOutfit), culture)),
-            ]);
+            ],
+            TeammateTexts.Get(nameof(PlugInResources.AiTeammate_GearNote), culture));
 
     private static string GetOutfitId(BotOutfitStyle style) => style.ToString().ToLowerInvariant();
 
@@ -171,7 +173,8 @@ internal static class TeammateDecisions
                         BotOutfitter.CanWearSet(teammate, part) ? nameof(PlugInResources.AiTeammate_WearableSet) : nameof(PlugInResources.AiTeammate_LaterSet),
                         culture,
                         GetSetName(configuration, characterClass, part, culture))))
-                .ToList());
+                .ToList(),
+            TeammateTexts.Get(nameof(PlugInResources.AiTeammate_GearNote), culture));
 
     /// <summary>
     /// Gets the name of an armor set, which is what the names of its parts have in common.
