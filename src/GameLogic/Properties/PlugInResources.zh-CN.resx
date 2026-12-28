@@ -1855,6 +1855,18 @@
   <data name="GladiatorsHonorConsumeHandlerPlugIn_Description" xml:space="preserve">
     <value>应用角斗士的荣耀的效果，该物品只能在囚禁之岛使用。</value>
   </data>
+  <data name="HighLevelExperiencePlugIn_Name" xml:space="preserve">
+    <value>高等级经验</value>
+  </data>
+  <data name="HighLevelExperiencePlugIn_Description" xml:space="preserve">
+    <value>255 级以后打怪获得更多经验，缩短练到满级的时间。</value>
+  </data>
+  <data name="HighLevelExperienceConfiguration_ExtraExperiencePercent_Name" xml:space="preserve">
+    <value>额外经验（%）</value>
+  </data>
+  <data name="HighLevelExperienceConfiguration_ExtraExperiencePercent_Description" xml:space="preserve">
+    <value>255 级以后升级要的额外经验保留多少。100 是原版，0 是全部去掉。</value>
+  </data>
   <data name="VulcanusExperiencePlugIn_Name" xml:space="preserve">
     <value>囚禁之岛经验加成</value>
   </data>

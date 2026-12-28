@@ -4921,6 +4921,42 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The share of the extra experience above level 255 which the characters still have to earn. 100 is the original game, 0 removes it..
+        /// </summary>
+        public static string HighLevelExperienceConfiguration_ExtraExperiencePercent_Description {
+            get {
+                return ResourceManager.GetString("HighLevelExperienceConfiguration_ExtraExperiencePercent_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Extra experience (%).
+        /// </summary>
+        public static string HighLevelExperienceConfiguration_ExtraExperiencePercent_Name {
+            get {
+                return ResourceManager.GetString("HighLevelExperienceConfiguration_ExtraExperiencePercent_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Shortens the way from level 255 to the maximum level, by giving more experience for each kill..
+        /// </summary>
+        public static string HighLevelExperiencePlugIn_Description {
+            get {
+                return ResourceManager.GetString("HighLevelExperiencePlugIn_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to High level experience.
+        /// </summary>
+        public static string HighLevelExperiencePlugIn_Name {
+            get {
+                return ResourceManager.GetString("HighLevelExperiencePlugIn_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Plugin which handles the higher refine stone consumption..
         /// </summary>
         public static string HigherRefineStoneConsumeHandlerPlugIn_Description {

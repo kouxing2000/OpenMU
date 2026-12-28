@@ -2170,6 +2170,18 @@
   <data name="GladiatorsHonorConsumeHandlerPlugIn_Description" xml:space="preserve">
     <value>Applies the effect of the Gladiator's Honor, which can only be used in Vulcanus.</value>
   </data>
+  <data name="HighLevelExperiencePlugIn_Name" xml:space="preserve">
+    <value>High level experience</value>
+  </data>
+  <data name="HighLevelExperiencePlugIn_Description" xml:space="preserve">
+    <value>Shortens the way from level 255 to the maximum level, by giving more experience for each kill.</value>
+  </data>
+  <data name="HighLevelExperienceConfiguration_ExtraExperiencePercent_Name" xml:space="preserve">
+    <value>Extra experience (%)</value>
+  </data>
+  <data name="HighLevelExperienceConfiguration_ExtraExperiencePercent_Description" xml:space="preserve">
+    <value>The share of the extra experience above level 255 which the characters still have to earn. 100 is the original game, 0 removes it.</value>
+  </data>
   <data name="VulcanusExperiencePlugIn_Name" xml:space="preserve">
     <value>Vulcanus experience bonus</value>
   </data>
