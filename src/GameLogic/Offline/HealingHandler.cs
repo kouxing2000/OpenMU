@@ -87,12 +87,10 @@ public sealed class HealingHandler
         if (this.IsHealthBelowThreshold(this._player, this._config!.HealThresholdPercent))
         {
             var healSkill = this.FindSkillByType(SkillType.Regeneration);
-            if (healSkill is not null && this._config.AutoHeal)
+            if (healSkill is not null
+                && this._config.AutoHeal
+                && await this.TryHealAsync(this._player, healSkill).ConfigureAwait(false))
             {
-                await this._player.ForEachWorldObserverAsync<IShowSkillAnimationPlugIn>(
-                    p => p.ShowSkillAnimationAsync(this._player, this._player, healSkill.Skill!, true),
-                    includeThis: true).ConfigureAwait(false);
-                await this._player.ApplyRegenerationAsync(this._player, healSkill).ConfigureAwait(false);
                 return;
             }
         }
@@ -153,13 +151,28 @@ public sealed class HealingHandler
 
             if (this.IsHealthBelowThreshold(member, this._config.HealPartyThresholdPercent))
             {
-                await this._player.ForEachWorldObserverAsync<IShowSkillAnimationPlugIn>(
-                    p => p.ShowSkillAnimationAsync(this._player, member, healSkill.Skill!, true),
-                    includeThis: true).ConfigureAwait(false);
-
-                await member.ApplyRegenerationAsync(this._player, healSkill).ConfigureAwait(false);
+                await this.TryHealAsync(member, healSkill).ConfigureAwait(false);
             }
         }
+    }
+
+    /// <summary>
+    /// Heals the target with the skill. A bot pays for it like a player who casts it.
+    /// </summary>
+    /// <returns><c>true</c>, if the skill was cast.</returns>
+    private async ValueTask<bool> TryHealAsync(Player target, SkillEntry healSkill)
+    {
+        if (this._player.Account?.IsBot == true
+            && !await this._player.TryConsumeForSkillAsync(healSkill).ConfigureAwait(false))
+        {
+            return false;
+        }
+
+        await this._player.ForEachWorldObserverAsync<IShowSkillAnimationPlugIn>(
+            p => p.ShowSkillAnimationAsync(this._player, target, healSkill.Skill!, true),
+            includeThis: true).ConfigureAwait(false);
+        await target.ApplyRegenerationAsync(this._player, healSkill).ConfigureAwait(false);
+        return true;
     }
 
     private bool IsHealthBelowThreshold(IAttackable target, int thresholdPercent)

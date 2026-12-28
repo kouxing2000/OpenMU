@@ -106,6 +106,13 @@ public sealed class CombatHandler
     /// </summary>
     private const int MaxScoredAreaTargets = 5;
 
+    /// <summary>
+    /// The share of its ability points up to which a bot saves them, after it ran out of them. The points
+    /// for a single cast come back every few seconds, so without saving, the bot would change between its
+    /// strongest and its second strongest skill all the time.
+    /// </summary>
+    private const float SavedAbilityShare = 0.75f;
+
     /// <summary>The distance around the current target within which monsters count as one pack.</summary>
     private const int AreaSkillClusterRange = 3;
 
@@ -163,6 +170,8 @@ public sealed class CombatHandler
     private DateTime _unreachableTargetUntilUtc = DateTime.MinValue;
     private SkillEntry? _tickBestSkill;
     private bool _tickBestSkillComputed;
+    private SkillEntry? _lastBestSkill;
+    private bool _isSavingAbility;
 
     private DateTime _engageAtUtc = DateTime.MinValue;
 
@@ -889,6 +898,12 @@ public sealed class CombatHandler
     {
         var skill = skillEntry.Skill!;
 
+        // A bot pays for an area skill like a player who casts it. The plugins of the targeted skills do that on their own.
+        if (this.IsBot && !await this._player.TryConsumeForSkillAsync(skillEntry).ConfigureAwait(false))
+        {
+            return;
+        }
+
         if (isCombo)
         {
             await this._player.ForEachWorldObserverAsync<IShowSkillAnimationPlugIn>(
@@ -1030,6 +1045,7 @@ public sealed class CombatHandler
             return null;
         }
 
+        this.UpdateAbilitySaving();
         var ridesFenrir = this.RidesFenrir();
         var isBot = this.IsBot;
         var candidates = new List<(SkillEntry Entry, float Score)>();
@@ -1052,6 +1068,7 @@ public sealed class CombatHandler
                 // skill picked here would simply not go off - the basic attack only steps in when NO
                 // skill was selected, not when the selected one fails.
                 || !BotProgression.MeetsRequirements(skill, attribute => this._player.Attributes?[attribute])
+                || (this._isSavingAbility && this.GetRequiredAbility(entry) > 0)
                 || !this._player.HasEnoughResources(entry))
             {
                 continue;
@@ -1063,6 +1080,7 @@ public sealed class CombatHandler
         if (candidates.Count == 0)
         {
             this._tickBestSkill = null;
+            this._lastBestSkill = null;
             return null;
         }
 
@@ -1072,13 +1090,38 @@ public sealed class CombatHandler
         // whether the character is level 20 or 400. This is what stopped every wizard from fighting at
         // arm's length with Hellfire.
         var bestScore = candidates.Max(c => c.Score);
-        return this._tickBestSkill = candidates
+        return this._tickBestSkill = this._lastBestSkill = candidates
             .Where(c => c.Score >= bestScore * EquivalentSkillScoreShare)
             .OrderByDescending(c => c.Entry.Skill!.Range)
             .ThenByDescending(c => c.Entry.Skill!.MasterDefinition is not null)
             .ThenByDescending(c => c.Score)
             .First()
             .Entry;
+    }
+
+    /// <summary>
+    /// Starts to save the ability points when they don't suffice for the skill which the bot used until now,
+    /// and stops it when there are enough for a couple of casts again. The bot casts its strong skills as
+    /// often as without saving, because the points come back at the same rate - just in a row.
+    /// </summary>
+    private void UpdateAbilitySaving()
+    {
+        if (this._player.Attributes is not { } attributes)
+        {
+            return;
+        }
+
+        var ability = attributes[Stats.CurrentAbility];
+        this._isSavingAbility = this._isSavingAbility
+            ? ability < attributes[Stats.MaximumAbility] * SavedAbilityShare
+            : this._lastBestSkill is { } lastSkill && this.GetRequiredAbility(lastSkill) > ability;
+    }
+
+    private int GetRequiredAbility(SkillEntry skillEntry)
+    {
+        return skillEntry.Skill?.ConsumeRequirements
+            .Where(requirement => requirement.Attribute == Stats.CurrentAbility)
+            .Sum(requirement => this._player.GetRequiredValue(requirement, skillEntry)) ?? 0;
     }
 
     /// <summary>

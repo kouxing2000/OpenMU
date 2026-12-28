@@ -9,6 +9,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using MUnique.OpenMU.DataModel.Configuration;
+using MUnique.OpenMU.DataModel.Configuration.Items;
 using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.NPC;
@@ -98,8 +99,8 @@ internal sealed partial class BotNavigator : AsyncDisposable
     /// <summary>
     /// Emergency refill threshold: normally the bot restocks potions by BUYING them at a merchant (see
     /// <see cref="BotShoppingHandler"/>, triggered well above this level); only when a stack still runs
-    /// this low (e.g. no Zen, merchant unreachable) is it topped up out of thin air as a last resort,
-    /// so the bot never dies over an empty bottle.
+    /// this low (e.g. no Zen, merchant unreachable) is it topped up on the spot as a last resort, so the
+    /// bot never dies over an empty bottle. It pays the price of a merchant for it, if it can.
     /// </summary>
     private const int HealPotionRefillBelow = 10;
 
@@ -452,6 +453,40 @@ internal sealed partial class BotNavigator : AsyncDisposable
             null,
             TimeSpan.FromMilliseconds(2000 + Rand.NextInt(0, 1500)),
             PollInterval);
+    }
+
+    /// <summary>
+    /// Refills one kind of potion when it runs low, and lets the bot pay for it.
+    /// </summary>
+    /// <param name="player">The bot player.</param>
+    /// <param name="potionNumber">The item number of the potion.</param>
+    internal static async ValueTask EnsurePotionStackAsync(OfflinePlayer player, int potionNumber)
+    {
+        if (player.Inventory is not { } inventory
+            || player.GameContext.Configuration.Items
+                .FirstOrDefault(d => d.Group == HealPotionGroup && d.Number == potionNumber) is not { } definition)
+        {
+            return;
+        }
+
+        var potions = inventory.Items
+            .Where(i => i.Definition?.Group == HealPotionGroup && i.Definition.Number == potionNumber)
+            .ToList();
+        var charges = potions.Sum(p => (int)p.Durability);
+        if (charges >= HealPotionRefillBelow)
+        {
+            return;
+        }
+
+        var refilledCharges = await RefillPotionsAsync(player, inventory, definition, potions, charges).ConfigureAwait(false) - charges;
+        if (refilledCharges > 0)
+        {
+            var refill = new TemporaryItem { Definition = definition, Durability = refilledCharges };
+            var price = new ItemPriceCalculator(player.GameContext.Configuration).CalculateFinalBuyingPrice(refill);
+
+            // Without enough money, the bot gets them for free.
+            _ = price <= player.Money && player.TryRemoveMoney((int)price);
+        }
     }
 
     /// <summary>
@@ -1427,6 +1462,44 @@ internal sealed partial class BotNavigator : AsyncDisposable
         }
 
         base.Dispose(disposing);
+    }
+
+    /// <summary>
+    /// Fills the stacks up to the emergency amount, and adds new ones when that's not enough.
+    /// </summary>
+    /// <returns>The number of charges which the bot has afterwards.</returns>
+    private static async ValueTask<int> RefillPotionsAsync(OfflinePlayer player, IInventoryStorage inventory, ItemDefinition definition, List<Item> potions, int charges)
+    {
+        // Only ever up to the emergency amount, never a full stack: a Large Healing Potion holds 255
+        // charges, four times what a bot stocks at a merchant, so handing out whole stacks here made the
+        // fallback the bot's normal potion supply and the shopping trip never had a reason to restock.
+        var stackSize = Math.Min(Math.Max((byte)1, definition.Durability), (byte)EmergencyPotionCharges);
+        foreach (var potion in potions.Where(p => p.Durability < stackSize))
+        {
+            charges += (int)(stackSize - potion.Durability);
+            potion.Durability = stackSize;
+            if (charges >= EmergencyPotionCharges)
+            {
+                return charges;
+            }
+        }
+
+        while (charges < EmergencyPotionCharges)
+        {
+            var item = player.PersistenceContext.CreateNew<Item>();
+            item.Definition = definition;
+            item.Durability = stackSize;
+            if (!await inventory.AddItemAsync(item).ConfigureAwait(false))
+            {
+                // Backpack full - drop the throw-away item again; what is stocked has to do.
+                await player.PersistenceContext.DeleteAsync(item).ConfigureAwait(false);
+                return charges;
+            }
+
+            charges += stackSize;
+        }
+
+        return charges;
     }
 
     private static ConcurrentBag<PathFinder> CreateTravelPathFinderPool()
@@ -2906,60 +2979,12 @@ internal sealed partial class BotNavigator : AsyncDisposable
     /// </summary>
     private async ValueTask EnsurePotionsAsync()
     {
-        await this.EnsurePotionStackAsync(HealPotionNumber).ConfigureAwait(false);
-        await this.EnsurePotionStackAsync(ManaPotionNumber).ConfigureAwait(false);
+        await EnsurePotionStackAsync(this._player, HealPotionNumber).ConfigureAwait(false);
+        await EnsurePotionStackAsync(this._player, ManaPotionNumber).ConfigureAwait(false);
 
         // With the starter bow the offline attack path does not consume arrows, but an upgraded bow can carry an
         // ammunition consumption rate - without this the bot would eventually shoot its quiver empty.
         await BotEquipmentHandler.EnsureAmmunitionAsync(this._player).ConfigureAwait(false);
-    }
-
-    private async ValueTask EnsurePotionStackAsync(int potionNumber)
-    {
-        if (this._player.Inventory is not { } inventory
-            || this._player.GameContext.Configuration.Items
-                .FirstOrDefault(d => d.Group == HealPotionGroup && d.Number == potionNumber) is not { } definition)
-        {
-            return;
-        }
-
-        var potions = inventory.Items
-            .Where(i => i.Definition?.Group == HealPotionGroup && i.Definition.Number == potionNumber)
-            .ToList();
-        var charges = potions.Sum(p => (int)p.Durability);
-        if (charges >= HealPotionRefillBelow)
-        {
-            return;
-        }
-
-        // Only ever up to the emergency amount, never a full stack: a Large Healing Potion holds 255
-        // charges, four times what a bot stocks at a merchant, so handing out whole stacks here made the
-        // fallback the bot's normal potion supply and the shopping trip never had a reason to restock.
-        var stackSize = Math.Min(Math.Max((byte)1, definition.Durability), (byte)EmergencyPotionCharges);
-        foreach (var potion in potions.Where(p => p.Durability < stackSize))
-        {
-            charges += (int)(stackSize - potion.Durability);
-            potion.Durability = stackSize;
-            if (charges >= EmergencyPotionCharges)
-            {
-                return;
-            }
-        }
-
-        while (charges < EmergencyPotionCharges)
-        {
-            var item = this._player.PersistenceContext.CreateNew<Item>();
-            item.Definition = definition;
-            item.Durability = stackSize;
-            if (!await inventory.AddItemAsync(item).ConfigureAwait(false))
-            {
-                // Backpack full - drop the throw-away item again; what is stocked has to do.
-                await this._player.PersistenceContext.DeleteAsync(item).ConfigureAwait(false);
-                return;
-            }
-
-            charges += stackSize;
-        }
     }
 
     /// <summary>

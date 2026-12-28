@@ -1,0 +1,113 @@
+// <copyright file="BotSkillChoiceTest.cs" company="MUnique">
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// </copyright>
+
+namespace MUnique.OpenMU.Tests;
+
+using Moq;
+using MUnique.OpenMU.DataModel.Configuration;
+using MUnique.OpenMU.GameLogic;
+using MUnique.OpenMU.GameLogic.Attributes;
+using MUnique.OpenMU.GameLogic.Bots;
+using MUnique.OpenMU.GameLogic.NPC;
+using MUnique.OpenMU.GameLogic.Offline;
+using MUnique.OpenMU.Pathfinding;
+using MUnique.OpenMU.Tests.QuestScenarios;
+using BasicModel = MUnique.OpenMU.Persistence.BasicModel;
+
+/// <summary>
+/// Tests how the bots choose between their skills during a fight.
+/// </summary>
+[TestFixture]
+internal class BotSkillChoiceTest
+{
+    private const short TwistingSlashSkill = 41;
+
+    /// <summary>
+    /// The number of the test monster. <see cref="CombatHandler"/> caches the combat stats of a monster by its
+    /// number, so it must not be shared with other tests.
+    /// </summary>
+    private const short MonsterNumber = 30018;
+
+    /// <summary>
+    /// Tests that a bot which ran out of ability points saves them for a while, instead of casting its strong
+    /// skill whenever the points suffice for a single cast. Otherwise it would change its skill every few seconds.
+    /// </summary>
+    [Test]
+    public async ValueTask BotSavesAbilityForItsStrongSkillAsync()
+    {
+        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 60).ConfigureAwait(false);
+        var knight = await CreateKnightAmongMonstersAsync(scenario).ConfigureAwait(false);
+        var settings = new BotMuHelperSettings();
+        var handler = new CombatHandler(knight, settings, new MovementHandler(knight, settings));
+
+        Assert.That(await UsesAbilityAsync(1f).ConfigureAwait(false), Is.True, "It starts with its strong skill.");
+        Assert.That(await UsesAbilityAsync(0.3f).ConfigureAwait(false), Is.True, "It uses the strong skill as long as it can.");
+        Assert.That(await UsesAbilityAsync(0f).ConfigureAwait(false), Is.False, "It has no points left.");
+        Assert.That(await UsesAbilityAsync(0.5f).ConfigureAwait(false), Is.False, "It saves the points, although they suffice for a cast.");
+        Assert.That(await UsesAbilityAsync(0.8f).ConfigureAwait(false), Is.True, "It saved enough points.");
+        Assert.That(await UsesAbilityAsync(0.3f).ConfigureAwait(false), Is.True, "It uses the strong skill until the points are used up again.");
+
+        async ValueTask<bool> UsesAbilityAsync(float share)
+        {
+            var before = knight.Attributes![Stats.CurrentAbility] = knight.Attributes[Stats.MaximumAbility] * share;
+            knight.LastAttackUtc = DateTime.UtcNow.AddMilliseconds(-500);
+            var lastAttack = knight.LastAttackUtc;
+            await handler.PerformAttackAsync().ConfigureAwait(false);
+            Assert.That(knight.LastAttackUtc, Is.GreaterThan(lastAttack), "It should attack in any case.");
+            return knight.Attributes[Stats.CurrentAbility] < before;
+        }
+    }
+
+    /// <summary>
+    /// Creates a knight of a player's team between three monsters, so that its area skill is the strongest one.
+    /// </summary>
+    private static async ValueTask<BotPlayer> CreateKnightAmongMonstersAsync(QuestScenario scenario)
+    {
+        var generator = await BotCompanionTest.CreateGeneratorAsync(scenario).ConfigureAwait(false);
+        var characters = await generator.EnsureCompanionsAsync(400).ConfigureAwait(false);
+        var bots = await BotCompanionTest.SpawnAsync(scenario.GameContext, characters).ConfigureAwait(false);
+        var twistingSlash = scenario.Configuration.Skills.Single(skill => skill.Number == TwistingSlashSkill);
+        var knight = bots.First(bot => bot.SelectedCharacter!.CharacterClass!.Number == BotClassNumbers.DarkKnightNumber
+                                       && BotProgression.MeetsRequirements(twistingSlash, attribute => bot.Attributes![attribute]));
+        await knight.DrainPendingBotActionsAsync().ConfigureAwait(false);
+        await knight.SkillList!.AddLearnedSkillAsync(twistingSlash).ConfigureAwait(false);
+
+        var map = (await scenario.GameContext.GetMapAsync(0).ConfigureAwait(false))!;
+        var position = Enumerable.Range(30, 200)
+            .SelectMany(column => Enumerable.Range(30, 200).Select(row => new Point((byte)column, (byte)row)))
+            .First(point => Enumerable.Range(-3, 7).All(dx => Enumerable.Range(-3, 7).All(dy =>
+                map.Terrain.WalkMap[point.X + dx, point.Y + dy] && !map.Terrain.SafezoneMap[point.X + dx, point.Y + dy])));
+        await knight.WarpToAsync(new ExitGate { Map = map.Definition, X1 = position.X, X2 = position.X, Y1 = position.Y, Y2 = position.Y }).ConfigureAwait(false);
+        knight.HuntingOrigin = position;
+        knight.IsTeamMember = true;
+        knight.Attributes![Stats.CurrentMana] = knight.Attributes[Stats.MaximumMana];
+        foreach (var offset in new[] { -1, 0, 1 })
+        {
+            await AddMonsterAsync(scenario, map, new Point((byte)(position.X + 1), (byte)(position.Y + offset))).ConfigureAwait(false);
+        }
+
+        return knight;
+    }
+
+    private static async ValueTask AddMonsterAsync(QuestScenario scenario, GameMap map, Point position)
+    {
+        var definition = new BasicModel.MonsterDefinition { Id = Guid.NewGuid(), Number = MonsterNumber, ObjectKind = NpcObjectKind.Monster };
+        foreach (var (attribute, value) in new[] { (Stats.Level, 10f), (Stats.MaximumHealth, 1_000_000f) })
+        {
+            definition.Attributes.Add(new BasicModel.MonsterAttribute { AttributeDefinition = attribute, Value = value });
+        }
+
+        var spawnArea = new BasicModel.MonsterSpawnArea { MonsterDefinition = definition, GameMap = map.Definition, X1 = position.X, X2 = position.X, Y1 = position.Y, Y2 = position.Y, Quantity = 1 };
+        var monster = new Monster(
+            spawnArea,
+            definition,
+            map,
+            NullDropGenerator.Instance,
+            new Mock<INpcIntelligence>().Object,
+            scenario.GameContext.PlugInManager,
+            scenario.GameContext.PathFinderPool);
+        monster.Initialize();
+        await map.AddAsync(monster).ConfigureAwait(false);
+    }
+}

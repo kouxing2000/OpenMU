@@ -67,7 +67,7 @@ internal static class BotShoppingHandler
 
     /// <summary>
     /// Determines whether the bot should go shopping: the backpack is filling up with sellable junk,
-    /// or a potion stack is running low (and there is Zen to restock with).
+    /// or the healing potions are running low (and there is Zen to restock with).
     /// </summary>
     /// <param name="player">The bot player.</param>
     /// <param name="getFareReserve">Gets the Zen the bot keeps for the warp to its hunting ground (see <see cref="HasPotionMoney"/>).
@@ -89,7 +89,9 @@ internal static class BotShoppingHandler
         // again, and again, and never hunts, which is the only way it could have earned the money.
         // The emergency refill (see BotNavigator) keeps it alive meanwhile, at a stock deliberately
         // below this target - which is exactly what made the loop permanent rather than occasional.
-        if (GetLowPotionKinds(player).Any()
+        // The mana potions alone are no reason for a trip: a stack only holds a few of them, and a wizard
+        // drinks a backpack full within minutes. It buys the missing ones where it hunts (see BotNavigator).
+        if (IsRunningLow(player, HealingHandler.HealthPotionPriority)
             && (HasPotionMoney(player.Money, getFareReserve()) || GetSellableJunk(player, inventory).Count > 0))
         {
             return true;
@@ -141,7 +143,9 @@ internal static class BotShoppingHandler
     /// <param name="player">The bot player.</param>
     /// <returns><c>true</c>, if it should sell, repair or buy something.</returns>
     public static bool NeedsSupplies(OfflinePlayer player)
-        => NeedsShopping(player, () => 0) || IsGearWorn(player) || BotOutfitter.FindNextMerchant(player) is not null;
+        => NeedsShopping(player, () => 0)
+           || (GetLowPotionKinds(player).Any() && HasPotionMoney(player.Money, 0))
+           || IsGearWorn(player) || BotOutfitter.FindNextMerchant(player) is not null;
 
     /// <summary>
     /// Finds the merchant for a member of a team, who stays close to its leader: the one of the map who sells
@@ -551,17 +555,19 @@ internal static class BotShoppingHandler
     /// </summary>
     private static IEnumerable<ItemIdentifier[]> GetLowPotionKinds(Player player)
     {
-        var low = GetPotionStockTarget(player) * PotionLowThresholdPercent / 100;
-        if (GetCharges(player, HealingHandler.HealthPotionPriority) < low)
+        if (IsRunningLow(player, HealingHandler.HealthPotionPriority))
         {
             yield return HealingHandler.HealthPotionPriority;
         }
 
-        if (GetCharges(player, HealingHandler.ManaPotionPriority) < low)
+        if (IsRunningLow(player, HealingHandler.ManaPotionPriority))
         {
             yield return HealingHandler.ManaPotionPriority;
         }
     }
+
+    private static bool IsRunningLow(Player player, ItemIdentifier[] kinds)
+        => GetCharges(player, kinds) < GetPotionStockTarget(player) * PotionLowThresholdPercent / 100;
 
     private static int GetPotionStockTarget(Player player)
         => BotFeaturePlugIn.GetConfiguration(player.GameContext)?.GetEffectivePotionStockCharges() ?? 60;
