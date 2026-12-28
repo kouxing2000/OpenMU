@@ -12202,5 +12202,401 @@ namespace MUnique.OpenMU.Web.AdminPanel.Properties {
                 return ResourceManager.GetString("PricePurchaseRefused", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to AI friends.
+        /// </summary>
+        public static string AiFriends {
+            get {
+                return ResourceManager.GetString("AiFriends", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Bots which talk and remember with the help of the own language model of a player. In the game, /adopt makes a bot of the party such a friend.
+        /// </summary>
+        public static string AiFriendsDescription {
+            get {
+                return ResourceManager.GetString("AiFriendsDescription", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to There are no AI friends yet.
+        /// </summary>
+        public static string AiFriendsNone {
+            get {
+                return ResourceManager.GetString("AiFriendsNone", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This friend doesn't exist anymore.
+        /// </summary>
+        public static string AiFriendNotFound {
+            get {
+                return ResourceManager.GetString("AiFriendNotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Friend.
+        /// </summary>
+        public static string AiFriend {
+            get {
+                return ResourceManager.GetString("AiFriend", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Bot.
+        /// </summary>
+        public static string AiFriendBot {
+            get {
+                return ResourceManager.GetString("AiFriendBot", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Character of the player.
+        /// </summary>
+        public static string AiFriendPlayerCharacter {
+            get {
+                return ResourceManager.GetString("AiFriendPlayerCharacter", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Memory.
+        /// </summary>
+        public static string AiFriendMemory {
+            get {
+                return ResourceManager.GetString("AiFriendMemory", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Last talk.
+        /// </summary>
+        public static string AiFriendLastTalk {
+            get {
+                return ResourceManager.GetString("AiFriendLastTalk", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Friends since.
+        /// </summary>
+        public static string AiFriendSince {
+            get {
+                return ResourceManager.GetString("AiFriendSince", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Teammate now.
+        /// </summary>
+        public static string AiFriendActive {
+            get {
+                return ResourceManager.GetString("AiFriendActive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Memory kept.
+        /// </summary>
+        public static string AiFriendInactive {
+            get {
+                return ResourceManager.GetString("AiFriendInactive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show memory.
+        /// </summary>
+        public static string AiFriendShowMemory {
+            get {
+                return ResourceManager.GetString("AiFriendShowMemory", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Export.
+        /// </summary>
+        public static string AiFriendExport {
+            get {
+                return ResourceManager.GetString("AiFriendExport", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Brain.
+        /// </summary>
+        public static string AiFriendBrain {
+            get {
+                return ResourceManager.GetString("AiFriendBrain", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Connected to {0}.
+        /// </summary>
+        public static string AiFriendBrainReachable {
+            get {
+                return ResourceManager.GetString("AiFriendBrainReachable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} can't be reached. Start the brain; until then, the friends only talk like ordinary bots.
+        /// </summary>
+        public static string AiFriendBrainUnreachable {
+            get {
+                return ResourceManager.GetString("AiFriendBrainUnreachable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The plugin "AI teammate" isn't active, or its game server runs in another process.
+        /// </summary>
+        public static string AiFriendBrainUnavailable {
+            get {
+                return ResourceManager.GetString("AiFriendBrainUnavailable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The language model and its key are only set in the brain itself.
+        /// </summary>
+        public static string AiFriendBrainHint {
+            get {
+                return ResourceManager.GetString("AiFriendBrainHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Change the address.
+        /// </summary>
+        public static string AiFriendBrainChangeAddress {
+            get {
+                return ResourceManager.GetString("AiFriendBrainChangeAddress", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Unbind.
+        /// </summary>
+        public static string AiFriendUnbind {
+            get {
+                return ResourceManager.GetString("AiFriendUnbind", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Should {0} be an ordinary bot again? The friend keeps the whole memory, and /adopt brings it back.
+        /// </summary>
+        public static string AiFriendUnbindQuestion {
+            get {
+                return ResourceManager.GetString("AiFriendUnbindQuestion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} is an ordinary bot again.
+        /// </summary>
+        public static string AiFriendUnbound {
+            get {
+                return ResourceManager.GetString("AiFriendUnbound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No bot is this friend at the moment. This brings them back in the game: {0}.
+        /// </summary>
+        public static string AiFriendCallBack {
+            get {
+                return ResourceManager.GetString("AiFriendCallBack", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to [bot].
+        /// </summary>
+        public static string AiFriendBotPlaceholder {
+            get {
+                return ResourceManager.GetString("AiFriendBotPlaceholder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to What the player wrote about this friend.
+        /// </summary>
+        public static string AiFriendBackground {
+            get {
+                return ResourceManager.GetString("AiFriendBackground", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The brain has the original. It's read again with each /adopt.
+        /// </summary>
+        public static string AiFriendBackgroundHint {
+            get {
+                return ResourceManager.GetString("AiFriendBackgroundHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete {0} with everything they remember ({1} entries)? Before, all of it is saved in a file, which can be imported again.
+        /// </summary>
+        public static string AiFriendDeleteQuestion {
+            get {
+                return ResourceManager.GetString("AiFriendDeleteQuestion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} was deleted. The backup is here: {1}.
+        /// </summary>
+        public static string AiFriendDeleted {
+            get {
+                return ResourceManager.GetString("AiFriendDeleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Should {0} forget this? "{1}".
+        /// </summary>
+        public static string AiFriendDeleteMemoryQuestion {
+            get {
+                return ResourceManager.GetString("AiFriendDeleteMemoryQuestion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Nothing was found.
+        /// </summary>
+        public static string AiFriendMemoryNone {
+            get {
+                return ResourceManager.GetString("AiFriendMemoryNone", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Player.
+        /// </summary>
+        public static string AiFriendMemoryFriendSaid {
+            get {
+                return ResourceManager.GetString("AiFriendMemoryFriendSaid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Friend.
+        /// </summary>
+        public static string AiFriendMemoryTeammateSaid {
+            get {
+                return ResourceManager.GetString("AiFriendMemoryTeammateSaid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Event.
+        /// </summary>
+        public static string AiFriendMemoryEvent {
+            get {
+                return ResourceManager.GetString("AiFriendMemoryEvent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Note.
+        /// </summary>
+        public static string AiFriendMemoryNote {
+            get {
+                return ResourceManager.GetString("AiFriendMemoryNote", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Import a friend.
+        /// </summary>
+        public static string AiFriendImportTitle {
+            get {
+                return ResourceManager.GetString("AiFriendImportTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose a file which was exported here, or saved before a deletion. If the friend is still there, only the missing memories are added.
+        /// </summary>
+        public static string AiFriendImportDescription {
+            get {
+                return ResourceManager.GetString("AiFriendImportDescription", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, {1} memories, saved at {2}.
+        /// </summary>
+        public static string AiFriendImportSummary {
+            get {
+                return ResourceManager.GetString("AiFriendImportSummary", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Login name of the player.
+        /// </summary>
+        public static string AiFriendImportAccount {
+            get {
+                return ResourceManager.GetString("AiFriendImportAccount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Import.
+        /// </summary>
+        public static string AiFriendImport {
+            get {
+                return ResourceManager.GetString("AiFriendImport", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} was imported: {1} memories are new, {2} were still there.
+        /// </summary>
+        public static string AiFriendImported {
+            get {
+                return ResourceManager.GetString("AiFriendImported", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This file doesn't contain an AI friend, or it's damaged.
+        /// </summary>
+        public static string AiFriendImportInvalid {
+            get {
+                return ResourceManager.GetString("AiFriendImportInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This file was written by a newer version of the server.
+        /// </summary>
+        public static string AiFriendImportNewer {
+            get {
+                return ResourceManager.GetString("AiFriendImportNewer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to There is no player with the login name "{0}".
+        /// </summary>
+        public static string AiFriendImportUnknownAccount {
+            get {
+                return ResourceManager.GetString("AiFriendImportUnknownAccount", resourceCulture);
+            }
+        }
     }
 }

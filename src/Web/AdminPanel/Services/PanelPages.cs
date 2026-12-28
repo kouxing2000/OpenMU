@@ -40,6 +40,7 @@ public static class PanelPages
         new("leaderboards", () => Resources.Leaderboards, AdminPolicies.Viewer),
         new("economy", () => Resources.Economy, AdminPolicies.Viewer),
         new("compensation", () => Resources.Compensation, AdminPolicies.Administrator),
+        new("ai-friends", () => Resources.AiFriends, AdminPolicies.Administrator),
         new("castle-siege", () => Resources.CastleSiege, AdminPolicies.Administrator),
         new("audit", () => Resources.AuditHistory, AdminPolicies.Administrator),
         new("game-rules", () => Resources.GameRules, AdminPolicies.Administrator),

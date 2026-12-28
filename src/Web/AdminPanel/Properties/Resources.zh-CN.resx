@@ -2936,4 +2936,139 @@
   <data name="NavAccess" xml:space="preserve">
     <value>访问与集成</value>
   </data>
+  <data name="Status" xml:space="preserve">
+    <value>状态</value>
+  </data>
+  <data name="AiFriends" xml:space="preserve">
+    <value>AI 好友</value>
+  </data>
+  <data name="AiFriendsDescription" xml:space="preserve">
+    <value>会聊天、会记事的队友，背后是玩家自己的大模型。在游戏里输入 /adopt 队友的名字，就能让队伍里的一位成为 AI 好友。</value>
+  </data>
+  <data name="AiFriendsNone" xml:space="preserve">
+    <value>还没有 AI 好友。</value>
+  </data>
+  <data name="AiFriendNotFound" xml:space="preserve">
+    <value>这位好友已经不在了。</value>
+  </data>
+  <data name="AiFriend" xml:space="preserve">
+    <value>好友</value>
+  </data>
+  <data name="AiFriendBot" xml:space="preserve">
+    <value>电脑角色</value>
+  </data>
+  <data name="AiFriendPlayerCharacter" xml:space="preserve">
+    <value>玩家的角色</value>
+  </data>
+  <data name="AiFriendMemory" xml:space="preserve">
+    <value>记忆</value>
+  </data>
+  <data name="AiFriendLastTalk" xml:space="preserve">
+    <value>最后聊天</value>
+  </data>
+  <data name="AiFriendSince" xml:space="preserve">
+    <value>成为好友</value>
+  </data>
+  <data name="AiFriendActive" xml:space="preserve">
+    <value>现在是队友</value>
+  </data>
+  <data name="AiFriendInactive" xml:space="preserve">
+    <value>已解绑，记忆保留</value>
+  </data>
+  <data name="AiFriendShowMemory" xml:space="preserve">
+    <value>看记忆</value>
+  </data>
+  <data name="AiFriendExport" xml:space="preserve">
+    <value>导出</value>
+  </data>
+  <data name="AiFriendBrain" xml:space="preserve">
+    <value>大脑</value>
+  </data>
+  <data name="AiFriendBrainReachable" xml:space="preserve">
+    <value>已连上 {0}</value>
+  </data>
+  <data name="AiFriendBrainUnreachable" xml:space="preserve">
+    <value>连不上 {0}。请先把大脑程序运行起来；在那之前，好友只会像普通电脑玩家一样说话。</value>
+  </data>
+  <data name="AiFriendBrainUnavailable" xml:space="preserve">
+    <value>“AI 队友”插件没有启用，或者游戏服务器在另一个进程里运行。</value>
+  </data>
+  <data name="AiFriendBrainHint" xml:space="preserve">
+    <value>用哪个大模型、密钥是什么，只在大脑程序自己的设置里，这里不显示。</value>
+  </data>
+  <data name="AiFriendBrainChangeAddress" xml:space="preserve">
+    <value>修改地址</value>
+  </data>
+  <data name="AiFriendUnbind" xml:space="preserve">
+    <value>解绑</value>
+  </data>
+  <data name="AiFriendUnbindQuestion" xml:space="preserve">
+    <value>确定解绑“{0}”吗？这个角色会变回普通电脑玩家，记忆全部保留，用 /adopt 可以再叫回来。</value>
+  </data>
+  <data name="AiFriendUnbound" xml:space="preserve">
+    <value>“{0}”已解绑，变回普通电脑玩家。</value>
+  </data>
+  <data name="AiFriendCallBack" xml:space="preserve">
+    <value>这位好友现在没有角色。在游戏里输入这一句就能叫回来：{0}</value>
+  </data>
+  <data name="AiFriendBotPlaceholder" xml:space="preserve">
+    <value>[队友的名字]</value>
+  </data>
+  <data name="AiFriendBackground" xml:space="preserve">
+    <value>老朋友档案</value>
+  </data>
+  <data name="AiFriendBackgroundHint" xml:space="preserve">
+    <value>原稿在大脑那边，每次 /adopt 时重新读取。</value>
+  </data>
+  <data name="AiFriendDeleteQuestion" xml:space="preserve">
+    <value>确定删除“{0}”和全部 {1} 条记忆吗？删除前会自动存成一个文件，以后可以再导入。</value>
+  </data>
+  <data name="AiFriendDeleted" xml:space="preserve">
+    <value>“{0}”已删除。备份在这里：{1}</value>
+  </data>
+  <data name="AiFriendDeleteMemoryQuestion" xml:space="preserve">
+    <value>确定让“{0}”忘掉这一条吗？“{1}”</value>
+  </data>
+  <data name="AiFriendMemoryNone" xml:space="preserve">
+    <value>没有找到。</value>
+  </data>
+  <data name="AiFriendMemoryFriendSaid" xml:space="preserve">
+    <value>玩家说</value>
+  </data>
+  <data name="AiFriendMemoryTeammateSaid" xml:space="preserve">
+    <value>好友说</value>
+  </data>
+  <data name="AiFriendMemoryEvent" xml:space="preserve">
+    <value>经历</value>
+  </data>
+  <data name="AiFriendMemoryNote" xml:space="preserve">
+    <value>好友记下的</value>
+  </data>
+  <data name="AiFriendImportTitle" xml:space="preserve">
+    <value>导入好友</value>
+  </data>
+  <data name="AiFriendImportDescription" xml:space="preserve">
+    <value>选择以前导出的文件，或者删除前自动存的文件。如果这位好友还在，只补上缺少的记忆。</value>
+  </data>
+  <data name="AiFriendImportSummary" xml:space="preserve">
+    <value>{0}，{1} 条记忆，保存于 {2}</value>
+  </data>
+  <data name="AiFriendImportAccount" xml:space="preserve">
+    <value>是哪个账号的好友（登录名）</value>
+  </data>
+  <data name="AiFriendImport" xml:space="preserve">
+    <value>导入</value>
+  </data>
+  <data name="AiFriendImported" xml:space="preserve">
+    <value>“{0}”已导入：新增 {1} 条记忆，{2} 条原来就有。</value>
+  </data>
+  <data name="AiFriendImportInvalid" xml:space="preserve">
+    <value>这个文件里没有 AI 好友，或者文件已损坏。</value>
+  </data>
+  <data name="AiFriendImportNewer" xml:space="preserve">
+    <value>这个文件是更新的服务端版本导出的，请先升级服务端。</value>
+  </data>
+  <data name="AiFriendImportUnknownAccount" xml:space="preserve">
+    <value>没有登录名是“{0}”的玩家账号。</value>
+  </data>
 </root>

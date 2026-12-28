@@ -13,6 +13,7 @@ the player, which can use whatever it likes: a command line tool, a local model,
 | When it talks, its memory and its decisions | `AiTeammatePlugIn` in `src/GameLogic/Bots/Teammates` |
 | The connection to the brain | `McpTeammateBrain` in this project |
 | The storage of the memory | the schema `teammate`, see `TeammateRepository` in `src/Persistence/EntityFramework/Teammates` |
+| The page which shows, exports, imports and deletes it | `AiFriends` in `src/Web/AdminPanel/Pages`, `TeammateOperations` in `src/Web/AdminPanel.Operations/Teammates` |
 
 Only the all-in-one startup registers these services. In the distributed deployment, the teammates have no brain yet.
 
@@ -53,7 +54,8 @@ other bots for the next minute. There is never more than one question at a time 
 With `/adopt [name] [old friend]`, the teammate is an old friend of the player from now on. The game then calls a second tool
 of the brain, `get_friend`, with the argument `name`. It returns what the player wrote about this friend as text, or an empty
 text if there is nothing. The game stores the first 6000 characters in the profile and sends them with every question, as
-`memory.background`. A brain without this tool works as well, but only for `/adopt [name]`.
+`memory.background`. A brain without this tool works as well, but only for `/adopt [name]`. When the brain doesn't know the
+friend, but the player already had this friend, the game keeps what it stored.
 
 An old friend is a person and not a character. All bots which were the same friend for the same account share one memory, no
 matter which character the player used. The build and the outfit belong to each bot. A line in `memory.related` and

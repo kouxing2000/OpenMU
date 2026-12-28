@@ -1,0 +1,121 @@
+@page "/ai-friends"
+@attribute [Authorize(Policy = AdminPolicies.Administrator)]
+
+@using System.Globalization
+@using MUnique.OpenMU.GameLogic.Bots.Teammates
+@using MUnique.OpenMU.Web.AdminPanel.Properties
+
+<PageTitle>OpenMU: @Resources.AiFriends</PageTitle>
+<Breadcrumb IsFirstFromRoot="true" Caption="@Resources.AiFriends" />
+<h1>@Resources.AiFriends</h1>
+<p class="text-muted">@Resources.AiFriendsDescription</p>
+
+@if (this._friends is not { } friends)
+{
+    <p>@Resources.Loading</p>
+}
+else
+{
+    <div id="brain" class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <strong>@Resources.AiFriendBrain</strong>
+        @if (this._isCheckingBrain)
+        {
+            <span class="spinner-border spinner-border-sm" role="status"></span>
+        }
+        else if (this._brain is { } brain)
+        {
+            <span class="badge @(brain.IsReachable ? "text-bg-success" : "text-bg-warning")"><span class="oi @(brain.IsReachable ? "oi-check" : "oi-warning")" aria-hidden="true"></span></span>
+            <span>@string.Format(brain.IsReachable ? Resources.AiFriendBrainReachable : Resources.AiFriendBrainUnreachable, brain.Address)</span>
+            <a href="plugins?id=@typeof(AiTeammatePlugIn).GUID">@Resources.AiFriendBrainChangeAddress</a>
+        }
+        else
+        {
+            <span>@Resources.AiFriendBrainUnavailable</span>
+        }
+
+        <button type="button" class="btn btn-sm btn-secondary" disabled="@(this._isWorking || this._isCheckingBrain)" @onclick="@this.RefreshAsync">@Resources.Refresh</button>
+        <span class="form-text w-100 mt-0">@Resources.AiFriendBrainHint</span>
+    </div>
+
+    @if (this._message is { } message)
+    {
+        <div id="message" class="alert alert-success text-break" role="status">@message</div>
+    }
+
+    <div class="table-responsive">
+        <table id="friends" class="table table-striped table-sm align-middle">
+            <thead>
+            <tr>
+                <th class="text-nowrap">@Resources.AiFriend</th>
+                <th>@Resources.AiFriendBot → @Resources.AiFriendPlayerCharacter</th>
+                <th>@Resources.Account</th>
+                <th class="text-end text-nowrap">@Resources.AiFriendMemory</th>
+                <th>@Resources.AiFriendLastTalk</th>
+                <th>@Resources.Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach (var friend in friends)
+            {
+                <tr @key="friend.ProfileId">
+                    <td class="text-nowrap"><a href="ai-friend/@friend.ProfileId"><strong>@friend.Name</strong></a></td>
+                    <td>
+                        @foreach (var characters in friend.Characters)
+                        {
+                            <div>
+                                @characters.TeammateName → @characters.FriendName
+                                @if (characters.IsActive)
+                                {
+                                    <span class="badge text-bg-success">@Resources.AiFriendActive</span>
+                                }
+                            </div>
+                        }
+                    </td>
+                    <td>@friend.LoginName</td>
+                    <td class="text-end">@friend.MemoryCount.ToString("N0", CultureInfo.CurrentCulture)</td>
+                    <td>@friend.LastTalkAt?.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)</td>
+                    <td class="text-nowrap">
+                        <a class="btn btn-sm btn-primary" href="ai-friend/@friend.ProfileId">@Resources.AiFriendShowMemory</a>
+                        <button type="button" class="btn btn-sm btn-secondary" disabled="@this._isWorking" @onclick="@(() => this.ExportAsync(friend))">@Resources.AiFriendExport</button>
+                        <button type="button" class="btn btn-sm btn-danger" disabled="@this._isWorking" @onclick="@(() => this.DeleteAsync(friend))">@Resources.Delete</button>
+                    </td>
+                </tr>
+            }
+            @if (friends.Count == 0)
+            {
+                <tr>
+                    <td colspan="6" class="text-muted">@Resources.AiFriendsNone</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+
+    <h2 class="h4 mt-4">@Resources.AiFriendImportTitle</h2>
+    <p class="text-muted">@Resources.AiFriendImportDescription</p>
+    <div class="row">
+        <div class="col-lg-6">
+            <Microsoft.AspNetCore.Components.Forms.InputFile @key="this._fileInputVersion" id="import-file" OnChange="@this.OnFileChangeAsync" accept=".json" class="form-control mb-2" disabled="@this._isWorking" aria-label="@Resources.AiFriendImportTitle" />
+            @if (this._importError is { } importError)
+            {
+                <div id="import-error" class="alert alert-warning" role="alert">@importError</div>
+            }
+            @if (this._import is { } import)
+            {
+                <p id="import-summary">
+                    @string.Format(Resources.AiFriendImportSummary, import.Name, import.MemoryCount, import.ExportedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture))
+                    @foreach (var (teammateName, friendName) in import.Characters ?? [])
+                    {
+                        <br />
+                        @($"{teammateName} → {friendName}")
+                    }
+                </p>
+                <label class="form-label" for="import-account">@Resources.AiFriendImportAccount</label>
+                <div class="input-group">
+                    <input id="import-account" class="form-control" autocomplete="off" @bind="this._importLoginName" @bind:event="oninput" disabled="@this._isWorking" />
+                    <button id="import" type="button" class="btn btn-primary" disabled="@(this._isWorking || string.IsNullOrWhiteSpace(this._importLoginName))" @onclick="@this.ImportAsync">@Resources.AiFriendImport</button>
+                </div>
+            }
+        </div>
+    </div>
+}

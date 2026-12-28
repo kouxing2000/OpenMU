@@ -981,7 +981,8 @@ wrote about this friend, and the bot has it in mind from the first word on.
 Everything else stays the job of the bot, so a slow or missing brain never disturbs the game: after a
 failure, the bot talks like the others for a minute. `/adopt` shows who the teammate is and whether the
 brain can be reached, and `/adopt off` ends it, without forgetting anything. The plugin *AI teammate*
-has the address of the brain, the intervals, and the personality.
+has the address of the brain, the intervals, and the personality. The page
+[AI friends](../admin-panel/ai-friends.md) shows what they remember, and exports, imports and deletes them.
 
 The server never gets a key for the language model. How to write a brain is described in the
 [Readme of the project TeammateBrain](https://github.com/MUnique/OpenMU/blob/master/src/TeammateBrain/Readme.md).

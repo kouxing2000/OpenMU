@@ -56,6 +56,7 @@ with `-adminpanel:disabled`.
 | [Guilds](guilds.md) | See and change guilds: notice, members, alliances and rivalries |
 | [Economy](economy.md) | The zen and jewels of all players and their trend, who has an item, possible duplicates |
 | [Compensation](compensation.md) | Send zen, an item or coins to many players at once, but never twice |
+| [AI friends](ai-friends.md) | See what the AI teammates of the players remember, and unbind, export, import or delete them |
 | [Leaderboards](#leaderboards) | The best characters of Blood Castle, Devil Square, Chaos Castle and the other mini games |
 | [Game configuration](game-configuration.md) | Everything about the game world: system settings, items, monsters, skills, maps, drops, … |
 | [Plugins](plugins.md) | Activate, deactivate and configure plugins |
