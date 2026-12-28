@@ -16,6 +16,12 @@ using Pipelines.Sockets.Unofficial;
 /// </summary>
 public class Listener
 {
+    /// <summary>
+    /// The name of the environment variable with the IP address on which all listeners accept connections.
+    /// Without it, they accept connections on all addresses of the machine.
+    /// </summary>
+    public const string ListenIpVariableName = "LISTEN_IP";
+
     private readonly ILogger _logger;
     private readonly int _port;
     private readonly Func<PipeReader, IPipelinedDecryptor?>? _decryptorCreator;
@@ -61,7 +67,7 @@ public class Listener
     /// <param name="backlog">The maximum length of the pending connections queue.</param>
     public void Start(int backlog = (int)SocketOptionName.MaxConnections)
     {
-        this._clientListener = new TcpListener(IPAddress.Any, this._port);
+        this._clientListener = new TcpListener(GetListenAddress(), this._port);
         this._clientListener.Start(backlog);
         this._clientListener.BeginAcceptSocket(this.OnAccept, null);
     }
@@ -92,6 +98,20 @@ public class Listener
     protected virtual IPipelinedEncryptor? CreateEncryptor(PipeWriter writer)
     {
         return this._encryptorCreator?.Invoke(writer);
+    }
+
+    private static IPAddress GetListenAddress()
+    {
+        var address = Environment.GetEnvironmentVariable(ListenIpVariableName);
+        if (string.IsNullOrWhiteSpace(address))
+        {
+            return IPAddress.Any;
+        }
+
+        // Falling back to all addresses would open the server to others, although it was meant to be limited.
+        return IPAddress.TryParse(address, out var result)
+            ? result
+            : throw new InvalidOperationException($"The environment variable {ListenIpVariableName} is not an IP address: '{address}'.");
     }
 
     private IConnection CreateConnection(Socket clientSocket)

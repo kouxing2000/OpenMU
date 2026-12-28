@@ -52,6 +52,7 @@ These may be helpful when running the server in a container or under Linux.
 | Variable | Description |
 |---|---|
 | `RESOLVE_IP` | See the `-resolveIP` parameter — same values apply. Only considered when there is no `-resolveIP` parameter. |
+| `LISTEN_IP` | The IP address on which the connect, game and chat servers accept connections. With `127.0.0.1`, only clients on the same machine can connect. By default, they accept connections on all addresses. It doesn't affect the admin panel, see `ASPNETCORE_URLS`. |
 | `ASPNETCORE_ENVIRONMENT` | If neither a `-resolveIP` parameter nor a `RESOLVE_IP` variable is defined, this variable is considered to find the optimal IP resolver. If the value is `Development`, `loopback` is used, otherwise `public`. |
 | `ASPNETCORE_URLS` | Defines the address of the admin panel, e.g. `http://+:80` |
 | `DB_HOST` | Host name/address of the postgres database |
