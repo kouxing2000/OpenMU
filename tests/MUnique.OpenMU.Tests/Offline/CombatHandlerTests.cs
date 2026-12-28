@@ -4,6 +4,7 @@
 
 namespace MUnique.OpenMU.Tests.Offline;
 
+using System.Threading;
 using Moq;
 using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.DataModel.Configuration;
@@ -24,6 +25,8 @@ using MonsterAttribute = MUnique.OpenMU.Persistence.BasicModel.MonsterAttribute;
 [TestFixture]
 public class CombatHandlerTests
 {
+    private static int _lastMonsterNumber = 20_000;
+
     private IGameContext _gameContext = null!;
     private readonly Point _origin = new(100, 100);
 
@@ -194,6 +197,9 @@ public class CombatHandlerTests
         var monsterDefinition = new MonsterDefinition
         {
             Id = Guid.NewGuid(),
+
+            // The combat stats of a monster are cached by its number, also for the other tests.
+            Number = (short)Interlocked.Increment(ref _lastMonsterNumber),
             ObjectKind = NpcObjectKind.Monster,
         };
         monsterDefinition.Attributes.Add(new MonsterAttribute { AttributeDefinition = Stats.Level, Value = level });
