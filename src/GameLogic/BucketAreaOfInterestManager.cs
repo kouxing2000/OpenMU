@@ -89,7 +89,7 @@ internal class BucketAreaOfInterestManager : IAreaOfInterestManager
 
         using (await moveLock.LockAsync().ConfigureAwait(false))
         {
-            if (this.IsInSameBucket(obj.Position, targetOnMap))
+            if (this.IsInBucketOf(obj, targetOnMap))
             {
                 if (moveType != MoveType.Walk)
                 {
@@ -140,6 +140,25 @@ internal class BucketAreaOfInterestManager : IAreaOfInterestManager
         return moveType == MoveType.Walk && obj is ISupportWalk supportWalk
             ? supportWalk.WalkTarget
             : target;
+    }
+
+    /// <summary>
+    /// Determines whether the object is already in the bucket of the target.
+    /// </summary>
+    /// <param name="obj">The moved object.</param>
+    /// <param name="target">The target on the map.</param>
+    /// <returns><c>true</c>, if the object doesn't need to change its bucket; otherwise, <c>false</c>.</returns>
+    /// <remarks>
+    /// A walking object is already in the bucket of its walk target. When a monster gets stopped or pushed on its way, its
+    /// position doesn't tell in which bucket it is.
+    /// The position of a player is synchronized with its client all the time while it walks. It stays in the bucket of its
+    /// walk target then, because it would disappear for a moment for others, if it changed the bucket back and forth.
+    /// </remarks>
+    private bool IsInBucketOf(ILocateable obj, Point target)
+    {
+        return obj is not IBucketMapObserver && obj is IHasBucketInformation { NewBucket: { } currentBucket }
+            ? ReferenceEquals(currentBucket, this.Map[target])
+            : this.IsInSameBucket(obj.Position, target);
     }
 
     private bool IsInSameBucket(Point first, Point second)

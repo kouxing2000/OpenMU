@@ -228,7 +228,19 @@ public sealed class Monster : AttackableNpcBase, IAttackable, IAttacker, ISuppor
     public ValueTask<int> GetStepsAsync(Memory<WalkingStep> steps) => this._walker.GetStepsAsync(steps);
 
     /// <inheritdoc />
-    public ValueTask StopWalkingAsync() => this._walker.StopAsync();
+    /// <remarks>
+    /// The map registers a walking monster at the target of its walk already. Without the correction, no area skill
+    /// could hit a monster which was stopped on its way, e.g. because it was frozen.
+    /// </remarks>
+    public async ValueTask StopWalkingAsync()
+    {
+        var wasWalking = this.IsWalking;
+        await this._walker.StopAsync().ConfigureAwait(false);
+        if (wasWalking)
+        {
+            await this.CurrentMap.MoveAsync(this, this.Position, this._moveLock, MoveType.Instant, notifyObservers: false).ConfigureAwait(false);
+        }
+    }
 
     /// <inheritdoc />
     public override ValueTask ApplyDamageAsync(IAttacker attacker, uint damage, DamageAttributes damageAttributes = DamageAttributes.Undefined)
