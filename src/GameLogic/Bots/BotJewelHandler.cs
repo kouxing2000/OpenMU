@@ -338,6 +338,30 @@ internal static class BotJewelHandler
         => player.Inventory?.Items.Count(i => IsJewel(i, identifier)) ?? 0;
 
     /// <summary>
+    /// Gets by how many levels the bot could upgrade the item with the Jewels of Bless which it carries, and still wear it.
+    /// </summary>
+    /// <param name="player">The bot player.</param>
+    /// <param name="item">The item.</param>
+    /// <param name="maximumLevel">The level up to which the item should be upgraded.</param>
+    /// <returns>The number of levels.</returns>
+    internal static int GetReachableLevels(Player player, Item item, byte maximumLevel)
+    {
+        var jewels = CountInStock(player, ItemConstants.JewelOfBless);
+        var levels = 0;
+        while (levels < jewels
+               && item.Level < maximumLevel
+               && item.Level <= BlessMaxTargetLevel
+               && item.CanLevelBeUpgraded()
+               && StaysWearable(player, item))
+        {
+            item = BotGearPlanner.UpgradedCopy(item);
+            levels++;
+        }
+
+        return levels;
+    }
+
+    /// <summary>
     /// Whether the item carries the luck option.
     /// </summary>
     /// <param name="item">The item.</param>

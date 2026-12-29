@@ -103,6 +103,11 @@ public sealed class DroppedItem : AsyncDisposable, ILocateable
     public Func<DroppedItem, ValueTask>? Expired { get; init; }
 
     /// <summary>
+    /// Gets the time (UTC) when the item was dropped.
+    /// </summary>
+    public DateTime DroppedAt => this._dropTimestamp;
+
+    /// <summary>
     /// Gets a value indicating whether the owner-pickup priority period is still active.
     /// </summary>
     public bool IsOwnerPickupPriorityActive => DateTime.UtcNow < this._dropTimestamp.Add(TimeUntilDropIsFree);

@@ -26,6 +26,11 @@ public sealed class ItemPickupHandler
     /// </summary>
     private static readonly TimeSpan IgnoreDuration = TimeSpan.FromSeconds(30);
 
+    /// <summary>
+    /// How long the team of a player leaves an excellent or ancient item alone, if it's made for the class of the player.
+    /// </summary>
+    private static readonly TimeSpan PrecedenceOfPlayer = TimeSpan.FromSeconds(5);
+
     private static readonly PickupItemAction PickupAction = new();
 
     private static readonly HashSet<ItemIdentifier> Jewels =
@@ -75,7 +80,10 @@ public sealed class ItemPickupHandler
     /// first, like the MU Helper of the client does. A drop which stays on the ground after a request
     /// (e.g. no inventory space, not an owner yet) or which can't be reached is ignored for a while.
     /// </remarks>
-    /// <param name="mayWalk">Whether the player may walk to a drop which is out of reach.</param>
+    /// <param name="mayWalk">
+    /// Whether the player may walk to every wanted drop which is out of reach. Otherwise, it only walks to excellent and
+    /// ancient items: they are rare, and a player would interrupt a fight for them, too.
+    /// </param>
     public async ValueTask PickupItemsAsync(bool mayWalk = true)
     {
         if (this._config is null || this._player.CurrentMap is not { } map)
@@ -89,7 +97,10 @@ public sealed class ItemPickupHandler
         }
 
         byte range = (byte)Math.Max(this._config.ObtainRange, MinPickupRange);
-        var drops = map.GetDropsInRange(this._player.Position, range);
+
+        // The monsters which the team of a player fights from a distance drop their items there.
+        var treasureRange = Math.Max(range, this._player.MinimumHuntingRange);
+        var drops = map.GetDropsInRange(this._player.Position, treasureRange);
         var now = DateTime.UtcNow;
         this.ForgetExpiredIgnores(now);
 
@@ -97,7 +108,10 @@ public sealed class ItemPickupHandler
         var nearestDistance = double.MaxValue;
         foreach (var drop in drops)
         {
-            if (this._ignoredDrops.ContainsKey(drop.Id) || !this.ShouldPickUpDrop(drop))
+            var isTreasure = drop is DroppedItem { Item: { } item } && Bots.BotEquipmentHandler.IsTreasure(item);
+            if ((!isTreasure && !this._player.IsInRange(drop.Position, range))
+                || this._ignoredDrops.ContainsKey(drop.Id)
+                || !this.ShouldPickUpDrop(drop))
             {
                 continue;
             }
@@ -111,18 +125,33 @@ public sealed class ItemPickupHandler
                     this._ignoredDrops[drop.Id] = now + IgnoreDuration;
                 }
             }
-            else if (distance < nearestDistance)
+            else if ((mayWalk || isTreasure) && distance < nearestDistance)
             {
                 nearestOutOfReach = drop;
                 nearestDistance = distance;
             }
         }
 
-        if (mayWalk && nearestOutOfReach is not null)
+        if (nearestOutOfReach is not null)
         {
             await this.WalkToDropAsync(nearestOutOfReach, now).ConfigureAwait(false);
         }
     }
+
+    /// <summary>
+    /// Determines whether the bot leaves the drop to the player whose team it belongs to. The player gets the first
+    /// chance for an excellent or ancient item of its class, even if it doesn't have the points to wear it yet.
+    /// </summary>
+    /// <param name="bot">The bot.</param>
+    /// <param name="drop">The drop.</param>
+    /// <param name="now">The current time (UTC).</param>
+    /// <returns><c>true</c>, if the bot shouldn't take it yet.</returns>
+    internal static bool IsLeftToPlayer(OfflinePlayer bot, DroppedItem drop, DateTime now)
+        => bot.IsTeamMember
+           && now < drop.DroppedAt + PrecedenceOfPlayer
+           && Bots.BotEquipmentHandler.IsTreasure(drop.Item)
+           && bot.Party?.PartyList.OfType<Player>().Any(player => player is { Account.IsBot: false, SelectedCharacter.CharacterClass: { } characterClass }
+                                                                  && drop.Item.Definition!.QualifiedCharacters.Contains(characterClass)) == true;
 
     private static bool IsJewel(Item item)
     {
@@ -164,7 +193,7 @@ public sealed class ItemPickupHandler
 
         if (drop is DroppedItem droppedItem)
         {
-            return this.ShouldPickUp(droppedItem.Item);
+            return !IsLeftToPlayer(this._player, droppedItem, DateTime.UtcNow) && this.ShouldPickUp(droppedItem.Item);
         }
 
         return false;

@@ -4,6 +4,7 @@
 
 namespace MUnique.OpenMU.GameLogic.Bots;
 
+using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.DataModel.Configuration.Items;
 using MUnique.OpenMU.GameLogic.Offline;
 using MUnique.OpenMU.GameLogic.PlayerActions.Items;
@@ -21,8 +22,30 @@ internal static class BotEquipmentHandler
     /// <summary>A candidate must beat the equipped piece by at least this score margin to be worth swapping.</summary>
     private const int UpgradeScoreMargin = 1;
 
+    /// <summary>What each item level is worth.</summary>
+    private const int LevelWorth = 3;
+
+    /// <summary>
+    /// What an excellent item is worth beside its options. The game counts it as an item which drops this many levels
+    /// later, too (see <see cref="GameConfiguration.ExcellentDropLevelBonus"/>): its bonus to the base values is about
+    /// as good as the upgrade of a normal item to +7 or +8.
+    /// </summary>
+    private const int ExcellentWorth = 25;
+
+    /// <summary>What an ancient item is worth more (see <see cref="GameConfiguration.AncientDropLevelBonus"/>).</summary>
+    private const int AncientWorth = 30;
+
+    /// <summary>What each excellent option of a weapon, shield or armor is worth.</summary>
+    private const int ExcellentOptionWorth = 5;
+
+    /// <summary>What each excellent option of a ring or pendant is worth. They hardly have anything else.</summary>
+    private const int ExcellentJewelryOptionWorth = 12;
+
     /// <summary>The highest item group which is a weapon (0 sword, 1 axe, 2 mace, 3 spear, 4 bow, 5 staff).</summary>
     private const byte LastWeaponGroup = 5;
+
+    /// <summary>The highest item group of the weapons, shields and armors.</summary>
+    private const byte LastGearGroup = 11;
 
     /// <summary>The item group of the shields.</summary>
     private const byte ShieldGroup = 6;
@@ -57,6 +80,14 @@ internal static class BotEquipmentHandler
     /// <returns>The difference of the scores, or 0 if the bot would not wear the item.</returns>
     public static int GetGain(Player player, Item item)
         => TryPlanSwap(player, item) is { } plan ? GetScore(item) - plan.Removed.Sum(GetScore) : 0;
+
+    /// <summary>
+    /// Determines whether the item is an excellent or ancient weapon, shield or armor.
+    /// </summary>
+    /// <param name="item">The item.</param>
+    /// <returns><c>true</c>, if it's one of them.</returns>
+    public static bool IsTreasure(Item item)
+        => item.Definition?.Group <= LastGearGroup && (item.IsExcellent() || item.IsAncient());
 
     /// <summary>
     /// Puts on an item of the backpack, if it's an upgrade.
@@ -109,7 +140,7 @@ internal static class BotEquipmentHandler
 
     /// <summary>
     /// A rough, monotonic quality score of an equippable item: the definition's drop level tracks the
-    /// gear tier, the item level its upgrades, and excellent/ancient options add their extra worth.
+    /// gear tier, the item level its upgrades, and an excellent or ancient item has its extra worth.
     /// </summary>
     /// <param name="item">The item.</param>
     /// <returns>The score.</returns>
@@ -120,11 +151,19 @@ internal static class BotEquipmentHandler
             return 0;
         }
 
-        var score = definition.DropLevel + (item.Level * 3);
-        score += 12 * item.ItemOptions.Count(o => o.ItemOption?.OptionType == ItemOptionTypes.Excellent);
+        var score = definition.DropLevel + (item.Level * LevelWorth);
+        var isGear = definition.Group <= LastGearGroup;
+        var excellentOptions = item.ItemOptions.Count(o => o.ItemOption?.OptionType == ItemOptionTypes.Excellent);
+        if (excellentOptions > 0)
+        {
+            score += isGear
+                ? ExcellentWorth + (excellentOptions * ExcellentOptionWorth)
+                : excellentOptions * ExcellentJewelryOptionWorth;
+        }
+
         if (item.IsAncient())
         {
-            score += 15;
+            score += AncientWorth;
         }
 
         return score;
@@ -177,7 +216,8 @@ internal static class BotEquipmentHandler
 
     /// <summary>
     /// Scans the bot's backpack for equippable upgrades and puts the best one on; the replaced piece
-    /// stays in the backpack, where the next shopping trip sells it.
+    /// stays in the backpack, where the next shopping trip sells it. A treasure gets the Jewels of Bless of the bot
+    /// at once, because it drops without any upgrade.
     /// </summary>
     /// <param name="player">The bot player whose backpack is scanned.</param>
     public static async ValueTask TryEquipUpgradesAsync(OfflinePlayer player)
@@ -199,8 +239,14 @@ internal static class BotEquipmentHandler
                 continue;
             }
 
+            var levels = plan.Removed.Count > 0 ? GetExpectedLevels(player, item, plan.Removed.Max(removed => removed.Level)) : 0;
             if (await TryApplySwapAsync(player, inventory, item, plan).ConfigureAwait(false))
             {
+                if (levels > 0)
+                {
+                    await BotJewelHandler.TryUpgradeGearAsync(player, levels).ConfigureAwait(false);
+                }
+
                 // One swap per pass keeps the work per tick small; the next pass picks up the rest.
                 return;
             }
@@ -293,7 +339,6 @@ internal static class BotEquipmentHandler
             return null;
         }
 
-        var candidateScore = GetScore(item);
         EquipSwap? best = null;
         var bestReplacedScore = 0;
         foreach (var slot in GetTargetSlots(definition))
@@ -336,7 +381,10 @@ internal static class BotEquipmentHandler
                 removed.Add(blocking);
             }
 
-            var replacedScore = removed.Sum(GetScore);
+            // What counts is how good both are after the bot used its jewels. Otherwise, it would leave each
+            // excellent item on the ground, because its normal gear is upgraded already.
+            var candidateScore = GetScore(item) + (removed.Count > 0 ? LevelWorth * GetExpectedLevels(player, item, removed.Max(worn => worn.Level)) : 0);
+            var replacedScore = removed.Sum(worn => GetScore(worn) + (LevelWorth * GetExpectedLevels(player, worn, item.Level)));
             if (removed.Count > 0 && replacedScore + UpgradeScoreMargin > candidateScore)
             {
                 continue;
@@ -353,6 +401,14 @@ internal static class BotEquipmentHandler
 
         return best;
     }
+
+    /// <summary>
+    /// Gets by how many levels the bot can upgrade a treasure, until it has the level of the item which it's compared to.
+    /// </summary>
+    private static int GetExpectedLevels(Player player, Item item, byte otherLevel)
+        => IsTreasure(item) && item.Level < otherLevel
+            ? BotJewelHandler.GetReachableLevels(player, item, otherLevel)
+            : 0;
 
     /// <summary>
     /// Gets what has to come off so that the bot can wear the item: the item in the slot, and the one in the other
