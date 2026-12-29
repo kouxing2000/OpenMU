@@ -22,7 +22,11 @@ public sealed class GameMasterTestRunDefinition : MiniGameDefinition
     /// </summary>
     /// <param name="source">The definition of the event level which is tested.</param>
     /// <param name="enterDuration">The duration of the entering phase.</param>
-    public GameMasterTestRunDefinition(MiniGameDefinition source, TimeSpan enterDuration)
+    /// <param name="keepsParty">
+    /// If set to <c>true</c>, the party stays together, even when the original event splits it up. That's for
+    /// a player who brings a team of bots along, see <see cref="MiniGameContext.AreAllies"/>.
+    /// </param>
+    public GameMasterTestRunDefinition(MiniGameDefinition source, TimeSpan enterDuration, bool keepsParty = false)
     {
         this.Source = source;
         this.Type = source.Type;
@@ -46,7 +50,7 @@ public sealed class GameMasterTestRunDefinition : MiniGameDefinition
         this.TicketItemLevel = source.TicketItemLevel;
         this.EntranceFee = 0;
         this.ArePlayerKillersAllowedToEnter = source.ArePlayerKillersAllowedToEnter;
-        this.AllowParty = source.AllowParty;
+        this.AllowParty = source.AllowParty || keepsParty;
         this.Entrance = source.Entrance;
         this.TicketItem = source.TicketItem;
         this.FreeTicketItem = source.FreeTicketItem;

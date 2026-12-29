@@ -8,6 +8,7 @@ using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.MiniGames;
 using MUnique.OpenMU.GameLogic.Offline;
+using MUnique.OpenMU.GameLogic.PlayerActions.Items;
 using MUnique.OpenMU.GameLogic.PlayerActions.MiniGames;
 
 /// <summary>
@@ -26,6 +27,8 @@ using MUnique.OpenMU.GameLogic.PlayerActions.MiniGames;
 /// </summary>
 internal static class BotMiniGameHandler
 {
+    private static readonly MoveItemAction MoveAction = new();
+
     /// <summary>
     /// Takes the snapshot of the bots which would follow the given player into a mini game.
     /// Must be called BEFORE the player actually enters: entering an event which disallows
@@ -123,6 +126,39 @@ internal static class BotMiniGameHandler
         return true;
     }
 
+    /// <summary>
+    /// Puts the mount back on which the bot took off for an event. Has to run in the MuHelper tick of the bot.
+    /// </summary>
+    /// <param name="bot">The bot which is back from the event.</param>
+    internal static async ValueTask MountAgainAsync(OfflinePlayer bot)
+    {
+        if (bot.StowedMount is not { } mount || bot.CurrentMiniGame is not null)
+        {
+            return;
+        }
+
+        bot.StowedMount = null;
+        if (bot.Inventory is { } inventory && inventory.GetItem(mount.ItemSlot) == mount && inventory.GetItem(InventoryConstants.PetSlot) is null)
+        {
+            await MoveAction.MoveItemAsync(bot, mount.ItemSlot, Storages.Inventory, InventoryConstants.PetSlot, Storages.Inventory).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// Takes the mount off when the event doesn't allow it, like a player has to do before entering the Chaos Castle.
+    /// </summary>
+    private static async ValueTask StowMountAsync(OfflinePlayer bot, MiniGameContext miniGame)
+    {
+        if (bot.Inventory is { } inventory
+            && inventory.GetItem(InventoryConstants.PetSlot) is { } mount
+            && !miniGame.IsItemAllowedToEquip(mount)
+            && inventory.CheckInvSpace(mount) is { } freeSlot)
+        {
+            await MoveAction.MoveItemAsync(bot, InventoryConstants.PetSlot, Storages.Inventory, freeSlot, Storages.Inventory).ConfigureAwait(false);
+            bot.StowedMount = mount;
+        }
+    }
+
     private static async ValueTask TryEnterAsync(OfflinePlayer bot, Player leader, MiniGameDefinition definition, MiniGameContext miniGame)
     {
         if (bot.PlayerState.CurrentState != PlayerState.EnteredWorld
@@ -155,9 +191,12 @@ internal static class BotMiniGameHandler
             return;
         }
 
+        await StowMountAsync(bot, miniGame).ConfigureAwait(false);
         var enterResult = await miniGame.TryEnterAsync(bot).ConfigureAwait(false);
         if (enterResult != EnterResult.Success)
         {
+            await MountAgainAsync(bot).ConfigureAwait(false);
+
             // Full or already closed - not the bot's fault; it stays in the party and waits for
             // the leader outside, hunting normally.
             bot.Logger.LogDebug(

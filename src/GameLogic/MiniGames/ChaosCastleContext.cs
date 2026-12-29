@@ -36,6 +36,9 @@ using Nito.Disposables.Internals;
 ///   2) The time is up and it has the highest kill count
 /// Rewards: A jewel and/or an ancient item.
 ///
+/// In a private run, a player can bring a party along. Its members are allies then, and the event is won
+/// when nobody else is left.
+///
 /// Different to the original chaos castle, we don't apply additional damage when players get moved.
 /// </remarks>
 public sealed class ChaosCastleContext : MiniGameContext
@@ -44,6 +47,22 @@ public sealed class ChaosCastleContext : MiniGameContext
 
     private const int MonsterKillPoints = 2;
     private const int PlayerKillPoints = 1;
+
+    /// <summary>
+    /// The number of kills before the ground disappears, at which a bot goes to a safe place.
+    /// </summary>
+    private const int KillsBeforeRetreat = 15;
+
+    /// <summary>
+    /// The distance at which a guard makes the edge dangerous. It's lower than the view range of the guards, so
+    /// that a bot can lure them away from the edge.
+    /// </summary>
+    private const int GuardDistance = 5;
+
+    /// <summary>
+    /// The directions in which an explosion pushes a player away.
+    /// </summary>
+    private static readonly (int X, int Y)[] PushDirections = [(1, 1), (1, -1), (-1, 1), (-1, -1)];
 
     private readonly IGameContext _gameContext;
     private readonly IMapInitializer _mapInitializer;
@@ -118,13 +137,79 @@ public sealed class ChaosCastleContext : MiniGameContext
             return false;
         }
 
-        if (skill.SkillType == SkillType.Buff && target != attacker)
+        if (skill.SkillType == SkillType.Buff
+            && target != attacker
+            && !(target is Player targetPlayer && this.AreAllies(attacker, targetPlayer)))
         {
-            // It's only allowed to buff the own player.
+            // It's only allowed to buff the own player and allies.
             return false;
         }
 
         return true;
+    }
+
+    /// <inheritdoc />
+    internal override bool AreAllies(Player first, Player second)
+        => this.Definition.AllowParty
+           && first.Party is { } party
+           && ReferenceEquals(party, second.Party);
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// It's dangerous where the ground disappears soon. While there is a guard nearby, it's also dangerous at the edge,
+    /// because the explosion of the guard could push a player down. Next to a pit, just one unlucky direction leads into
+    /// it. There is no place without a pit nearby, so that's fine.
+    /// </remarks>
+    internal override Point? GetRefuge(Point position)
+    {
+        var fallingAreas = this.NextEventRequiredKills - this.NextEventActualKills > KillsBeforeRetreat
+            ? []
+            : this.NextTerrainChanges.Where(change => change is { SetTerrainAttribute: true, TerrainAttribute: TerrainAttributeType.NoGround }).ToList();
+        var explosions = ChaosCastleExplosionFeaturePlugIn.GetConfiguration(this._gameContext);
+        var isGuardNearby = this.Map.GetAttackablesInRange(position, GuardDistance).Any(target => target is Monster { IsAlive: true });
+        var push = isGuardNearby && explosions.ExplosionChancePercent > 0 ? explosions.GetPush(0).Max : 0;
+        var arena = this.Definition.ChangeEvents.SelectMany(changeEvent => changeEvent.TerrainChanges).ToList();
+        if (arena.Count == 0 || !IsDangerous(position))
+        {
+            return null;
+        }
+
+        // The rings around the arena disappear one after another, so the way to its middle leads to safety.
+        var middleX = (arena.Min(area => area.StartX) + arena.Max(area => area.EndX)) / 2;
+        var middleY = (arena.Min(area => area.StartY) + arena.Max(area => area.EndY)) / 2;
+        var place = position;
+        while (IsDangerous(place) && (place.X != middleX || place.Y != middleY))
+        {
+            place = new Point((byte)(place.X + Math.Sign(middleX - place.X)), (byte)(place.Y + Math.Sign(middleY - place.Y)));
+        }
+
+        return place == position ? null : place;
+
+        bool IsDangerous(Point point)
+            => !HasGround(point.X, point.Y)
+               || PushDirections.Count(direction => LeadsDown(point, direction.X, direction.Y)) > 1;
+
+        bool LeadsDown(Point point, int directionX, int directionY)
+        {
+            for (var x = Math.Min(2, push); x <= push; x++)
+            {
+                for (var y = Math.Min(2, push); y <= push; y++)
+                {
+                    if (!HasGround(point.X + (x * directionX), point.Y + (y * directionY)))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        bool HasGround(int x, int y)
+            => x is >= 0 and <= byte.MaxValue
+               && y is >= 0 and <= byte.MaxValue
+               && this.Map.Terrain.WalkMap[x, y]
+               && !fallingAreas.Any(area => x >= area.StartX && x <= area.EndX && y >= area.StartY && y <= area.EndY);
     }
 
     /// <inheritdoc/>
@@ -205,6 +290,9 @@ public sealed class ChaosCastleContext : MiniGameContext
             // Otherwise a dead player with more points (e.g. from monster kills) outranks the last survivor,
             // and the survivor gets the "failed" result and the rewards of a lower rank.
             .OrderByDescending(state => state.Player.IsAlive)
+
+            // In a private run, the party won together, so a player isn't outranked by the bots of the own team.
+            .ThenByDescending(state => this.Definition.AllowParty && state.Player.Account?.IsBot is not true)
             .ThenByDescending(state => state.Score)
             .ToList();
 
@@ -288,7 +376,12 @@ public sealed class ChaosCastleContext : MiniGameContext
             var playersInRange = monster.CurrentMap.GetAttackablesInRange(position, 3).OfType<Player>();
             foreach (var player in playersInRange)
             {
-                await this.MovePlayerByExplosionAsync(player, position, explosionConfiguration).ConfigureAwait(false);
+                // An area skill kills several monsters at once. Their explosions together would push the player down
+                // from the middle of the arena, before it can do anything about it.
+                if (player.TryInterrupt())
+                {
+                    await this.MovePlayerByExplosionAsync(player, position, explosionConfiguration).ConfigureAwait(false);
+                }
             }
         }
         catch (Exception ex)
@@ -459,7 +552,22 @@ public sealed class ChaosCastleContext : MiniGameContext
             return true;
         }
 
+        if (this._aliveMonstersCount == 0 && this.AreAllSurvivorsAllies())
+        {
+            this.Logger.LogDebug("Game ended - only one party remaining. Event: {0}, game id {1}", this.Definition.Name, (this._gameContext as IGameServerContext)?.Id ?? 0);
+            return true;
+        }
+
         return false;
+    }
+
+    private bool AreAllSurvivorsAllies()
+    {
+        var survivors = this._gameStates.Values
+            .Select(state => state.Player)
+            .Where(player => player.IsAlive && ReferenceEquals(player.CurrentMiniGame, this))
+            .ToList();
+        return survivors.Count > 0 && survivors.All(player => this.AreAllies(survivors[0], player));
     }
 
     private async ValueTask CheckForFallenUsersAsync()

@@ -213,6 +213,12 @@ public class OfflinePlayer : Player
     internal bool IsTeamMember { get; set; }
 
     /// <summary>
+    /// Gets or sets the mount which the bot took off to enter an event which doesn't allow it.
+    /// It mounts again when it's back, see <see cref="Bots.BotMiniGameHandler"/>.
+    /// </summary>
+    internal Item? StowedMount { get; set; }
+
+    /// <summary>
     /// Gets or sets the name of the character to whose regular team the bot belongs, or <c>null</c> if it belongs
     /// to nobody, see <see cref="Bots.BotRegularTeam"/>.
     /// </summary>

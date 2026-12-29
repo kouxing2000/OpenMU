@@ -33,6 +33,8 @@ public class MiniGameTestRunTests
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
 
+    private static readonly Point GuardPosition = new(38, 100);
+
     private readonly List<MiniGameContext> _gamesToDispose = new();
 
     /// <summary>
@@ -429,6 +431,235 @@ public class MiniGameTestRunTests
         });
     }
 
+    /// <summary>
+    /// Tests that the team stays together in a private Chaos Castle: nobody of it can hurt the player, but it
+    /// supports the player with its buffs. In the original event, the party is split up.
+    /// </summary>
+    [Test]
+    public async Task TeamStaysTogetherInChaosCastleAsync()
+    {
+        var (player, bots) = await CreatePlayerWithTeamAsync().ConfigureAwait(false);
+        AddChaosCastle(player);
+
+        var game = await this.EnterPrivateEventAsync(player, bots, "/cc").ConfigureAwait(false);
+        await SkipUntilPlayingAsync(game).ConfigureAwait(false);
+
+        var buff = new Persistence.BasicModel.Skill { SkillType = SkillType.Buff };
+        Assert.Multiple(() =>
+        {
+            Assert.That(game, Is.InstanceOf<ChaosCastleContext>());
+            Assert.That(bots.Select(bot => bot.CurrentMiniGame), Is.All.SameAs(game));
+            Assert.That(bots.Select(bot => bot.Party), Is.All.Not.Null.And.All.SameAs(player.Party));
+            Assert.That(bots.Any(bot => BotPvpRules.IsLegalPvpTarget(bot, player)), Is.False);
+            Assert.That(BotPvpRules.IsLegalPvpTarget(bots[0], bots[1]), Is.False);
+            Assert.That(game.IsSkillAllowed(buff, bots[0], player), Is.True);
+        });
+
+        // Whoever leaves the party is an opponent, like in the original event.
+        await bots[0].Party!.KickMySelfAsync(bots[0]).ConfigureAwait(false);
+        Assert.Multiple(() =>
+        {
+            Assert.That(BotPvpRules.IsLegalPvpTarget(bots[0], player), Is.True);
+            Assert.That(game.IsSkillAllowed(buff, bots[0], player), Is.False);
+        });
+    }
+
+    /// <summary>
+    /// Tests that the test run of a game master splits the party up, like the original event.
+    /// </summary>
+    [Test]
+    public async Task TestRunOfChaosCastleSplitsPartyAsync()
+    {
+        var (player, _) = await CreatePlayerWithTeamAsync().ConfigureAwait(false);
+        AddChaosCastle(player);
+
+        await new StartMiniGameTestRunAction().TryStartAsync(player, MiniGameType.ChaosCastle, null, TimeSpan.FromMinutes(2)).ConfigureAwait(false);
+
+        this._gamesToDispose.Add(player.CurrentMiniGame!);
+        Assert.That(player.Party, Is.Null);
+    }
+
+    /// <summary>
+    /// Tests that the event is won as soon as only the own team is left, and that the player is the winner
+    /// even when a bot of the team has the better score.
+    /// </summary>
+    [Test]
+    public async Task ChaosCastleIsWonByTeamAsync()
+    {
+        var (player, bots) = await CreatePlayerWithTeamAsync().ConfigureAwait(false);
+        AddChaosCastle(player);
+        var game = await this.EnterPrivateEventAsync(player, bots, "/cc").ConfigureAwait(false);
+        await SkipUntilPlayingAsync(game).ConfigureAwait(false);
+        var guard = await WaitForAsync(() => game.Map.GetAttackablesInRange(GuardPosition, 1).OfType<Monster>().FirstOrDefault()).ConfigureAwait(false);
+        Assert.That(guard, Is.Not.Null);
+        Assert.That(game.State, Is.EqualTo(MiniGameState.Playing), "The event goes on while there is an opponent.");
+
+        await guard!.ApplyDamageAsync(bots[1], 10000).ConfigureAwait(false);
+
+        var scoreTable = Mock.Get(player.ViewPlugIns.GetPlugIn<IChaosCastleScoreTableViewPlugin>()!);
+        await WaitForAsync(() => scoreTable.Invocations.Count > 0 ? scoreTable : null).ConfigureAwait(false);
+        Assert.That(guard.IsAlive, Is.False);
+        scoreTable.Verify(view => view.ShowScoreTableAsync(true, "Hero", It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>()), Times.Once);
+    }
+
+    /// <summary>
+    /// Tests that a bot goes toward the middle before the ground below it disappears, and when the explosion of a
+    /// guard nearby could push it over the edge. Otherwise, it stays where it is.
+    /// </summary>
+    /// <param name="kills">The number of kills after which the ground disappears.</param>
+    /// <param name="x">The x-coordinate of the bot.</param>
+    /// <param name="y">The y-coordinate of the bot.</param>
+    /// <param name="expectedX">The expected x-coordinate of the safe place, or 0 when the bot can stay.</param>
+    /// <param name="expectedY">The expected y-coordinate of the safe place.</param>
+    [TestCase(10, 24, 80, 26, 82, TestName = "Bot leaves the corner which falls")]
+    [TestCase(10, 34, 77, 33, 78, TestName = "Bot leaves the side which falls")]
+    [TestCase(10, 34, 90, 0, 0, TestName = "Bot stays on the remaining ground")]
+    [TestCase(60, 24, 80, 0, 0, TestName = "Bot stays at the edge without a guard nearby")]
+    [TestCase(60, 43, 100, 40, 97, TestName = "Bot leaves the edge with a guard nearby")]
+    [TestCase(60, 40, 100, 0, 0, TestName = "Bot stays with a guard while the edge is far")]
+    [TestCase(10, 40, 100, 37, 97, TestName = "Bot leaves the ground which becomes the edge")]
+    public async Task BotLeavesFallingGroundAsync(short kills, byte x, byte y, byte expectedX, byte expectedY)
+    {
+        var (player, bots) = await CreatePlayerWithTeamAsync().ConfigureAwait(false);
+        AddChaosCastle(player, kills);
+        var game = await this.EnterPrivateEventAsync(player, bots, "/cc").ConfigureAwait(false);
+        await SkipUntilPlayingAsync(game).ConfigureAwait(false);
+
+        Assert.That(game.GetRefuge(new Point(x, y)), Is.EqualTo(expectedX == 0 ? (Point?)null : new Point(expectedX, expectedY)));
+        if (expectedX > 0)
+        {
+            var bot = bots[2];
+            await bot.MoveAsync(new Point(x, y)).ConfigureAwait(false);
+            await using var navigator = new BotNavigator(bot);
+            while (await navigator.TryRetreatFromFallingGroundAsync(game.Map, default).ConfigureAwait(false))
+            {
+                Assert.That(await WaitForAsync(() => bot.IsWalking ? null : bot).ConfigureAwait(false), Is.Not.Null);
+            }
+
+            Assert.That(bot.Position, Is.EqualTo(new Point(expectedX, expectedY)));
+        }
+    }
+
+    /// <summary>
+    /// Tests that the bots look for the remaining guards, when there are none around the player. The guards only
+    /// come when they see somebody, so nothing would happen until the time is up.
+    /// </summary>
+    [Test]
+    public async Task BotLooksForRemainingGuardAsync()
+    {
+        var (player, bots) = await CreatePlayerWithTeamAsync().ConfigureAwait(false);
+        AddChaosCastle(player);
+        var game = await this.EnterPrivateEventAsync(player, bots, "/cc").ConfigureAwait(false);
+        await SkipUntilPlayingAsync(game).ConfigureAwait(false);
+        await WaitForAsync(() => game.Map.GetAttackablesInRange(GuardPosition, 1).OfType<Monster>().FirstOrDefault()).ConfigureAwait(false);
+        var bot = bots[2];
+        var start = new Point(30, 80);
+        await player.MoveAsync(start).ConfigureAwait(false);
+        await bot.MoveAsync(start).ConfigureAwait(false);
+
+        await using var navigator = new BotNavigator(bot);
+        for (var i = 0; i < 20; i++)
+        {
+            Assert.That(await navigator.TryAdvanceWithTeamLeaderAsync(game.Map, default).ConfigureAwait(false), Is.True);
+            await WaitForAsync(() => bot.IsWalking ? null : bot).ConfigureAwait(false);
+        }
+
+        Assert.That(bot.GetDistanceTo(GuardPosition), Is.LessThanOrEqualTo(6));
+        Assert.That(bot.HuntingOrigin, Is.EqualTo(bot.Position), "The bot fights the guard, not what is around the player.");
+    }
+
+    /// <summary>
+    /// Tests that guards which die at the same time don't push a player further than a single one. Otherwise,
+    /// an area skill would throw the own team down from the middle of the arena.
+    /// </summary>
+    [Test]
+    public async Task ExplosionsPushOnlyOnceAsync()
+    {
+        var (player, bots) = await CreatePlayerWithTeamAsync().ConfigureAwait(false);
+        AddChaosCastle(player, guards: 5);
+        player.GameContext.PlugInManager.RegisterPlugIn<IFeaturePlugIn, ChaosCastleExplosionFeaturePlugIn>();
+        player.GameContext.PlugInManager.ActivatePlugIn<ChaosCastleExplosionFeaturePlugIn>();
+        var explosions = player.GameContext.FeaturePlugIns.GetPlugIn<ChaosCastleExplosionFeaturePlugIn>()!;
+        explosions.Configuration = new ChaosCastleExplosionConfiguration { ExplosionChancePercent = 100 };
+        var game = await this.EnterPrivateEventAsync(player, bots, "/cc").ConfigureAwait(false);
+        await SkipUntilPlayingAsync(game).ConfigureAwait(false);
+        var guards = await WaitForAsync(() => game.Map.GetAttackablesInRange(GuardPosition, 1).OfType<Monster>().ToList() is { Count: 5 } list ? list : null).ConfigureAwait(false);
+        Assert.That(guards, Is.Not.Null);
+        await player.MoveAsync(GuardPosition).ConfigureAwait(false);
+
+        foreach (var guard in guards!)
+        {
+            await guard.ApplyDamageAsync(bots[1], 10000).ConfigureAwait(false);
+        }
+
+        await WaitForAsync(() => player.Position == GuardPosition ? null : player).ConfigureAwait(false);
+        await Task.Delay(100).ConfigureAwait(false);
+        Assert.Multiple(() =>
+        {
+            Assert.That(player.Position, Is.Not.EqualTo(GuardPosition));
+            Assert.That(Math.Abs(player.Position.X - GuardPosition.X), Is.LessThanOrEqualTo(4));
+            Assert.That(Math.Abs(player.Position.Y - GuardPosition.Y), Is.LessThanOrEqualTo(4));
+        });
+    }
+
+    private static async Task<T?> WaitForAsync<T>(Func<T?> getValue)
+        where T : class
+    {
+        var deadline = DateTime.UtcNow.Add(Timeout);
+        T? value;
+        while ((value = getValue()) is null && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(20).ConfigureAwait(false);
+        }
+
+        return value;
+    }
+
+    /// <summary>
+    /// Adds the Chaos Castle with its two pits, with guards at one place, and with an outer ring which disappears.
+    /// </summary>
+    private static void AddChaosCastle(Player player, short killsUntilGroundFalls = 60, int guards = 1)
+    {
+        player.GameContext.PlugInManager.RegisterPlugIn<IMiniGameContextFactoryPlugIn, ChaosCastleContextFactoryPlugIn>();
+        var configuration = player.GameContext.Configuration;
+        var terrain = new byte[(256 * 256) + 3];
+        for (var y = 0; y <= byte.MaxValue; y++)
+        {
+            for (var x = 0; x <= byte.MaxValue; x++)
+            {
+                var isArena = x is >= 23 and <= 44 && y is >= 75 and <= 108;
+                var isPit = x is >= 32 and <= 35 && y is (>= 84 and <= 87) or (>= 96 and <= 99);
+                terrain[3 + (y * 256) + x] = isArena && !isPit ? (byte)0 : (byte)TerrainAttributeType.NoGround;
+            }
+        }
+
+        var map = new Persistence.BasicModel.GameMapDefinition { Id = Guid.NewGuid(), Number = 18, IsActive = true, TerrainData = terrain };
+        var guard = new Persistence.BasicModel.MonsterDefinition { Id = Guid.NewGuid(), Number = 162, ObjectKind = NpcObjectKind.Monster, AttackDelay = TimeSpan.FromHours(1), MoveDelay = TimeSpan.FromHours(1) };
+        guard.Attributes.Add(new Persistence.BasicModel.MonsterAttribute { AttributeDefinition = Stats.MaximumHealth, Value = 1000 });
+        guard.Attributes.Add(new Persistence.BasicModel.MonsterAttribute { AttributeDefinition = Stats.Level, Value = 100 });
+        for (var i = 0; i < guards; i++)
+        {
+            map.MonsterSpawns.Add(new Persistence.BasicModel.MonsterSpawnArea { MonsterDefinition = guard, GameMap = map, X1 = GuardPosition.X, X2 = GuardPosition.X, Y1 = GuardPosition.Y, Y2 = GuardPosition.Y, Quantity = 1, SpawnTrigger = SpawnTrigger.ManuallyForEvent });
+        }
+
+        configuration.Maps.Add(map);
+
+        var definition = CreateDefinition(map, 1, 15, 200);
+        definition.Name = "Chaos Castle 1";
+        definition.Type = MiniGameType.ChaosCastle;
+        definition.AllowParty = false;
+        definition.Entrance!.X1 = definition.Entrance.X2 = 33;
+        definition.Entrance.Y1 = definition.Entrance.Y2 = 91;
+        var falling = new Persistence.BasicModel.MiniGameChangeEvent { Index = 1, Target = KillTarget.AnyObject, NumberOfKills = killsUntilGroundFalls };
+        foreach (var (startX, startY, endX, endY) in new (byte, byte, byte, byte)[] { (23, 75, 44, 77), (23, 106, 44, 108), (23, 78, 25, 105), (42, 78, 44, 105) })
+        {
+            falling.TerrainChanges.Add(new Persistence.BasicModel.MiniGameTerrainChange { TerrainAttribute = TerrainAttributeType.NoGround, SetTerrainAttribute = true, StartX = startX, StartY = startY, EndX = endX, EndY = endY });
+        }
+
+        definition.ChangeEvents.Add(falling);
+        configuration.MiniGameDefinitions.Add(definition);
+    }
+
     private static async ValueTask<Destructible> AddGateAsync(MiniGameContext game, Player player, Point position)
     {
         var gateDefinition = new Persistence.BasicModel.MonsterDefinition { Id = Guid.NewGuid(), Number = 131, ObjectKind = NpcObjectKind.Destructible };
@@ -525,7 +756,8 @@ public class MiniGameTestRunTests
 
     private async ValueTask<MiniGameContext> EnterPrivateEventAsync(Player player, IEnumerable<OfflinePlayer> bots, string command)
     {
-        await new DevilSquareChatCommandPlugIn().HandleCommandAsync(player, command).ConfigureAwait(false);
+        PrivateEventChatCommandPlugInBase plugIn = command.StartsWith("/cc", StringComparison.Ordinal) ? new ChaosCastleChatCommandPlugIn() : new DevilSquareChatCommandPlugIn();
+        await plugIn.HandleCommandAsync(player, command).ConfigureAwait(false);
         var game = player.CurrentMiniGame!;
         this._gamesToDispose.Add(game);
         await player.ClientReadyAfterMapChangeAsync().ConfigureAwait(false);

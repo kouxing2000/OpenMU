@@ -179,6 +179,16 @@ internal sealed partial class BotNavigator
     }
 
     /// <summary>
+    /// Brings the bot to a safe place when it's in danger of falling down, like at the edge of the Chaos Castle.
+    /// </summary>
+    /// <param name="map">The map of the event.</param>
+    /// <param name="cancellationToken">The token which aborts the travel wait on shutdown.</param>
+    /// <returns><c>true</c>, if the bot is on its way to a safe place; otherwise, <c>false</c>.</returns>
+    internal async ValueTask<bool> TryRetreatFromFallingGroundAsync(GameMap map, CancellationToken cancellationToken)
+        => this._player.CurrentMiniGame?.GetRefuge(this._player.Position) is { } refuge
+           && await this.TravelTowardAsync(map, refuge, cancellationToken).ConfigureAwait(false);
+
+    /// <summary>
     /// Keeps a member of the team at the side of its leader in an event: it fights what is around the leader,
     /// and moves on as soon as the leader does, even when there are still opponents around the bot itself.
     /// </summary>
@@ -197,6 +207,20 @@ internal sealed partial class BotNavigator
             return false;
         }
 
+        if (this._player.CurrentMiniGame is { IsEventRunning: true, Definition.Type: MiniGameType.ChaosCastle }
+            && !map.GetAttackablesInRange(leader.Position, HuntingRange).Any(this.IsEventTarget)
+            && this.TryFindNearestEventTargetGround(map, out var ground))
+        {
+            // The guards only come when they see somebody. The arena is small, so the bot looks for them on its own.
+            this._player.HuntingOrigin = this._player.Position;
+            if (!this._player.IsWalking && !map.GetAttackablesInRange(this._player.Position, HuntingRange).Any(this.IsEventTarget))
+            {
+                await this.TravelTowardAsync(map, ground, cancellationToken).ConfigureAwait(false);
+            }
+
+            return true;
+        }
+
         this._player.HuntingOrigin = leader.Position;
         if (this._player.IsWalking)
         {
@@ -209,7 +233,9 @@ internal sealed partial class BotNavigator
 
         if (this._player.GetDistanceTo(leader.Position) > allowedDistance)
         {
-            _ = await this.TravelTowardAsync(map, this.GetPlaceAroundLeader(map, leader), cancellationToken).ConfigureAwait(false)
+            var place = this.GetPlaceAroundLeader(map, leader);
+            place = this._player.CurrentMiniGame?.GetRefuge(place) ?? place;
+            _ = await this.TravelTowardAsync(map, place, cancellationToken).ConfigureAwait(false)
                 || await this.TravelTowardAsync(map, leader.Position, cancellationToken).ConfigureAwait(false);
         }
 

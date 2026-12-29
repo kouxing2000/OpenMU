@@ -2874,6 +2874,12 @@
   <data name="DevilSquareChatCommandPlugIn_Description" xml:space="preserve">
     <value>Handles the chat command '/ds [level]'. Brings the player and the bots of the party into a private Devil Square at any time, without a ticket.</value>
   </data>
+  <data name="ChaosCastleChatCommandPlugIn_Name" xml:space="preserve">
+    <value>Chaos Castle chat command</value>
+  </data>
+  <data name="ChaosCastleChatCommandPlugIn_Description" xml:space="preserve">
+    <value>Handles the chat command '/cc [level]'. Brings the player and the bots of the party into a private Chaos Castle at any time, without a ticket. The party stays together.</value>
+  </data>
   <data name="GatherChatCommandPlugIn_Name" xml:space="preserve">
     <value>Gather chat command</value>
   </data>

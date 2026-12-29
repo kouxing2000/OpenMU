@@ -172,7 +172,7 @@ public class StartMiniGameTestRunAction
             return false;
         }
 
-        var definition = new GameMasterTestRunDefinition(source, GetEnterDuration(timeUntilStart));
+        var definition = new GameMasterTestRunDefinition(source, GetEnterDuration(timeUntilStart), isForPlayer);
         var sourceName = GetName(player, source);
         var stillRunning = isForPlayer ? nameof(PlayerMessage.PrivateEventStillRunningFormat) : nameof(PlayerMessage.TestRunStillRunningFormat);
         if (player.GameContext.MiniGames.TryGetRunningMiniGame(definition, player) is { } previousGame

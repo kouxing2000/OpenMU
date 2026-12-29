@@ -1718,6 +1718,11 @@ internal sealed partial class BotNavigator : AsyncDisposable
             return;
         }
 
+        if (this._player.StowedMount is not null)
+        {
+            this._player.PendingBotActions.Enqueue(() => BotMiniGameHandler.MountAgainAsync(this._player));
+        }
+
         // Party bookkeeping: answer a pending invitation from a player once its human-like delay
         // passed (see BotPartyHandler).
         await BotPartyHandler.ProcessAsync(this._player).ConfigureAwait(false);
@@ -2605,7 +2610,8 @@ internal sealed partial class BotNavigator : AsyncDisposable
         // Keep the drinking supplies topped up - an event without potions ends quickly.
         this._player.PendingBotActions.Enqueue(() => this.EnsurePotionsAsync());
 
-        if (await this.TryChargeWithTeamLeaderAsync(map, cancellationToken).ConfigureAwait(false)
+        if (await this.TryRetreatFromFallingGroundAsync(map, cancellationToken).ConfigureAwait(false)
+            || await this.TryChargeWithTeamLeaderAsync(map, cancellationToken).ConfigureAwait(false)
             || await this.TryAdvanceWithTeamLeaderAsync(map, cancellationToken).ConfigureAwait(false))
         {
             return;

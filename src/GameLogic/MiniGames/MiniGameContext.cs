@@ -201,6 +201,11 @@ public class MiniGameContext : AsyncDisposable, IEventStateProvider
     protected CancellationToken GameEndedToken => this._gameEndedCts.Token;
 
     /// <summary>
+    /// Gets the terrain changes of the next event, or an empty collection when there is no next event.
+    /// </summary>
+    protected IEnumerable<MiniGameTerrainChange> NextTerrainChanges => this._changeEvents.Current?.Definition.TerrainChanges ?? [];
+
+    /// <summary>
     /// Gets the kills required by the next event which targets should be fulfilled
     /// by the players, or 0 when there is no next event.
     /// </summary>
@@ -222,6 +227,22 @@ public class MiniGameContext : AsyncDisposable, IEventStateProvider
     /// when it's configured (greater than 0); otherwise falls back to the game type's built-in default.
     /// </summary>
     protected virtual int MinimumPlayerCount => this.Definition.MinimumPlayerCount > 0 ? this.Definition.MinimumPlayerCount : 1;
+
+    /// <summary>
+    /// Determines whether two players are on the same side in a game which allows to kill other players, so that
+    /// they can't hurt each other.
+    /// </summary>
+    /// <param name="first">The first player.</param>
+    /// <param name="second">The second player.</param>
+    /// <returns><c>true</c>, if they are on the same side; otherwise, <c>false</c>.</returns>
+    internal virtual bool AreAllies(Player first, Player second) => false;
+
+    /// <summary>
+    /// Gets the place to which somebody has to go because it's in danger of falling down.
+    /// </summary>
+    /// <param name="position">The current position.</param>
+    /// <returns>The closest safe place on the way to the middle, or <c>null</c> if the position is safe.</returns>
+    internal virtual Point? GetRefuge(Point position) => null;
 
     /// <summary>
     /// Tries to enter the mini game. It fails if it's full or if it's not in an open state.

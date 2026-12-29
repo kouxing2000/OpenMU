@@ -137,7 +137,7 @@ public class PvpSwitchPlugIn
     private static bool IsAgreedFight(Player attacker, Player defender)
         => attacker.IsGuildWarEnemy(defender)
            || attacker.IsDuelOpponent(defender)
-           || (attacker.CurrentMiniGame is { AllowPlayerKilling: true } miniGame && ReferenceEquals(miniGame, defender.CurrentMiniGame))
+           || (attacker.CurrentMiniGame is { AllowPlayerKilling: true } miniGame && ReferenceEquals(miniGame, defender.CurrentMiniGame) && !miniGame.AreAllies(attacker, defender))
            || IsCastleSiegeFight(attacker, defender);
 
     private static bool IsCastleSiegeFight(Player attacker, Player defender)

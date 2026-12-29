@@ -156,6 +156,27 @@ internal class PvpSwitchPlugInTest
     }
 
     /// <summary>
+    /// Tests that players which are on the same side in an event with player killing can't hurt each other.
+    /// </summary>
+    [Test]
+    public async ValueTask AlliesOfMiniGameAreProtectedAsync()
+    {
+        var environment = CreateEnvironment();
+        var attacker = await AddFighterAsync(environment, "Attacker", false).ConfigureAwait(false);
+        var defender = await AddFighterAsync(environment, "Defender", false).ConfigureAwait(false);
+        await FormPartyAsync(environment, attacker, defender).ConfigureAwait(false);
+        await using var miniGame = new TestMiniGameContext(environment, true);
+        attacker.CurrentMiniGame = miniGame;
+        defender.CurrentMiniGame = miniGame;
+        GetPlugIn(environment).Configuration = new PvpSwitchConfiguration { ProtectsAllies = true };
+        Assert.That(IsPrevented(environment, attacker, defender), Is.False);
+
+        miniGame.HasAllies = true;
+
+        Assert.That(IsPrevented(environment, attacker, defender), Is.True);
+    }
+
+    /// <summary>
     /// Tests that the battle of the castle siege is possible while it's off, but only as long as it runs
     /// and only on its map.
     /// </summary>
@@ -421,6 +442,11 @@ internal class PvpSwitchPlugInTest
 
         /// <inheritdoc />
         public override bool AllowPlayerKilling { get; }
+
+        public bool HasAllies { get; set; }
+
+        /// <inheritdoc />
+        internal override bool AreAllies(Player first, Player second) => this.HasAllies;
 
         private static MiniGameDefinition CreateDefinition(BotGuildTestEnvironment environment)
             => new BasicModel.MiniGameDefinition

@@ -9975,6 +9975,12 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         /// <summary>Gets the localized DevilSquareChatCommandPlugIn_Description text.</summary>
         public static string DevilSquareChatCommandPlugIn_Description => ResourceManager.GetString("DevilSquareChatCommandPlugIn_Description", resourceCulture)!;
 
+        /// <summary>Gets the localized ChaosCastleChatCommandPlugIn_Name text.</summary>
+        public static string ChaosCastleChatCommandPlugIn_Name => ResourceManager.GetString("ChaosCastleChatCommandPlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ChaosCastleChatCommandPlugIn_Description text.</summary>
+        public static string ChaosCastleChatCommandPlugIn_Description => ResourceManager.GetString("ChaosCastleChatCommandPlugIn_Description", resourceCulture)!;
+
         /// <summary>Gets the localized GatherChatCommandPlugIn_Name text.</summary>
         public static string GatherChatCommandPlugIn_Name => ResourceManager.GetString("GatherChatCommandPlugIn_Name", resourceCulture)!;
 
