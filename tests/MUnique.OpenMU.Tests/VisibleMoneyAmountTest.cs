@@ -4,6 +4,7 @@
 
 namespace MUnique.OpenMU.Tests;
 
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.GameLogic;
@@ -56,6 +57,33 @@ public class VisibleMoneyAmountTest
         Assert.That(await GetShownAmountAsync(first, money, isFreshDrop).ConfigureAwait(false), Is.EqualTo(1000u));
         Assert.That(await GetShownAmountAsync(second, money, isFreshDrop).ConfigureAwait(false), Is.EqualTo(1500u));
         Assert.That(money.Amount, Is.EqualTo(1000u));
+    }
+
+    /// <summary>
+    /// Tests that a party member sees its own share of the money, and that this is what the pick up pays, no matter who does it.
+    /// </summary>
+    /// <param name="hasShares">If set to <c>true</c>, the party earned the money, which is split by the experience then.</param>
+    [Test]
+    public async Task PartyMemberSeesItsShareAsync([Values] bool hasShares)
+    {
+        var first = await CreatePlayerAsync(1f).ConfigureAwait(false);
+        var second = await CreatePlayerAsync(1.5f, first.GameContext).ConfigureAwait(false);
+        var absent = await CreatePlayerAsync(1f, first.GameContext).ConfigureAwait(false);
+        first.GameContext.Configuration.MaximumInventoryMoney = int.MaxValue;
+        first.Money = 0;
+        second.Money = 0;
+        var party = new Party(new PartyManager(5, NullLogger<Party>.Instance), 5, NullLogger<Party>.Instance);
+        await party.AddAsync(first).ConfigureAwait(false);
+        await party.AddAsync(second).ConfigureAwait(false);
+        var money = new DroppedMoney(1001, DropPosition, first.CurrentMap!, hasShares ? [new MoneyShare(first, 600), new MoneyShare(second, 201), new MoneyShare(absent, 200)] : null);
+
+        var visibleForFirst = await GetShownAmountAsync(first, money, true).ConfigureAwait(false);
+        var visibleForSecond = await GetShownAmountAsync(second, money, false).ConfigureAwait(false);
+        await money.TryPickUpByAsync(second).ConfigureAwait(false);
+
+        Assert.That(visibleForFirst, Is.EqualTo((uint)first.Money));
+        Assert.That(visibleForSecond, Is.EqualTo((uint)second.Money));
+        Assert.That(visibleForFirst, hasShares ? Is.GreaterThan(700u) : Is.InRange(500u, 501u));
     }
 
     private static async ValueTask<Player> CreatePlayerAsync(float moneyRate, IGameContext? gameContext = null)

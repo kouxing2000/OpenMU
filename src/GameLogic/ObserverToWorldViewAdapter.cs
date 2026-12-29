@@ -269,12 +269,12 @@ public sealed class ObserverToWorldViewAdapter : AsyncDisposable, IBucketMapObse
     }
 
     /// <summary>
-    /// Gets the amount to show for the dropped money. It depends on the observer, because every player has its own money rate.
+    /// Gets the amount to show for the dropped money. It depends on the observer, because every player has its own money rate, and gets only its share in a party.
     /// </summary>
     private uint GetVisibleAmount(DroppedMoney money)
     {
         return this._adaptee is Player player
-            ? MoneyDistribution.GetVisibleAmount(player, money.Amount)
+            ? MoneyDistribution.GetVisibleAmount(player, money.GetAmountFor(player))
             : money.Amount;
     }
 

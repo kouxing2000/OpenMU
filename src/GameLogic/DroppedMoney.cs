@@ -103,6 +103,18 @@ public sealed class DroppedMoney : AsyncDisposable, ILocateable
         return true;
     }
 
+    /// <summary>
+    /// Gets the part of the money which the player would receive if they picked it up now. In a party, that's only their share.
+    /// </summary>
+    /// <param name="player">The player.</param>
+    /// <returns>The part of the money, before the <see cref="Attributes.Stats.MoneyAmountRate"/> of the player is applied.</returns>
+    public uint GetAmountFor(Player player)
+    {
+        return player.Party is { } party
+            ? this.GetPartyShares(player, party).FirstOrDefault(share => share.Player == player).Amount
+            : this.Amount;
+    }
+
     /// <inheritdoc/>
     public override string ToString()
     {
@@ -148,6 +160,25 @@ public sealed class DroppedMoney : AsyncDisposable, ILocateable
             return true;
         }
 
+        var received = false;
+        foreach (var share in this.GetPartyShares(player, party))
+        {
+            received |= MoneyDistribution.TryPay(share.Player, share.Amount);
+        }
+
+        if (!received)
+        {
+            player.Logger.LogDebug("No party member could take the money, Player {0}, Money {1}", player, this);
+        }
+
+        return received;
+    }
+
+    /// <summary>
+    /// Gets the shares of the party members, when the player picks the money up.
+    /// </summary>
+    private IReadOnlyList<MoneyShare> GetPartyShares(Player player, Party party)
+    {
         // Money has no owner - it can always be picked up, by strangers too. The recorded shares
         // only apply when the party which picks it up is the one which earned it; then the money
         // follows the experience. For anyone else there is no experience to follow, so it is split
@@ -163,13 +194,7 @@ public sealed class DroppedMoney : AsyncDisposable, ILocateable
             ? this._shares
             : MoneyDistribution.CreateEqualShares(this.Amount, party.PartyList.OfType<Player>().ToList());
 
-        var received = MoneyDistribution.TryPayShares(shares, IsEligible);
-        if (!received)
-        {
-            player.Logger.LogDebug("No party member could take the money, Player {0}, Money {1}", player, this);
-        }
-
-        return received;
+        return MoneyDistribution.RedistributeShares(shares, IsEligible);
     }
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "VSTHRD100:Avoid async void methods", Justification = "Catching all Exceptions.")]

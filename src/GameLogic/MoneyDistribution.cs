@@ -83,6 +83,24 @@ internal static class MoneyDistribution
     /// <returns><c>True</c>, if at least one player received money; Otherwise, <c>false</c>.</returns>
     public static bool TryPayShares(IReadOnlyList<MoneyShare> shares, Func<Player, bool> isEligible)
     {
+        var received = false;
+        foreach (var share in RedistributeShares(shares, isEligible))
+        {
+            received |= TryPay(share.Player, share.Amount);
+        }
+
+        return received;
+    }
+
+    /// <summary>
+    /// Gets the shares which are paid to the players which are still eligible. The shares of players which are not
+    /// eligible anymore are added to the ones of the remaining players.
+    /// </summary>
+    /// <param name="shares">The shares.</param>
+    /// <param name="isEligible">Determines whether a player may still receive their share.</param>
+    /// <returns>The shares of the eligible players.</returns>
+    public static IReadOnlyList<MoneyShare> RedistributeShares(IReadOnlyList<MoneyShare> shares, Func<Player, bool> isEligible)
+    {
         var eligible = new List<MoneyShare>(shares.Count);
         uint forfeited = 0;
         foreach (var share in shares)
@@ -97,30 +115,13 @@ internal static class MoneyDistribution
             }
         }
 
-        if (eligible.Count == 0)
+        if (eligible.Count == 0 || forfeited == 0)
         {
-            return false;
+            return eligible;
         }
 
-        var extra = new uint[eligible.Count];
-        if (forfeited > 0)
-        {
-            var weights = new long[eligible.Count];
-            for (int i = 0; i < eligible.Count; i++)
-            {
-                weights[i] = eligible[i].Amount;
-            }
-
-            extra = SplitByWeight(forfeited, weights);
-        }
-
-        var received = false;
-        for (int i = 0; i < eligible.Count; i++)
-        {
-            received |= TryPay(eligible[i].Player, eligible[i].Amount + extra[i]);
-        }
-
-        return received;
+        var extra = SplitByWeight(forfeited, eligible.Select(share => (long)share.Amount).ToArray());
+        return eligible.Select((share, i) => share with { Amount = share.Amount + extra[i] }).ToList();
     }
 
     /// <summary>
@@ -177,10 +178,10 @@ internal static class MoneyDistribution
 
     /// <summary>
     /// Gets the amount to show to the player for money on the ground, with their <see cref="Stats.MoneyAmountRate"/>
-    /// applied. It's what the player receives when picking it up alone, as long as it fits into the inventory.
+    /// applied. It's what the player receives when picking it up, as long as it fits into the inventory.
     /// </summary>
     /// <param name="player">The player which sees the money.</param>
-    /// <param name="amount">The amount, before the money rate of the player is applied.</param>
+    /// <param name="amount">The amount which is for this player, before the money rate of the player is applied.</param>
     /// <returns>The amount to show.</returns>
     public static uint GetVisibleAmount(Player player, uint amount)
     {
