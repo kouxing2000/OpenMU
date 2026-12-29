@@ -2170,6 +2170,12 @@
   <data name="GladiatorsHonorConsumeHandlerPlugIn_Description" xml:space="preserve">
     <value>Applies the effect of the Gladiator's Honor, which can only be used in Vulcanus.</value>
   </data>
+  <data name="UnknownExcellentOptionsPlugIn_Name" xml:space="preserve">
+    <value>Unknown excellent options</value>
+  </data>
+  <data name="UnknownExcellentOptionsPlugIn_Description" xml:space="preserve">
+    <value>The excellent items of merchants get random excellent options when they are bought.</value>
+  </data>
   <data name="HighLevelExperiencePlugIn_Name" xml:space="preserve">
     <value>High level experience</value>
   </data>

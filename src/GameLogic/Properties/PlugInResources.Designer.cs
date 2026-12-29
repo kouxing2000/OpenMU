@@ -4948,6 +4948,24 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Unknown excellent options.
+        /// </summary>
+        public static string UnknownExcellentOptionsPlugIn_Name {
+            get {
+                return ResourceManager.GetString("UnknownExcellentOptionsPlugIn_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The excellent items of merchants get random excellent options when they are bought..
+        /// </summary>
+        public static string UnknownExcellentOptionsPlugIn_Description {
+            get {
+                return ResourceManager.GetString("UnknownExcellentOptionsPlugIn_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to High level experience.
         /// </summary>
         public static string HighLevelExperiencePlugIn_Name {
