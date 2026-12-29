@@ -54,7 +54,7 @@ internal class BotSkillChoiceTest
 
             // The knight is made at random. Without energy, its mana wouldn't suffice for all the casts.
             knight.Attributes[Stats.CurrentMana] = knight.Attributes[Stats.MaximumMana];
-            knight.LastAttackUtc = DateTime.UtcNow.AddMilliseconds(-500);
+            knight.LastAttackUtc = DateTime.UtcNow.AddMilliseconds(-2500);
             var lastAttack = knight.LastAttackUtc;
             await handler.PerformAttackAsync().ConfigureAwait(false);
             Assert.That(knight.LastAttackUtc, Is.GreaterThan(lastAttack), "It should attack in any case.");
@@ -63,7 +63,33 @@ internal class BotSkillChoiceTest
     }
 
     /// <summary>
-    /// Creates a knight of a player's team between three monsters, so that its area skill is the strongest one.
+    /// Tests that a bot doesn't attack again before a player could.
+    /// </summary>
+    [Test]
+    public async ValueTask BotWaitsUntilItsLastAttackIsOverAsync()
+    {
+        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 60).ConfigureAwait(false);
+        var knight = await CreateKnightAmongMonstersAsync(scenario).ConfigureAwait(false);
+        var settings = new BotMuHelperSettings();
+        var handler = new CombatHandler(knight, settings, new MovementHandler(knight, settings));
+        knight.LastAttackUtc = DateTime.UtcNow.AddMilliseconds(-2500);
+        var before = knight.LastAttackUtc;
+        await handler.PerformAttackAsync().ConfigureAwait(false);
+        var firstAttack = knight.LastAttackUtc;
+        Assert.That(firstAttack, Is.GreaterThan(before));
+
+        await handler.PerformAttackAsync().ConfigureAwait(false);
+        Assert.That(knight.LastAttackUtc, Is.EqualTo(firstAttack), "The first attack is still going on.");
+
+        knight.LastAttackUtc = DateTime.UtcNow.AddMilliseconds(-2500);
+        var waitedSince = knight.LastAttackUtc;
+        await handler.PerformAttackAsync().ConfigureAwait(false);
+        Assert.That(knight.LastAttackUtc, Is.GreaterThan(waitedSince));
+    }
+
+    /// <summary>
+    /// Creates a knight of a player's team in front of five monsters, so that its area skill is the strongest one,
+    /// although it's slow.
     /// </summary>
     private static async ValueTask<BotPlayer> CreateKnightAmongMonstersAsync(QuestScenario scenario)
     {
@@ -84,9 +110,9 @@ internal class BotSkillChoiceTest
         await knight.WarpToAsync(new ExitGate { Map = map.Definition, X1 = position.X, X2 = position.X, Y1 = position.Y, Y2 = position.Y }).ConfigureAwait(false);
         knight.HuntingOrigin = position;
         knight.IsTeamMember = true;
-        foreach (var offset in new[] { -1, 0, 1 })
+        foreach (var (x, y) in new[] { (1, -1), (1, 0), (1, 1), (2, 0), (2, 1) })
         {
-            await AddMonsterAsync(scenario, map, new Point((byte)(position.X + 1), (byte)(position.Y + offset))).ConfigureAwait(false);
+            await AddMonsterAsync(scenario, map, new Point((byte)(position.X + x), (byte)(position.Y + y))).ConfigureAwait(false);
         }
 
         return knight;

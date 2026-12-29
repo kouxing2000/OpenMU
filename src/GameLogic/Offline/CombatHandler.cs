@@ -159,6 +159,7 @@ public sealed class CombatHandler
     private readonly IMuHelperSettings? _config;
     private readonly MovementHandler _movementHandler;
     private readonly ConditionalSkillSlot[] _conditionalSkillSlots;
+    private readonly AttackPace _attackPace = new();
 
     private IAttackable? _currentTarget;
     private int _nearbyMonsterCount;
@@ -356,6 +357,10 @@ public sealed class CombatHandler
         }
 
         this._approachFailures = 0;
+        if (this.IsLastAttackRunning())
+        {
+            return;
+        }
 
         if (this._config?.UseCombo == true)
         {
@@ -372,7 +377,7 @@ public sealed class CombatHandler
     /// </summary>
     public async ValueTask PerformDrainLifeRecoveryAsync()
     {
-        if (this._config is null || this._player.Attributes is null || !this._config.UseDrainLife)
+        if (this._config is null || this._player.Attributes is null || !this._config.UseDrainLife || this.IsLastAttackRunning())
         {
             return;
         }
@@ -587,7 +592,9 @@ public sealed class CombatHandler
         }
 
         this._player.Rotation = this._player.GetDirectionTo(target);
-        this._player.LastAttackUtc = DateTime.UtcNow;
+        var now = DateTime.UtcNow;
+        this._attackPace.Attack(this._player.LastAttackUtc, now, AttackPace.GetDuration(this._player, skillEntry?.Skill));
+        this._player.LastAttackUtc = now;
 
         if (skillEntry?.Skill is not { } skill)
         {
@@ -604,6 +611,12 @@ public sealed class CombatHandler
             await this.ExecuteTargetedSkillAttackAsync(target, skill).ConfigureAwait(false);
         }
     }
+
+    /// <summary>
+    /// Determines whether the bot still has to wait, because a player couldn't attack again that fast either.
+    /// The offline session of a player keeps its pace.
+    /// </summary>
+    private bool IsLastAttackRunning() => this.IsBot && !this._attackPace.IsReady(this._player.LastAttackUtc, DateTime.UtcNow);
 
     private void RefreshTarget()
     {
@@ -1125,8 +1138,9 @@ public sealed class CombatHandler
     }
 
     /// <summary>
-    /// Estimates what one cast of the skill is worth right now: the damage of a single hit, times the
-    /// number of hits the skill performs, times the number of monsters an area skill would catch.
+    /// Estimates what the skill is worth right now: the damage of a single hit, times the number of hits
+    /// the skill performs, times the number of monsters an area skill would catch. For a bot, it's the
+    /// worth of a second, because a strong skill may be so slow that a weaker one does more damage.
     /// <see cref="Skill.AttackDamage"/> alone does not say it - it is a flat bonus added to the
     /// character's base damage, so a skill can carry none at all and still be the strongest thing the
     /// class owns, which is exactly the case for a Rage Fighter's four-hit skills.
@@ -1152,7 +1166,8 @@ public sealed class CombatHandler
             ? Math.Clamp(this._targetsAroundCurrent, 1, MaxScoredAreaTargets)
             : 1;
 
-        return perHit * hits * targets;
+        var damage = perHit * hits * targets;
+        return this.IsBot ? damage / (float)AttackPace.GetInterval(this._player, skill).TotalSeconds : damage;
     }
 
     /// <summary>
