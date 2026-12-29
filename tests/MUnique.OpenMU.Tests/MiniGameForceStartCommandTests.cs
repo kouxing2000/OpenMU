@@ -12,6 +12,8 @@ using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.MiniGames;
 using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
 using MUnique.OpenMU.GameLogic.PlugIns.PeriodicTasks;
+using MUnique.OpenMU.GameLogic.Properties;
+using MUnique.OpenMU.GameLogic.Views;
 using MUnique.OpenMU.GameServer;
 using MUnique.OpenMU.Interfaces;
 using MUnique.OpenMU.Persistence;
@@ -64,6 +66,23 @@ public class MiniGameForceStartCommandTests
         await new StartBloodCastleEventChatCommandPlugIn().HandleCommandAsync(player, "/startbc").ConfigureAwait(false);
 
         strategyMock.Verify(s => s.ForceStart(), Times.Once);
+    }
+
+    /// <summary>
+    /// When the start plug-in of the event is switched off, the game master is told that it can't be started.
+    /// </summary>
+    [Test]
+    public async Task ForceStartWithoutStartPlugInIsRefusedAsync()
+    {
+        var (player, strategyMock, context) = await this.CreatePlayerOnServerAsync(isEnabled: true).ConfigureAwait(false);
+        context.PlugInManager.DeactivatePlugIn(strategyMock.Object.GetType());
+        Assert.That(context.PlugInManager.GetStrategy<MiniGameType, IPeriodicMiniGameStartPlugIn>(MiniGameType.BloodCastle), Is.Null);
+
+        await new StartBloodCastleEventChatCommandPlugIn().HandleCommandAsync(player, "/startbc").ConfigureAwait(false);
+
+        strategyMock.Verify(s => s.ForceStart(), Times.Never);
+        var expected = player.GetLocalizedMessage(nameof(PlayerMessage.MiniGameForceStartUnavailableFormat), nameof(MiniGameType.BloodCastle));
+        Mock.Get(player.ViewPlugIns.GetPlugIn<IShowMessagePlugIn>()!).Verify(view => view.ShowMessageAsync(expected, MessageType.BlueNormal), Times.Once);
     }
 
     /// <summary>

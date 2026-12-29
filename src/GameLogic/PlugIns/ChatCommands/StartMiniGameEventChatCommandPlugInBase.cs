@@ -30,14 +30,9 @@ public abstract class StartMiniGameEventChatCommandPlugInBase : IChatCommandPlug
     public async ValueTask HandleCommandAsync(Player player, string command)
     {
         var gameStarter = player.GameContext.PlugInManager.GetStrategy<MiniGameType, IPeriodicMiniGameStartPlugIn>(this.MiniGameType);
-        if (gameStarter is null)
-        {
-            return;
-        }
-
         var eventName = player.GameContext.Configuration.MiniGameDefinitions.FirstOrDefault(d => d.Type == this.MiniGameType)?.Name
             ?? this.MiniGameType.ToString();
-        if (IsDisabledOnServer(player.GameContext, gameStarter))
+        if (gameStarter is null || IsDisabledOnServer(player.GameContext, gameStarter))
         {
             player.Logger.LogInformation("Game master {player} tried to force-start {event} on a game server where it is disabled.", player, eventName);
             await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.MiniGameForceStartUnavailableFormat), eventName).ConfigureAwait(false);
