@@ -51,6 +51,9 @@ internal class BotSkillChoiceTest
         async ValueTask<bool> UsesAbilityAsync(float share)
         {
             var before = knight.Attributes![Stats.CurrentAbility] = knight.Attributes[Stats.MaximumAbility] * share;
+
+            // The knight is made at random. Without energy, its mana wouldn't suffice for all the casts.
+            knight.Attributes[Stats.CurrentMana] = knight.Attributes[Stats.MaximumMana];
             knight.LastAttackUtc = DateTime.UtcNow.AddMilliseconds(-500);
             var lastAttack = knight.LastAttackUtc;
             await handler.PerformAttackAsync().ConfigureAwait(false);
@@ -81,7 +84,6 @@ internal class BotSkillChoiceTest
         await knight.WarpToAsync(new ExitGate { Map = map.Definition, X1 = position.X, X2 = position.X, Y1 = position.Y, Y2 = position.Y }).ConfigureAwait(false);
         knight.HuntingOrigin = position;
         knight.IsTeamMember = true;
-        knight.Attributes![Stats.CurrentMana] = knight.Attributes[Stats.MaximumMana];
         foreach (var offset in new[] { -1, 0, 1 })
         {
             await AddMonsterAsync(scenario, map, new Point((byte)(position.X + 1), (byte)(position.Y + offset))).ConfigureAwait(false);
