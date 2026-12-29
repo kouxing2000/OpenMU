@@ -25,10 +25,11 @@ internal sealed class MossRewardEnhancer(IRandomizer randomizer)
     /// </summary>
     /// <param name="item">The item, which needs to have its definition set.</param>
     /// <param name="profile">The values of the reward which was selected for the item.</param>
-    public void Enhance(Item item, MossRewardProfile profile)
+    /// <param name="characterClasses">The character classes for which an ancient set should be, if it's not for any.</param>
+    public void Enhance(Item item, MossRewardProfile profile, ICollection<CharacterClass>? characterClasses = null)
     {
         var definition = item.Definition!;
-        var isAncient = this.Roll(profile.AncientChancePercentage) && RandomAncientSet.TryAssign(item, randomizer);
+        var isAncient = this.Roll(profile.AncientChancePercentage) && RandomAncientSet.TryAssign(item, randomizer, characterClasses: characterClasses);
         var hasExcellentOptions = !isAncient && this.TryAddExcellentOptions(item, definition, profile);
 
         item.Level = hasExcellentOptions ? ExcellentItemLevel : this.RollLevel(profile, definition);

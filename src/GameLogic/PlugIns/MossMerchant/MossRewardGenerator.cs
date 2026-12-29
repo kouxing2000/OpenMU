@@ -25,8 +25,9 @@ public sealed class MossRewardGenerator(IRandomizer randomizer)
     /// <param name="configuration">The game configuration which contains the item definitions.</param>
     /// <param name="group">The reward group.</param>
     /// <param name="defaults">The default values of the rewards.</param>
+    /// <param name="characterClasses">The character classes for which the bought item is, if it's not for any. An ancient set is one of theirs then.</param>
     /// <returns>The generated item and its selected reward entry, or <c>null</c> if no reward could be resolved.</returns>
-    public (Item Item, MossRewardItem SelectedReward)? GenerateReward(GameConfiguration configuration, MossRewardGroup group, MossRewardProfile defaults)
+    public (Item Item, MossRewardItem SelectedReward)? GenerateReward(GameConfiguration configuration, MossRewardGroup group, MossRewardProfile defaults, ICollection<CharacterClass>? characterClasses = null)
     {
         var activeItems = BuildActiveRewardItemLookup(configuration);
         var candidates = new List<(MossRewardItem Reward, int Weight, ItemDefinition Definition)>();
@@ -56,7 +57,7 @@ public sealed class MossRewardGenerator(IRandomizer randomizer)
             Durability = selectedDefinition.Durability,
         };
 
-        this._enhancer.Enhance(item, selected.Reward.Resolve(defaults));
+        this._enhancer.Enhance(item, selected.Reward.Resolve(defaults), characterClasses);
         return (item, selected.Reward);
     }
 

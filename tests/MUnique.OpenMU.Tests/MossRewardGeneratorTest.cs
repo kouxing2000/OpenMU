@@ -319,6 +319,38 @@ public class MossRewardGeneratorTest
     }
 
     /// <summary>
+    /// Tests that a ring or a pendant which was bought for a class belongs to a set whose armor this class can wear, when it
+    /// belongs to two sets.
+    /// </summary>
+    /// <param name="itemNumber">The number of the ring or pendant.</param>
+    /// <param name="characterClass">The number of the class.</param>
+    /// <param name="expectedSet">The name of the expected set.</param>
+    [TestCase(9, 7, "Kantata")]
+    [TestCase(9, 17, "Agnis")]
+    [TestCase(21, 3, "Anubis")]
+    [TestCase(21, 13, "Muren")]
+    [TestCase(22, 7, "Vicious")]
+    [TestCase(22, 11, "Ceto")]
+    [TestCase(24, 3, "Apollo")]
+    [TestCase(24, 23, "Chrono")]
+    [TestCase(25, 13, "Apollo")]
+    [TestCase(25, 17, "Broy")]
+    public void AncientJewelryBelongsToSetOfClass(short itemNumber, int characterClass, string expectedSet)
+    {
+        var configuration = this._seasonSixConfiguration!;
+        var generator = new MossRewardGenerator(Rand.GetRandomizer());
+        var reward = new MossRewardItem { ItemGroup = 13, ItemNumber = itemNumber, AncientChancePercentage = 100 };
+        var characterClasses = configuration.CharacterClasses.Where(c => c.Number == characterClass).ToList();
+
+        for (var i = 0; i < 20; i++)
+        {
+            var item = generator.GenerateReward(configuration, CreateGroup(reward), ZeroProfile, characterClasses)!.Value.Item;
+
+            Assert.That(item.ItemSetGroups.Single().ItemSetGroup!.Name.ToString(), Does.StartWith(expectedSet));
+        }
+    }
+
+    /// <summary>
     /// Tests that a reward with an ancient chance of 100 percent belongs to one of its ancient sets, has its skill and is
     /// never excellent, for every item of the season 6 data which can be ancient.
     /// </summary>

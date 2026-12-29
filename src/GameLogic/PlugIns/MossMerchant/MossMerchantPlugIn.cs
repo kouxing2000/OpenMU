@@ -81,7 +81,7 @@ public class MossMerchantPlugIn : PeriodicTaskBasePlugIn<MossMerchantConfigurati
             return;
         }
 
-        if (this._generator.GenerateReward(player.GameContext.Configuration, rewardGroup, configuration.Defaults) is not { } generated)
+        if (this._generator.GenerateReward(player.GameContext.Configuration, rewardGroup, configuration.Defaults, shopItem.QualifiedCharacters) is not { } generated)
         {
             player.Logger.LogWarning("The moss merchant has no reward for the shop item {shopItem}; check the reward group of the plug-in configuration.", shopItem);
             eventArgs.Cancel = true;
