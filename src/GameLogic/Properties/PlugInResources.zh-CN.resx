@@ -1967,10 +1967,10 @@
     <value>同一互斥组中同时只能使用一个物品，例如鹰雕像或山羊雕像。为 0 时，只排除同一定义的其他物品。</value>
   </data>
   <data name="MossMerchantPlugIn_Name" xml:space="preserve">
-    <value>苔藓商人</value>
+    <value>摩斯</value>
   </data>
   <data name="MossMerchantPlugIn_Description" xml:space="preserve">
-    <value>让赌徒苔藓商人在时间表规定的时间出现，并在配置的持续时间结束后移除。他在场期间，购买其商店中的物品会获得对应类别的随机奖励。奖励和价格在此配置中折叠的“奖励与价格”区域中编辑。</value>
+    <value>让商人摩斯在时间表规定的时间出现，并在配置的持续时间结束后移除。他在场期间，购买其商店中的物品会获得对应类别的随机奖励。奖励和价格在此配置中折叠的“奖励与价格”区域中编辑。</value>
   </data>
   <data name="MossMerchantConfiguration_Price_Caption" xml:space="preserve">
     <value>价格</value>
@@ -1979,25 +1979,25 @@
     <value>奖励组</value>
   </data>
   <data name="MossMerchantConfiguration_RewardGroups_Description" xml:space="preserve">
-    <value>可能的奖励，苔藓商店的每件物品对应一个组。</value>
+    <value>可能的奖励，摩斯商店的每件物品对应一个组。</value>
   </data>
   <data name="MossRewardGroup_MossItemGroup_Caption" xml:space="preserve">
-    <value>苔藓物品组</value>
+    <value>摩斯物品组</value>
   </data>
   <data name="MossRewardGroup_MossItemGroup_Description" xml:space="preserve">
-    <value>此奖励组所属的苔藓商店物品的物品组。</value>
+    <value>此奖励组所属的摩斯商店物品的物品组。</value>
   </data>
   <data name="MossRewardGroup_MossItemNumber_Caption" xml:space="preserve">
-    <value>苔藓物品编号</value>
+    <value>摩斯物品编号</value>
   </data>
   <data name="MossRewardGroup_MossItemNumber_Description" xml:space="preserve">
-    <value>此奖励组所属的苔藓商店物品的物品编号。</value>
+    <value>此奖励组所属的摩斯商店物品的物品编号。</value>
   </data>
   <data name="MossRewardGroup_Rewards_Caption" xml:space="preserve">
     <value>奖励</value>
   </data>
   <data name="MossRewardGroup_Rewards_Description" xml:space="preserve">
-    <value>购买苔藓商店物品可能获得的奖励。</value>
+    <value>购买摩斯商店物品可能获得的奖励。</value>
   </data>
   <data name="MossRewardItem_ItemGroup_Caption" xml:space="preserve">
     <value>物品组</value>
@@ -2087,13 +2087,13 @@
     <value>商人编号</value>
   </data>
   <data name="MossMerchantConfiguration_MerchantNumber_Description" xml:space="preserve">
-    <value>苔藓商人的怪物编号。其刷新点为拥有该怪物且触发方式为“活动手动”的地图刷新点。</value>
+    <value>摩斯的怪物编号。其刷新点为拥有该怪物且触发方式为“活动手动”的地图刷新点。</value>
   </data>
   <data name="MossMerchantSchedule_StartMessage" xml:space="preserve">
-    <value>苔藓商人出现了！</value>
+    <value>摩斯出现了！</value>
   </data>
   <data name="MossMerchantSchedule_EndMessage" xml:space="preserve">
-    <value>苔藓商人离开了！</value>
+    <value>摩斯离开了！</value>
   </data>
   <data name="MossMerchantConfiguration_Defaults_Caption" xml:space="preserve">
     <value>默认值</value>

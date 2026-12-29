@@ -97,7 +97,7 @@
     <value>商人现在没有适合你的奖励。</value>
   </data>
   <data name="MossMerchantRareReward" xml:space="preserve">
-    <value>{0} 在赌徒莫斯处赢得了稀有物品！</value>
+    <value>{0} 在摩斯处赢得了稀有物品！</value>
   </data>
   <data name="BotGuildsJoinedAllianceFormat" xml:space="preserve">
     <value>以下战盟加入了你的联盟：{0}。</value>
