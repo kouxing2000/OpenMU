@@ -82,6 +82,43 @@ internal static class BotEquipmentHandler
         => TryPlanSwap(player, item) is { } plan ? GetScore(item) - plan.Removed.Sum(GetScore) : 0;
 
     /// <summary>
+    /// Determines whether the bot wants a treasure: because it's better right away, or because a teammate of a player will
+    /// make it better in town, see <see cref="PlanTreasureSwap"/>.
+    /// </summary>
+    /// <param name="bot">The bot.</param>
+    /// <param name="item">The item.</param>
+    /// <returns><c>true</c>, if the bot should take and keep it.</returns>
+    public static bool IsWanted(OfflinePlayer bot, Item item) => PlanTreasureSwap(bot, item) is not null;
+
+    /// <summary>
+    /// Determines whether the bot already carries a treasure for the same place which isn't worse.
+    /// </summary>
+    /// <param name="bot">The bot.</param>
+    /// <param name="item">The item.</param>
+    /// <returns><c>true</c>, if it doesn't need another one.</returns>
+    public static bool CarriesBetter(OfflinePlayer bot, Item item)
+        => bot.Inventory!.Items.Any(carried =>
+            carried.ItemSlot >= InventoryConstants.EquippableSlotsCount
+            && IsTreasure(carried)
+            && GetTargetSlots(carried.Definition!).SequenceEqual(GetTargetSlots(item.Definition!))
+            && GetBaseScore(carried) >= GetBaseScore(item)
+            && IsWanted(bot, carried));
+
+    /// <summary>
+    /// Determines whether an item suits another bot better, when both would wear it. The gear which several classes share
+    /// belongs to the classes with which everybody starts; the Magic Gladiator, the Dark Lord and the Rage Fighter have
+    /// their own. Within these, the one with the weaker gear needs it more.
+    /// </summary>
+    /// <param name="other">The other bot.</param>
+    /// <param name="bot">The bot.</param>
+    /// <param name="item">The item.</param>
+    /// <returns><c>true</c>, if the other bot would wear it and should get it first.</returns>
+    public static bool SuitsBetter(OfflinePlayer other, OfflinePlayer bot, Item item)
+        => PlanTreasureSwap(other, item) is { } otherPlan
+           && PlanTreasureSwap(bot, item) is { } plan
+           && GetSuitability(other, otherPlan).CompareTo(GetSuitability(bot, plan)) > 0;
+
+    /// <summary>
     /// Determines whether the item is an excellent or ancient weapon, shield or armor.
     /// </summary>
     /// <param name="item">The item.</param>
@@ -320,6 +357,38 @@ internal static class BotEquipmentHandler
             }
         }
     }
+
+    /// <summary>
+    /// Gets what an item is worth without its upgrades, which every item can get.
+    /// </summary>
+    private static int GetBaseScore(Item item) => GetScore(item) - (item.Level * LevelWorth);
+
+    /// <summary>
+    /// Plans how a bot could wear a treasure, now or after the next visit in town. The treasures drop without any upgrade,
+    /// so for the teammates of a player only the items themselves count: they upgrade it in town, as long as they
+    /// can still wear it, before they put it on.
+    /// </summary>
+    private static EquipSwap? PlanTreasureSwap(OfflinePlayer bot, Item item)
+    {
+        if (TryPlanSwap(bot, item) is { } plan)
+        {
+            return plan;
+        }
+
+        return IsTreasure(item)
+               && BotOutfitter.IsSupported(bot)
+               && GuaranteedSuccessFeaturePlugIn.IsActive(bot)
+               && TryPlanSwap(bot, BotJewelHandler.GetHighestCopy(bot, item)) is { } laterPlan
+               && GetBaseScore(item) >= laterPlan.Removed.Sum(GetBaseScore) + UpgradeScoreMargin
+            ? laterPlan
+            : null;
+    }
+
+    /// <summary>
+    /// Gets how well a planned swap suits the bot. The weaker the item which it wears, the more it needs another one.
+    /// </summary>
+    private static (bool IsStartingClass, int Need) GetSuitability(Player player, EquipSwap plan)
+        => (player.SelectedCharacter?.CharacterClass?.LevelRequirementByCreation == 0, -plan.Removed.Sum(GetBaseScore));
 
     /// <summary>
     /// Plans how the item could be worn: into which slot, and which equipped pieces it would replace.

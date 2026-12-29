@@ -20,7 +20,7 @@ using MUnique.OpenMU.GameLogic.PlayerActions.Items;
 /// items only at +6 and up to +9 only on lucky ones; Life (50%, removes the option on failure) is
 /// used sparingly on already upgraded gear. Only a couple of jewels are spent per trip, so the
 /// upgrades trickle in over many visits like for a player instead of the whole hoard being burned
-/// at once.
+/// at once. The teammates of a player go further when jewels never fail, see <see cref="PerfectGearAsync"/>.
 /// </summary>
 internal static class BotJewelHandler
 {
@@ -125,7 +125,7 @@ internal static class BotJewelHandler
         var lifeLeft = MaxLifePerTrip;
         while (uses < MaxUsesPerTrip - MaxBlessPerTrip + maximumBless && PlanNextUse(player, blessLeft, soulLeft, lifeLeft) is { } plan)
         {
-            if (!await ApplyJewelAsync(player, plan.Jewel, plan.Target).ConfigureAwait(false))
+            if (await ApplyJewelsAsync(player, plan.Target, plan.Jewel, () => ValueTask.FromResult<Item?>(null)).ConfigureAwait(false) == 0)
             {
                 break;
             }
@@ -147,18 +147,121 @@ internal static class BotJewelHandler
 
         if (uses > 0)
         {
-            try
-            {
-                // Persist right away like after a bot reset - a rolled Soul/Life outcome shouldn't be
-                // replayable by losing it to a crash before the next periodic save.
-                await player.SaveProgressAsync().ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                player.Logger.LogWarning(ex, "Couldn't save bot '{Name}' right after using jewels; the periodic save will retry.", player.Name);
-            }
+            await SaveAsync(player).ConfigureAwait(false);
         }
     }
+
+    /// <summary>
+    /// Upgrades the worn gear with Jewels of Soul and of Life as far as it's worth it for the level of the bot (see
+    /// <see cref="GetGoal"/>), and as the jewels and its stats go. It finishes the weapon first, and then piece after piece.
+    /// It only does that when jewels never fail (see <see cref="GuaranteedSuccessFeaturePlugIn"/>).
+    /// </summary>
+    /// <param name="player">The bot player.</param>
+    /// <param name="buyJewelAsync">Buys a jewel of the given kind, if the bot has the money for it.</param>
+    /// <returns>The number of used jewels.</returns>
+    public static async ValueTask<int> PerfectGearAsync(OfflinePlayer player, Func<ItemIdentifier, ValueTask<Item?>> buyJewelAsync)
+    {
+        var uses = 0;
+        foreach (var (target, kind) in GetPerfectibleGear(player).ToList())
+        {
+            if (await GetJewelAsync().ConfigureAwait(false) is { } jewel)
+            {
+                uses += await ApplyJewelsAsync(player, target, jewel, GetJewelAsync).ConfigureAwait(false);
+            }
+
+            async ValueTask<Item?> GetJewelAsync()
+                => !CanImprove(player, target, kind)
+                    ? null
+                    : player.Inventory!.Items.FirstOrDefault(item => IsJewel(item, kind)) ?? await buyJewelAsync(kind).ConfigureAwait(false);
+        }
+
+        if (uses > 0)
+        {
+            await SaveAsync(player).ConfigureAwait(false);
+        }
+
+        return uses;
+    }
+
+    /// <summary>
+    /// Upgrades an item of the backpack until it's better than what the bot wears, or until there are no more jewels.
+    /// It only does that when jewels never fail.
+    /// </summary>
+    /// <param name="player">The bot player.</param>
+    /// <param name="item">The item in its backpack.</param>
+    /// <param name="buyJewelAsync">Buys a jewel of the given kind, if the bot has the money for it.</param>
+    /// <returns>The number of used jewels.</returns>
+    public static async ValueTask<int> UpgradeForWearingAsync(OfflinePlayer player, Item item, Func<ItemIdentifier, ValueTask<Item?>> buyJewelAsync)
+    {
+        var highestLevel = GetHighestCopy(player, item).Level;
+        var uses = GuaranteedSuccessFeaturePlugIn.IsActive(player)
+            ? await UseJewelsAsync(player, item, await GetJewelAsync().ConfigureAwait(false), GetJewelAsync).ConfigureAwait(false)
+            : 0;
+        if (uses > 0)
+        {
+            await SaveAsync(player).ConfigureAwait(false);
+        }
+
+        return uses;
+
+        async ValueTask<Item?> GetJewelAsync()
+        {
+            if (item.Level >= highestLevel || BotEquipmentHandler.IsUpgradeFor(player, item))
+            {
+                return null;
+            }
+
+            var kind = item.Level <= BlessMaxTargetLevel ? ItemConstants.JewelOfBless : ItemConstants.JewelOfSoul;
+            return player.Inventory!.Items.FirstOrDefault(jewel => IsJewel(jewel, kind)) ?? await buyJewelAsync(kind).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// Gets how far it's worth to upgrade the gear. A character replaces what it wears at a low level soon, so only the
+    /// gear of the highest level gets everything.
+    /// </summary>
+    /// <param name="level">The level of the bot.</param>
+    /// <returns>The item level, and the level of its option; each one of these counts 4 for most items.</returns>
+    internal static (byte ItemLevel, int OptionLevel) GetGoal(int level)
+        => level switch
+        {
+            >= 400 => (15, 7),
+            >= 200 => (9, 4),
+            _ => (7, 3),
+        };
+
+    /// <summary>
+    /// Gets a copy of the item with the highest level which the bot can reach with jewels, and still wear.
+    /// </summary>
+    /// <param name="player">The bot player.</param>
+    /// <param name="item">The item.</param>
+    /// <returns>The copy, or the item itself, if it can't be upgraded.</returns>
+    internal static Item GetHighestCopy(Player player, Item item)
+    {
+        var highestLevel = GetHighestSoulLevel(player);
+        while (item.CanLevelBeUpgraded()
+               && item.Level < Math.Min(item.Definition!.MaximumItemLevel, highestLevel)
+               && StaysWearable(player, item))
+        {
+            item = BotGearPlanner.UpgradedCopy(item);
+        }
+
+        return item;
+    }
+
+    /// <summary>
+    /// Gets the worn gear which <see cref="PerfectGearAsync"/> can still improve, and the jewel for it.
+    /// </summary>
+    /// <param name="player">The bot player.</param>
+    /// <returns>The gear and the kind of the jewel, in the order in which the bot improves it.</returns>
+    internal static IEnumerable<(Item Target, ItemIdentifier Jewel)> GetPerfectibleGear(Player player)
+        => GuaranteedSuccessFeaturePlugIn.IsActive(player) && player.Inventory is { } inventory
+            ? inventory.Items
+                .Where(item => item.ItemSlot <= InventoryConstants.LastEquippableItemSlotIndex && item.Definition?.IsAmmunition == false)
+                .OrderBy(item => item.ItemSlot)
+                .SelectMany(item => new[] { (Target: item, Jewel: ItemConstants.JewelOfSoul), (Target: item, Jewel: ItemConstants.JewelOfLife) })
+                .Where(entry => CanImprove(player, entry.Target, entry.Jewel))
+            : [];
 
     /// <summary>
     /// Picks the next (jewel, equipped target item) pair according to the player-like policy, or
@@ -193,6 +296,11 @@ internal static class BotJewelHandler
                 .FirstOrDefault() is { } blessTarget)
         {
             return (blessStock[0], blessTarget);
+        }
+
+        if (player is OfflinePlayer bot && BotOutfitter.IsSupported(bot) && GuaranteedSuccessFeaturePlugIn.IsActive(bot))
+        {
+            return null; // PerfectGearAsync uses the other jewels, also the found ones, and knows when it's enough.
         }
 
         // 2. Soul - risky: only with a spare in stock, and only where the possible loss is bearable -
@@ -372,13 +480,13 @@ internal static class BotJewelHandler
     }
 
     /// <summary>
-    /// Applies one jewel to one equipped item the way a player does it: take the piece off into a free
-    /// backpack slot (the consume handlers refuse to modify equipped items), consume the jewel on it
+    /// Applies jewels to one equipped item the way a player does it: take the piece off into a free
+    /// backpack slot (the consume handlers refuse to modify equipped items), consume the jewels on it
     /// through the regular action, and wear the piece again - whatever the outcome, even a Soul
     /// failure's downgraded item goes back on.
     /// </summary>
-    /// <returns><c>true</c>, if the jewel was actually consumed.</returns>
-    private static async ValueTask<bool> ApplyJewelAsync(OfflinePlayer player, Item jewel, Item target)
+    /// <returns>The number of jewels which were actually consumed.</returns>
+    private static async ValueTask<int> ApplyJewelsAsync(OfflinePlayer player, Item target, Item firstJewel, Func<ValueTask<Item?>> getNextJewelAsync)
     {
         var inventory = player.Inventory!;
         var equipSlot = target.ItemSlot;
@@ -388,21 +496,20 @@ internal static class BotJewelHandler
         if (inventory.CheckInvSpace(target) is not { } freeSlot
             || freeSlot <= InventoryConstants.LastEquippableItemSlotIndex)
         {
-            return false;
+            return 0;
         }
 
         await MoveAction.MoveItemAsync(player, equipSlot, Storages.Inventory, freeSlot, Storages.Inventory).ConfigureAwait(false);
         if (inventory.GetItem(freeSlot) != target)
         {
             // The unequip was rejected - don't force it.
-            return false;
+            return 0;
         }
 
-        var jewelSlot = jewel.ItemSlot;
-        var levelBefore = target.Level;
+        var consumed = 0;
         try
         {
-            await ConsumeAction.HandleConsumeRequestAsync(player, jewelSlot, freeSlot, FruitUsage.Undefined).ConfigureAwait(false);
+            consumed = await UseJewelsAsync(player, target, firstJewel, getNextJewelAsync).ConfigureAwait(false);
         }
         finally
         {
@@ -413,22 +520,117 @@ internal static class BotJewelHandler
         if (inventory.GetItem(equipSlot) != target)
         {
             // The planner only picks pieces the bot can wear, so this points to a gap in its checks.
-            player.Logger.LogWarning("Bot '{Name}' could not put '{Item}' on again after using '{Jewel}'.", player.Name, target, jewel.Definition?.Name);
+            player.Logger.LogWarning("Bot '{Name}' could not put '{Item}' on again after using '{Jewel}'.", player.Name, target, firstJewel.Definition?.Name);
         }
 
-        var consumed = inventory.GetItem(jewelSlot) != jewel;
-        if (consumed)
+        return consumed;
+    }
+
+    /// <summary>
+    /// Consumes jewels on an item of the backpack, until there is no next one, or the item doesn't take it.
+    /// </summary>
+    /// <returns>The number of jewels which were actually consumed.</returns>
+    private static async ValueTask<int> UseJewelsAsync(OfflinePlayer player, Item target, Item? firstJewel, Func<ValueTask<Item?>> getNextJewelAsync)
+    {
+        var consumed = 0;
+        var levelBefore = target.Level;
+        for (var jewel = firstJewel; jewel is not null; jewel = await getNextJewelAsync().ConfigureAwait(false))
+        {
+            var jewelSlot = jewel.ItemSlot;
+            await ConsumeAction.HandleConsumeRequestAsync(player, jewelSlot, target.ItemSlot, FruitUsage.Undefined).ConfigureAwait(false);
+            if (player.Inventory!.GetItem(jewelSlot) == jewel)
+            {
+                break;
+            }
+
+            consumed++;
+        }
+
+        if (consumed > 0)
         {
             player.Logger.LogDebug(
-                "Bot '{Name}' used '{Jewel}' on '{Item}': level {Before} -> {After}.",
+                "Bot '{Name}' used {Count} jewels, first a '{Jewel}', on '{Item}': level {Before} -> {After}.",
                 player.Name,
-                jewel.Definition?.Name,
+                consumed,
+                firstJewel!.Definition?.Name,
                 target,
                 levelBefore,
                 target.Level);
         }
 
         return consumed;
+    }
+
+    /// <summary>
+    /// Persists the outcome right away like after a bot reset - a rolled Soul/Life outcome shouldn't be
+    /// replayable by losing it to a crash before the next periodic save.
+    /// </summary>
+    private static async ValueTask SaveAsync(OfflinePlayer player)
+    {
+        try
+        {
+            await player.SaveProgressAsync().ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            player.Logger.LogWarning(ex, "Couldn't save bot '{Name}' right after using jewels; the periodic save will retry.", player.Name);
+        }
+    }
+
+    /// <summary>
+    /// Determines whether the jewel, which never fails, improves the worn piece, and the bot can still wear it afterwards.
+    /// </summary>
+    private static bool CanImprove(Player player, Item item, ItemIdentifier jewel)
+    {
+        if (item.Level < SoulMinTargetLevel)
+        {
+            return false; // The Jewels of Bless come first.
+        }
+
+        var goal = GetGoal(player.Level);
+        if (jewel == ItemConstants.JewelOfSoul)
+        {
+            return item.CanLevelBeUpgraded()
+                   && item.Level < Math.Min(goal.ItemLevel, Math.Min(item.Definition!.MaximumItemLevel, GetHighestSoulLevel(player)))
+                   && StaysWearable(player, item);
+        }
+
+        return item.IsWearable()
+               && GetCopyWithHigherOption(item) is { } copy
+               && copy.ItemOptions.First(link => link.ItemOption?.OptionType == ItemOptionTypes.Option).Level <= goal.OptionLevel
+               && BotGearPlanner.MeetsRequirementsOnBaseStats(player, copy);
+    }
+
+    /// <summary>Gets the highest item level which a Jewel of Soul reaches on this server.</summary>
+    private static int GetHighestSoulLevel(Player player)
+        => 1 + (player.GameContext.PlugInManager.GetStrategy<ItemIdentifier, IItemConsumeHandlerPlugIn>(ItemConstants.JewelOfSoul) is SoulJewelConsumeHandlerPlugIn { Configuration: { } configuration }
+            ? configuration.MaximumLevel
+            : SoulMaxTargetLevelLucky);
+
+    /// <summary>
+    /// Gets a copy of the item as it would be after one more Jewel of Life, or <c>null</c> if the jewel can't improve it.
+    /// The option of a weapon or an armor raises its requirements.
+    /// </summary>
+    private static Item? GetCopyWithHigherOption(Item item)
+    {
+        var copy = new TemporaryItem();
+        copy.AssignValues(item);
+        if (copy.ItemOptions.FirstOrDefault(link => link.ItemOption?.OptionType == ItemOptionTypes.Option) is { } optionLink)
+        {
+            optionLink.Level++;
+            return CanOptionGrow(item) ? copy : null;
+        }
+
+        var option = item.Definition!.PossibleItemOptions
+            .SelectMany(definition => definition.PossibleOptions)
+            .FirstOrDefault(option => option.OptionType == ItemOptionTypes.Option && option.LevelDependentOptions.Any());
+        if (option is null)
+        {
+            return null;
+        }
+
+        copy.ItemOptions.Add(new ItemOptionLink { ItemOption = option, Level = 1 });
+        return copy;
     }
 
     private static bool IsJewel(Item item, ItemIdentifier identifier)

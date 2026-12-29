@@ -108,6 +108,11 @@ public sealed class DroppedItem : AsyncDisposable, ILocateable
     public DateTime DroppedAt => this._dropTimestamp;
 
     /// <summary>
+    /// Gets the players to whom the item belongs, e.g. the party which killed the monster. It's empty, if it belongs to nobody.
+    /// </summary>
+    internal IEnumerable<Player> Owners => this._owners?.OfType<Player>() ?? [];
+
+    /// <summary>
     /// Gets a value indicating whether the owner-pickup priority period is still active.
     /// </summary>
     public bool IsOwnerPickupPriorityActive => DateTime.UtcNow < this._dropTimestamp.Add(TimeUntilDropIsFree);

@@ -27,9 +27,15 @@ public sealed class ItemPickupHandler
     private static readonly TimeSpan IgnoreDuration = TimeSpan.FromSeconds(30);
 
     /// <summary>
-    /// How long the team of a player leaves an excellent or ancient item alone, if it's made for the class of the player.
+    /// How long bots leave the jewels of a player alone, and the excellent and ancient items for the class of the player.
+    /// The player may be in the middle of a fight. The default lifetime of a drop is one minute, so enough time is left for the bots.
     /// </summary>
-    private static readonly TimeSpan PrecedenceOfPlayer = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan PrecedenceOfPlayer = TimeSpan.FromSeconds(20);
+
+    /// <summary>
+    /// How long a bot leaves an excellent or ancient item to the teammate whom it suits best.
+    /// </summary>
+    private static readonly TimeSpan PrecedenceOfTeammate = TimeSpan.FromSeconds(10);
 
     private static readonly PickupItemAction PickupAction = new();
 
@@ -139,19 +145,46 @@ public sealed class ItemPickupHandler
     }
 
     /// <summary>
-    /// Determines whether the bot leaves the drop to the player whose team it belongs to. The player gets the first
-    /// chance for an excellent or ancient item of its class, even if it doesn't have the points to wear it yet.
+    /// Determines whether the bot leaves the drop to the player who owns it, alone or with its party. The player gets the
+    /// first chance for every jewel, and for an excellent or ancient item of its class, even if it doesn't have the points
+    /// to wear it yet. That applies to the bots of other parties, too, because everybody may take a drop after a few seconds.
     /// </summary>
     /// <param name="bot">The bot.</param>
     /// <param name="drop">The drop.</param>
     /// <param name="now">The current time (UTC).</param>
     /// <returns><c>true</c>, if the bot shouldn't take it yet.</returns>
     internal static bool IsLeftToPlayer(OfflinePlayer bot, DroppedItem drop, DateTime now)
-        => bot.IsTeamMember
+        => bot.Account?.IsBot == true
            && now < drop.DroppedAt + PrecedenceOfPlayer
+           && IsForPlayer(drop);
+
+    /// <summary>
+    /// Determines whether the bot leaves the drop to a teammate close to it, whom it suits better. The time starts after
+    /// the player had its chance.
+    /// </summary>
+    /// <param name="bot">The bot, which would wear the item.</param>
+    /// <param name="drop">The drop.</param>
+    /// <param name="now">The current time (UTC).</param>
+    /// <returns><c>true</c>, if the bot shouldn't take it yet.</returns>
+    internal static bool IsLeftToTeammate(OfflinePlayer bot, DroppedItem drop, DateTime now)
+        => bot.Account?.IsBot == true
+           && bot.Party is { } party
            && Bots.BotEquipmentHandler.IsTreasure(drop.Item)
-           && bot.Party?.PartyList.OfType<Player>().Any(player => player is { Account.IsBot: false, SelectedCharacter.CharacterClass: { } characterClass }
-                                                                  && drop.Item.Definition!.QualifiedCharacters.Contains(characterClass)) == true;
+           && now < drop.DroppedAt + (IsForPlayer(drop) ? PrecedenceOfPlayer : TimeSpan.Zero) + PrecedenceOfTeammate
+           && party.PartyList.OfType<OfflinePlayer>().Any(teammate =>
+               teammate != bot
+               && teammate is { Account.IsBot: true, IsAlive: true }
+               && teammate.CurrentMap == bot.CurrentMap
+               && teammate.IsInRange(drop.Position, Bots.BotMuHelperSettings.TeamHuntingRange)
+               && Bots.BotEquipmentHandler.SuitsBetter(teammate, bot, drop.Item));
+
+    /// <summary>
+    /// Determines whether a player has a claim to the drop which it can use: a jewel, or a treasure for its class.
+    /// </summary>
+    private static bool IsForPlayer(DroppedItem drop)
+        => (IsJewel(drop.Item) || Bots.BotEquipmentHandler.IsTreasure(drop.Item))
+           && drop.Owners.Any(owner => owner is { Account.IsBot: false, SelectedCharacter.CharacterClass: { } characterClass }
+                                       && (IsJewel(drop.Item) || drop.Item.Definition!.QualifiedCharacters.Contains(characterClass)));
 
     private static bool IsJewel(Item item)
     {
@@ -193,7 +226,10 @@ public sealed class ItemPickupHandler
 
         if (drop is DroppedItem droppedItem)
         {
-            return !IsLeftToPlayer(this._player, droppedItem, DateTime.UtcNow) && this.ShouldPickUp(droppedItem.Item);
+            var now = DateTime.UtcNow;
+            return !IsLeftToPlayer(this._player, droppedItem, now)
+                   && this.ShouldPickUp(droppedItem.Item)
+                   && !IsLeftToTeammate(this._player, droppedItem, now);
         }
 
         return false;
@@ -237,7 +273,7 @@ public sealed class ItemPickupHandler
             // wear as an upgrade; everything else would silt up its backpack until the loot pickup
             // stops.
             return this._player.Account?.IsBot != true
-                   || Bots.BotEquipmentHandler.IsUpgradeFor(this._player, item);
+                   || (Bots.BotEquipmentHandler.IsWanted(this._player, item) && !Bots.BotEquipmentHandler.CarriesBetter(this._player, item));
         }
 
         if (this._config.PickSocketMinimum > 0 && item.SocketCount >= this._config.PickSocketMinimum)

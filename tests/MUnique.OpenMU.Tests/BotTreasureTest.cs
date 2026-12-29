@@ -6,6 +6,7 @@ namespace MUnique.OpenMU.Tests;
 
 using Microsoft.Extensions.Logging.Abstractions;
 using MUnique.OpenMU.DataModel;
+using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.DataModel.Configuration.Items;
 using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic;
@@ -112,8 +113,8 @@ internal class BotTreasureTest
     }
 
     /// <summary>
-    /// Tests that the player gets the first chance to take an excellent item of its class. The team takes
-    /// everything else at once.
+    /// Tests that the player gets the first chance to take a jewel, or an excellent item of its class, no matter whether
+    /// a bot belongs to its team. The bots take everything else at once.
     /// </summary>
     [Test]
     public async ValueTask PlayerGetsFirstChanceAsync()
@@ -124,19 +125,109 @@ internal class BotTreasureTest
         var party = new Party(new PartyManager(5, new NullLogger<Party>()), 5, new NullLogger<Party>());
         await party.AddAsync(player).ConfigureAwait(false);
         await party.AddAsync(bot).ConfigureAwait(false);
-        bot.IsTeamMember = true;
         var gear = scenario.Configuration.Items.Where(IsGear).Select(CreateExcellentItem).ToList();
         var suitable = Drop(gear.First(IsForPlayer));
         var unsuitable = Drop(gear.First(item => !IsForPlayer(item)));
+        var jewel = Drop(CreateBless());
 
-        Assert.That(ItemPickupHandler.IsLeftToPlayer(bot, suitable, suitable.DroppedAt), Is.True);
-        Assert.That(ItemPickupHandler.IsLeftToPlayer(bot, suitable, suitable.DroppedAt.AddSeconds(5)), Is.False);
-        Assert.That(ItemPickupHandler.IsLeftToPlayer(bot, unsuitable, unsuitable.DroppedAt), Is.False);
-        bot.IsTeamMember = false;
-        Assert.That(ItemPickupHandler.IsLeftToPlayer(bot, suitable, suitable.DroppedAt), Is.False);
+        foreach (var isTeamMember in new[] { true, false })
+        {
+            bot.IsTeamMember = isTeamMember;
+            Assert.That(ItemPickupHandler.IsLeftToPlayer(bot, suitable, suitable.DroppedAt.AddSeconds(19)), Is.True);
+            Assert.That(ItemPickupHandler.IsLeftToPlayer(bot, suitable, suitable.DroppedAt.AddSeconds(20)), Is.False);
+            Assert.That(ItemPickupHandler.IsLeftToPlayer(bot, unsuitable, unsuitable.DroppedAt), Is.False);
+            Assert.That(ItemPickupHandler.IsLeftToPlayer(bot, jewel, jewel.DroppedAt.AddSeconds(19)), Is.True);
+            Assert.That(ItemPickupHandler.IsLeftToPlayer(bot, jewel, jewel.DroppedAt.AddSeconds(20)), Is.False);
+        }
 
+        var ownJewel = new DroppedItem(CreateBless(), bot.Position, bot.CurrentMap!, null, [bot]);
+        await bot.CurrentMap!.AddAsync(jewel).ConfigureAwait(false);
+        await bot.CurrentMap.AddAsync(ownJewel).ConfigureAwait(false);
+        await new ItemPickupHandler(bot, new BotMuHelperSettings()).PickupItemsAsync().ConfigureAwait(false);
+        Assert.That(bot.CurrentMap.GetDrop(jewel.Id), Is.SameAs(jewel));
+        Assert.That(bot.CurrentMap.GetDrop(ownJewel.Id), Is.Null, "Bots which hunt without a player take their jewels at once.");
+
+        Item CreateBless() => new TemporaryItem { Definition = scenario.Configuration.Items.First(item => item is { Group: 14, Number: 13 }), Durability = 1 };
         bool IsForPlayer(Item item) => item.Definition!.QualifiedCharacters.Contains(player.SelectedCharacter!.CharacterClass!);
         DroppedItem Drop(Item item) => new(item, bot.Position, bot.CurrentMap!, null, [player, bot]);
+    }
+
+    /// <summary>
+    /// Tests that a teammate takes an excellent item which is better than its own one except for the upgrades, carries it to
+    /// town, and wears it when it's upgraded. Other bots leave it, because they would be weaker with it.
+    /// </summary>
+    [Test]
+    public async ValueTask TeammateUpgradesTreasureBeforeWearingItAsync()
+    {
+        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 1).ConfigureAwait(false);
+        var plugInManager = scenario.GameContext.PlugInManager;
+        plugInManager.RegisterPlugIn<IFeaturePlugIn, GuaranteedSuccessFeaturePlugIn>();
+        plugInManager.ActivatePlugIn<GuaranteedSuccessFeaturePlugIn>();
+        BotOutfitterTest.AddJewelsToMerchant(scenario);
+        var (bot, worn) = (await CreateBotsAsync(scenario, 400).ConfigureAwait(false))
+            .Select(bot => (Bot: bot, Worn: bot.Inventory!.GetItem(InventoryConstants.ArmorSlot)))
+            .First(entry => entry.Worn is { Level: 6 } armor
+                            && armor.Definition!.PossibleItemOptions.Any(IsExcellentOption)
+                            && BotJewelHandler.GetHighestCopy(entry.Bot, CreateExcellentItem(armor.Definition)).Level >= 7);
+        worn!.Level = 15;
+
+        // With enough jewels in its backpack, it could upgrade the treasure right away.
+        foreach (var jewel in bot.Inventory!.Items.Where(item => item.Definition is { Group: 14, Number: 13 }).ToList())
+        {
+            await bot.Inventory.RemoveItemAsync(jewel).ConfigureAwait(false);
+        }
+
+        var treasure = bot.PersistenceContext.CreateNew<Item>();
+        treasure.AssignValues(CreateExcellentItem(worn.Definition!));
+        Assert.That(BotEquipmentHandler.IsUpgradeFor(bot, treasure), Is.False);
+        Assert.That(BotEquipmentHandler.IsWanted(bot, treasure), Is.True);
+        Assert.That(BotEquipmentHandler.CarriesBetter(bot, treasure), Is.False);
+        bot.Account!.LoginName = "bot0001";
+        Assert.That(BotEquipmentHandler.IsWanted(bot, treasure), Is.False);
+        bot.IsTeamMember = true;
+
+        Assert.That(await bot.Inventory.AddItemAsync(treasure).ConfigureAwait(false), Is.True);
+        Assert.That(BotEquipmentHandler.CarriesBetter(bot, CreateExcellentItem(worn.Definition!)), Is.True, "It only needs one.");
+        await BotEquipmentHandler.TryEquipUpgradesAsync(bot).ConfigureAwait(false);
+        Assert.That(bot.Inventory.GetItem(InventoryConstants.ArmorSlot), Is.SameAs(worn), "It isn't upgraded yet.");
+        Assert.That(BotOutfitter.CanPerfectGear(bot), Is.True);
+
+        bot.Money = 1_000_000_000;
+        await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false);
+        Assert.That(bot.Inventory.GetItem(InventoryConstants.ArmorSlot), Is.SameAs(treasure));
+        Assert.That(bot.Inventory.Items, Does.Not.Contain(worn));
+        TestContext.Out.WriteLine($"{bot.Level} {worn} -> {treasure}");
+    }
+
+    /// <summary>
+    /// Tests that a bot leaves an excellent item to the teammate whom it suits better for a while: to the class to which
+    /// the gear belongs, and otherwise to the one with the weaker gear. There is always one who takes it at once.
+    /// </summary>
+    [Test]
+    public async ValueTask BestSuitedTeammateGetsFirstChanceAsync()
+    {
+        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 50).ConfigureAwait(false);
+        var bots = await CreateBotsAsync(scenario, 400).ConfigureAwait(false);
+        var gear = scenario.Configuration.Items.Where(IsGear).Select(CreateExcellentItem).ToList();
+        var pairs = bots
+            .SelectMany(bot => bots.Select(other => (Bot: bot, Other: other)))
+            .Where(pair => IsStartingClass(pair.Bot) && !IsStartingClass(pair.Other))
+            .Select(pair => (pair.Bot, pair.Other, Item: gear.FirstOrDefault(item => BotEquipmentHandler.IsUpgradeFor(pair.Bot, item) && BotEquipmentHandler.IsUpgradeFor(pair.Other, item))))
+            .Where(entry => entry.Item is not null);
+        var (knight, gladiator, item) = pairs.First();
+        TestContext.Out.WriteLine($"{item!.Definition!.Name}: {knight.SelectedCharacter!.CharacterClass!.Name} before {gladiator.SelectedCharacter!.CharacterClass!.Name}");
+        var drop = new DroppedItem(item, knight.Position, knight.CurrentMap!, null, [knight, gladiator]);
+        Assert.That(ItemPickupHandler.IsLeftToTeammate(gladiator, drop, drop.DroppedAt), Is.False, "They aren't in the same party yet.");
+
+        var party = new Party(new PartyManager(5, new NullLogger<Party>()), 5, new NullLogger<Party>());
+        await party.AddAsync(knight).ConfigureAwait(false);
+        await party.AddAsync(gladiator).ConfigureAwait(false);
+        await gladiator.WarpToAsync(new ExitGate { Map = knight.CurrentMap!.Definition, X1 = knight.Position.X, X2 = knight.Position.X, Y1 = knight.Position.Y, Y2 = knight.Position.Y }).ConfigureAwait(false);
+        Assert.That(ItemPickupHandler.IsLeftToTeammate(gladiator, drop, drop.DroppedAt.AddSeconds(9)), Is.True);
+        Assert.That(ItemPickupHandler.IsLeftToTeammate(gladiator, drop, drop.DroppedAt.AddSeconds(10)), Is.False);
+        Assert.That(ItemPickupHandler.IsLeftToTeammate(knight, drop, drop.DroppedAt), Is.False);
+
+        bool IsStartingClass(OfflinePlayer bot) => bot.SelectedCharacter!.CharacterClass!.LevelRequirementByCreation == 0;
     }
 
     private static bool IsGear(ItemDefinition definition)

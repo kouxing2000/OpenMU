@@ -16,7 +16,7 @@ using MUnique.OpenMU.GameLogic.Offline;
 /// <remarks>
 /// A bot pays with its own money. The members of the team of a player and the companions get what is missing,
 /// and their new gear is upgraded already, because they have to keep pace with the player, no matter how much
-/// they earned on the way.
+/// they earned on the way. Of what they earned beyond that, they spend up to a half per visit on jewels for their gear.
 /// </remarks>
 internal static class BotOutfitter
 {
@@ -73,6 +73,20 @@ internal static class BotOutfitter
     public static MonsterDefinition? FindNextMerchant(OfflinePlayer bot) => PlanNextPurchase(bot, new HashSet<Item>())?.Merchant;
 
     /// <summary>
+    /// Determines whether a supported bot has the jewels, or the money for them, to improve its gear any further, or
+    /// carries a treasure which it wants to upgrade before it wears it.
+    /// </summary>
+    /// <param name="bot">The bot.</param>
+    /// <returns><c>true</c>, if a visit in town is worth it.</returns>
+    public static bool CanPerfectGear(OfflinePlayer bot)
+        => IsSupported(bot)
+           && (GetCarriedTreasures(bot).Any()
+               || BotJewelHandler.GetPerfectibleGear(bot)
+                   .Select(entry => entry.Jewel)
+                   .Distinct()
+                   .Any(jewel => BotJewelHandler.CountInStock(bot, jewel) > 0 || FindAffordableJewel(bot, jewel, GetSavings(bot)) is not null));
+
+    /// <summary>
     /// Makes sure that a supported bot can pay the merchant for repairs and potions.
     /// </summary>
     /// <param name="bot">The bot.</param>
@@ -97,6 +111,12 @@ internal static class BotOutfitter
             return 0;
         }
 
+        var savings = GetSavings(bot);
+        if (IsSupported(bot))
+        {
+            await WearTreasuresAsync(bot, savings).ConfigureAwait(false);
+        }
+
         var bought = new List<Item>();
         var refused = new HashSet<Item>();
         while (bought.Count < MaximumPurchases && PlanNextPurchase(bot, refused) is { } purchase)
@@ -114,6 +134,7 @@ internal static class BotOutfitter
         if (IsSupported(bot))
         {
             await BlessGearAsync(bot).ConfigureAwait(false);
+            await BotJewelHandler.PerfectGearAsync(bot, jewel => BuyJewelAsync(bot, jewel, savings)).ConfigureAwait(false);
         }
 
         if (bought.Count > 0)
@@ -529,7 +550,7 @@ internal static class BotOutfitter
     private static async ValueTask BlessGearAsync(OfflinePlayer bot)
     {
         var bless = ItemConstants.JewelOfBless;
-        if (GetOffers(bot).FirstOrDefault(entry => entry.Offer.Definition is { } definition && new ItemIdentifier(definition.Number, definition.Group) == bless).Offer is not { } offer)
+        if (FindJewel(bot, bless) is not { } offer)
         {
             return;
         }
@@ -549,6 +570,46 @@ internal static class BotOutfitter
             await BotJewelHandler.TryUpgradeGearAsync(bot, needed).ConfigureAwait(false);
         }
     }
+
+    /// <summary>
+    /// Upgrades the excellent and ancient items which the bot found, and puts them on. When the money doesn't suffice,
+    /// it keeps the item until the next visit.
+    /// </summary>
+    private static async ValueTask WearTreasuresAsync(OfflinePlayer bot, int savings)
+    {
+        foreach (var item in GetCarriedTreasures(bot).ToList())
+        {
+            _ = await BotJewelHandler.UpgradeForWearingAsync(bot, item, jewel => BuyJewelAsync(bot, jewel, savings)).ConfigureAwait(false);
+            _ = await TryUseAsync(bot, item, null).ConfigureAwait(false);
+        }
+    }
+
+    private static IEnumerable<Item> GetCarriedTreasures(OfflinePlayer bot)
+        => bot.Inventory!.Items.Where(item => item.ItemSlot >= InventoryConstants.EquippableSlotsCount
+                                              && BotEquipmentHandler.IsTreasure(item)
+                                              && BotEquipmentHandler.IsWanted(bot, item));
+
+    /// <summary>
+    /// Buys a jewel with the money which the bot earned itself. The bot gets the money for the Jewels of Bless, like for new gear.
+    /// </summary>
+    private static async ValueTask<Item?> BuyJewelAsync(OfflinePlayer bot, ItemIdentifier jewel, int savings)
+        => (jewel == ItemConstants.JewelOfBless ? FindJewel(bot, jewel) : FindAffordableJewel(bot, jewel, savings)) is { } offer
+            ? await AddAsync(bot, offer).ConfigureAwait(false)
+            : null;
+
+    private static Item? FindJewel(OfflinePlayer bot, ItemIdentifier jewel)
+        => GetOffers(bot).FirstOrDefault(entry => entry.Offer.Definition is { } definition && new ItemIdentifier(definition.Number, definition.Group) == jewel).Offer;
+
+    /// <summary>
+    /// Finds a jewel which the bot can pay without touching its savings.
+    /// </summary>
+    private static Item? FindAffordableJewel(OfflinePlayer bot, ItemIdentifier jewel, int savings)
+        => FindJewel(bot, jewel) is { } offer && (long)GetPrice(bot, offer) + savings <= bot.Money ? offer : null;
+
+    /// <summary>
+    /// Gets the money which the bot doesn't spend on jewels during a visit, but saves for its next gear: at least a half.
+    /// </summary>
+    private static int GetSavings(OfflinePlayer bot) => Math.Max(SupportedFunds, bot.Money - (bot.Money / 2));
 
     private static async ValueTask<bool> TryUseAsync(OfflinePlayer bot, Item item, byte? slot)
     {

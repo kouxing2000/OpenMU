@@ -271,6 +271,16 @@ weapon. If the engine refuses the equip after all, the old gear goes straight
 back on. The replaced piece stays in the backpack and is sold on the next trip
 to town, rather than being dropped where the next bot would pick it up again.
 
+The teammates of a player judge an excellent or ancient item without its level, because they can
+upgrade it. When it only becomes better than the worn one that way, they carry it to town first.
+
+A player gets the first chance: when it killed the monster, alone or with its party, the bots
+leave every jewel, and every excellent or ancient item for its class, on the ground for 20
+seconds. When several bots of a party would wear an excellent or ancient item, the one whom it
+suits best has another 10 seconds before the others take it. Gear which several classes share
+goes to the Dark Wizard, Dark Knight, Fairy Elf or Summoner before the Magic Gladiator, Dark
+Lord or Rage Fighter, who have their own; after that, it goes to the one with the weaker gear.
+
 With the setting `Excellent jewelry`, every bot gets an excellent pendant and two excellent
 rings as soon as its level allows it. Which ones, and which options they have, follows from
 its name. What it wore there is destroyed, unless it was excellent or ancient. By default,
@@ -553,6 +563,13 @@ merchant who sells what they need, sell, repair and buy, and return to the playe
 there is no such merchant nearby, they get everything where they stand. So that they can
 keep pace with the player, the members of a team and the companions get the Zen they are
 missing, and their new gear is upgraded up to +6, as far as they can wear it.
+
+With the plugin `Guaranteed success`, a jewel can't ruin anything, so they go on from there:
+they spend the money which they earned themselves on Jewels of Soul and Life, if a merchant sells
+them. They finish the weapon first, and then piece after piece, but no piece gets a level for
+which they don't have the stats. Gear which they will replace soon isn't worth much: below level
+200, they stop at +7 with an option level of 3, below level 400 at +9 with 4, and from then on at
++15 with 7. In each visit, they keep at least a half of their money for the next gear.
 
 The team ends when the player leaves the party. After a lost connection, the bots
 keep their places for ten minutes.

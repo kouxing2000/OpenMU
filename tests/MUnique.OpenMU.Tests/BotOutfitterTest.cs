@@ -7,11 +7,13 @@ namespace MUnique.OpenMU.Tests;
 using System.Threading;
 using MUnique.OpenMU.DataModel;
 using MUnique.OpenMU.DataModel.Configuration;
+using MUnique.OpenMU.DataModel.Configuration.Items;
 using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.Bots;
 using MUnique.OpenMU.GameLogic.Offline;
+using MUnique.OpenMU.GameLogic.PlayerActions.ItemConsumeActions;
 using MUnique.OpenMU.Tests.QuestScenarios;
 
 /// <summary>
@@ -107,6 +109,89 @@ internal class BotOutfitterTest
     }
 
     /// <summary>
+    /// Tests that companions upgrade their gear as far as it's worth it for their level, and as they can still wear it, that
+    /// they save at least a half of their money, and that they only do it when jewels can't fail.
+    /// </summary>
+    [Test]
+    public async ValueTask CompanionsPerfectTheirGearAsync()
+    {
+        const int money = 1_000_000_000;
+        const int highestLevel = 15;
+        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 1).ConfigureAwait(false);
+        AddJewelsToMerchant(scenario);
+        var plugInManager = scenario.GameContext.PlugInManager;
+        var soul = plugInManager.GetStrategy<ItemIdentifier, IItemConsumeHandlerPlugIn>(ItemConstants.JewelOfSoul);
+        ((SoulJewelConsumeHandlerPlugIn)soul!).Configuration = new UpgradeItemLevelConfiguration { MaximumLevel = highestLevel - 1, SuccessRatePercentage = 50 };
+        var bots = await CreateCompanionsAsync(scenario, 400).ConfigureAwait(false);
+        foreach (var bot in bots)
+        {
+            await bot.DrainPendingBotActionsAsync().ConfigureAwait(false);
+            bot.Money = money;
+            await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false);
+            Assert.That(BotOutfitter.CanPerfectGear(bot), Is.False, "It could lose its gear.");
+        }
+
+        plugInManager.RegisterPlugIn<IFeaturePlugIn, GuaranteedSuccessFeaturePlugIn>();
+        plugInManager.ActivatePlugIn<GuaranteedSuccessFeaturePlugIn>();
+        var poorBot = bots.First(BotOutfitter.CanPerfectGear);
+        poorBot.Money = 2_000_000;
+        Assert.That(BotOutfitter.CanPerfectGear(poorBot), Is.False, "It only spends what it earned.");
+
+        foreach (var bot in bots)
+        {
+            var before = GetGear(bot);
+            var goal = BotJewelHandler.GetGoal(bot.Level);
+            for (var visit = 0; visit < 10 && (visit == 0 || BotOutfitter.CanPerfectGear(bot)); visit++)
+            {
+                bot.Money = money;
+                await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false);
+                Assert.That(bot.Money, Is.GreaterThanOrEqualTo(money / 2));
+            }
+
+            var gear = GetGear(bot);
+            TestContext.Out.WriteLine($"{bot.Level} {bot.SelectedCharacter!.CharacterClass!.Name}: {string.Join(", ", gear.Select(item => $"{item.Definition!.Name} +{item.Level} option {GetOptionLevel(item)}"))}");
+            Assert.That(gear, Is.EquivalentTo(before), "It wears everything again.");
+            Assert.That(gear, Has.All.Matches<Item>(item => item.Level <= goal.ItemLevel && GetOptionLevel(item) <= goal.OptionLevel));
+            Assert.That(BotOutfitter.CanPerfectGear(bot), Is.False);
+
+            await AddFoundJewelsAsync(bot).ConfigureAwait(false);
+            await BotJewelHandler.TryUpgradeGearAsync(bot).ConfigureAwait(false);
+            Assert.That(gear, Has.All.Matches<Item>(item => item.Level <= goal.ItemLevel && GetOptionLevel(item) <= goal.OptionLevel), "It doesn't go further with the jewels which it finds.");
+        }
+
+        var finished = bots.SelectMany(bot => GetGear(bot).Where(item => item.Level >= 6).Select(item => item.Level == BotJewelHandler.GetGoal(bot.Level).ItemLevel)).ToList();
+        TestContext.Out.WriteLine($"{finished.Count(isFinished => isFinished)} of {finished.Count} pieces reached the goal");
+        Assert.That(finished.Count(isFinished => isFinished), Is.GreaterThan(finished.Count / 2));
+
+        int GetOptionLevel(Item item) => item.ItemOptions.FirstOrDefault(link => link.ItemOption?.OptionType == ItemOptionTypes.Option)?.Level ?? 0;
+
+        async ValueTask AddFoundJewelsAsync(Player bot)
+        {
+            foreach (var kind in new[] { ItemConstants.JewelOfSoul, ItemConstants.JewelOfSoul, ItemConstants.JewelOfLife, ItemConstants.JewelOfLife })
+            {
+                var jewel = bot.PersistenceContext.CreateNew<Item>();
+                jewel.Definition = bot.GameContext.Configuration.Items.First(definition => definition.Group == kind.Group && definition.Number == kind.Number);
+                jewel.Durability = 1;
+                await bot.Inventory!.AddItemAsync(jewel).ConfigureAwait(false);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Tests that the gear of a low level isn't upgraded as far as the one which a character keeps.
+    /// </summary>
+    /// <param name="level">The level of the bot.</param>
+    /// <param name="itemLevel">The expected item level.</param>
+    /// <param name="optionLevel">The expected level of the option.</param>
+    [TestCase(1, 7, 3)]
+    [TestCase(199, 7, 3)]
+    [TestCase(200, 9, 4)]
+    [TestCase(399, 9, 4)]
+    [TestCase(400, 15, 7)]
+    public void UpgradesDependOnLevel(int level, int itemLevel, int optionLevel)
+        => Assert.That(BotJewelHandler.GetGoal(level), Is.EqualTo(((byte)itemLevel, optionLevel)));
+
+    /// <summary>
     /// Tests that a member of a team walks to a merchant when its leader is in town, gets its gear there, and does
     /// it only once per visit - unless somebody talks it into something else.
     /// </summary>
@@ -165,6 +250,19 @@ internal class BotOutfitterTest
 
         async ValueTask FollowAsync()
             => Assert.That(await navigator.TryFollowTeamLeaderAsync(map, true, false, CancellationToken.None).ConfigureAwait(false), Is.True);
+    }
+
+    /// <summary>
+    /// Lets a merchant sell jewels. None of the default configuration does.
+    /// </summary>
+    /// <param name="scenario">The scenario.</param>
+    internal static void AddJewelsToMerchant(QuestScenario scenario)
+    {
+        var store = scenario.Configuration.Monsters.First(monster => monster is { ObjectKind: NpcObjectKind.PassiveNpc, MerchantStore.Items.Count: > 0 }).MerchantStore!;
+        foreach (var jewel in new[] { ItemConstants.JewelOfBless, ItemConstants.JewelOfSoul, ItemConstants.JewelOfLife })
+        {
+            store.Items.Add(new Persistence.BasicModel.Item { Definition = scenario.Configuration.Items.Single(item => item.Group == jewel.Group && item.Number == jewel.Number), Durability = 1, ItemSlot = (byte)(200 + jewel.Number!.Value) });
+        }
     }
 
     private static List<Item> GetGear(Player bot)

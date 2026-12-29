@@ -145,7 +145,7 @@ internal static class BotShoppingHandler
     public static bool NeedsSupplies(OfflinePlayer player)
         => NeedsShopping(player, () => 0)
            || (GetLowPotionKinds(player).Any() && HasPotionMoney(player.Money, 0))
-           || IsGearWorn(player) || BotOutfitter.FindNextMerchant(player) is not null;
+           || IsGearWorn(player) || BotOutfitter.FindNextMerchant(player) is not null || BotOutfitter.CanPerfectGear(player);
 
     /// <summary>
     /// Finds the merchant for a member of a team, who stays close to its leader: the one of the map who sells
@@ -389,7 +389,7 @@ internal static class BotShoppingHandler
 
             // Whatever the bot would wear stays: selling a piece it picked up as an upgrade one tick
             // before it puts it on is pure loss.
-            if (!BotEquipmentHandler.IsUpgradeFor(player, item))
+            if (!BotEquipmentHandler.IsWanted(player, item))
             {
                 junk.Add(item);
             }
