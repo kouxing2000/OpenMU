@@ -9525,6 +9525,24 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         /// <summary>Gets the localized TalismanOfMobilityConsumeHandlerPlugIn_Name text.</summary>
         public static string TalismanOfMobilityConsumeHandlerPlugIn_Name => ResourceManager.GetString("TalismanOfMobilityConsumeHandlerPlugIn_Name", resourceCulture)!;
 
+        /// <summary>
+        ///   Looks up a localized string similar to Price of this shop item.
+        /// </summary>
+        public static string MossRewardGroup_Price_Caption {
+            get {
+                return ResourceManager.GetString("MossRewardGroup_Price_Caption", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Leave it empty to use the price for all items of the merchant..
+        /// </summary>
+        public static string MossRewardGroup_Price_Description {
+            get {
+                return ResourceManager.GetString("MossRewardGroup_Price_Description", resourceCulture);
+            }
+        }
+        
         /// <summary>Gets the localized MossMerchantConfiguration_Price_Caption text.</summary>
         public static string MossMerchantConfiguration_Price_Caption => ResourceManager.GetString("MossMerchantConfiguration_Price_Caption", resourceCulture)!;
 

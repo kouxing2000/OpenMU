@@ -24,6 +24,13 @@ public sealed class MossRewardGroup
     public short MossItemNumber { get; set; }
 
     /// <summary>
+    /// Gets or sets the price of the shop item. If it's <c>null</c>, it costs as much as the configuration says for all.
+    /// </summary>
+    [Range(0, int.MaxValue)]
+    [System.ComponentModel.DataAnnotations.Display(Name = nameof(PlugInResources.MossRewardGroup_Price_Caption), Description = nameof(PlugInResources.MossRewardGroup_Price_Description), ResourceType = typeof(PlugInResources))]
+    public long? Price { get; set; }
+
+    /// <summary>
     /// Gets or sets the rewards which can be won.
     /// </summary>
     [System.ComponentModel.DataAnnotations.Display(Name = nameof(PlugInResources.MossRewardGroup_Rewards_Caption), Description = nameof(PlugInResources.MossRewardGroup_Rewards_Description), ResourceType = typeof(PlugInResources))]

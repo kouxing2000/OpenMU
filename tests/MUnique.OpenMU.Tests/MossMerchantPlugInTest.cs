@@ -73,6 +73,26 @@ public class MossMerchantPlugInTest
     }
 
     /// <summary>
+    /// Tests that the price of the shop item is charged, if it has its own.
+    /// </summary>
+    /// <returns>The task.</returns>
+    [Test]
+    public async ValueTask PriceOfShopItemIsChargedAsync()
+    {
+        const long priceOfShopItem = 2_000_000;
+        var player = await CreatePlayerWithRewardDefinitionAsync().ConfigureAwait(false);
+        var configuration = CreateConfiguration(12_345);
+        configuration.RewardGroups.Single().Price = priceOfShopItem;
+        RegisterPlugIn(player, configuration);
+        player.OpenedNpc = CreateMerchant(NpcWindow.MossMerchant, CreateStoreItem(CreateMossDefinition()));
+
+        await new BuyNpcItemAction().BuyItemAsync(player, StoreSlot).ConfigureAwait(false);
+
+        Assert.That(player.Money, Is.EqualTo(PlayerMoney - priceOfShopItem));
+        Assert.That(player.Inventory!.Items.Single().Definition!.Number, Is.EqualTo(RewardNumber));
+    }
+
+    /// <summary>
     /// Tests that a moss item of a merchant with another window is purchased normally.
     /// </summary>
     /// <returns>The task.</returns>
@@ -324,10 +344,12 @@ public class MossMerchantPlugInTest
         var configuration = (MossMerchantConfiguration)new MossMerchantPlugIn().CreateDefaultConfig();
         configuration.Price = 123;
         configuration.Defaults.SkillChancePercentage = 77;
+        configuration.RewardGroups.Last().Price = 456;
 
         var copy = System.Text.Json.JsonSerializer.Deserialize<MossMerchantConfiguration>(System.Text.Json.JsonSerializer.Serialize(configuration))!;
 
         Assert.That(copy.Price, Is.EqualTo(123));
+        Assert.That(copy.RewardGroups.Select(group => group.Price), Is.EqualTo(new long?[] { null, null, null, null, 456 }));
         Assert.That(copy.Defaults.SkillChancePercentage, Is.EqualTo(77));
         Assert.That(copy.RewardGroups.Select(group => group.Rewards.Count), Is.EqualTo(configuration.RewardGroups.Select(group => group.Rewards.Count)));
         Assert.That(copy.RewardGroups.SelectMany(group => group.Rewards).Sum(reward => reward.OverrideCount), Is.EqualTo(configuration.RewardGroups.SelectMany(group => group.Rewards).Sum(reward => reward.OverrideCount)));

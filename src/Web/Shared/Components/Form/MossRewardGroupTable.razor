@@ -16,6 +16,10 @@
                 <div class="card-header">
                     <LookupField TObject="ItemDefinition" Label="@PlugInResources.MossRewardGroup_MossItemNumber_Caption"
                                  @bind-Value="shopGroup.ShopItem" />
+                    <label class="form-label" for="@($"moss-group-price-{shopGroup.Model.GetHashCode()}")" title="@PlugInResources.MossRewardGroup_Price_Description">@PlugInResources.MossRewardGroup_Price_Caption</label>
+                    <InputNumber id="@($"moss-group-price-{shopGroup.Model.GetHashCode()}")" class="form-control" style="max-width: 240px;"
+                                 @bind-Value="shopGroup.Model.Price" min="0" max="@int.MaxValue"
+                                 placeholder="@this.DefaultPrice.ToString()" />
                 </div>
                 <div class="card-body p-2">
                     <table class="table table-sm align-middle mb-2">

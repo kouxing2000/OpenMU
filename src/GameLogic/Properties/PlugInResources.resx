@@ -2436,6 +2436,12 @@
   <data name="MossMerchantPlugIn_Description" xml:space="preserve">
     <value>Lets the Moss the Gambler merchant appear at the times of the timetable and removes him after the configured duration. While he is there, buying an item of his shop gives a random reward of its category. The rewards and the price are edited in the collapsed "Rewards and price" section of this configuration.</value>
   </data>
+  <data name="MossRewardGroup_Price_Caption" xml:space="preserve">
+    <value>Price of this shop item</value>
+  </data>
+  <data name="MossRewardGroup_Price_Description" xml:space="preserve">
+    <value>Leave it empty to use the price for all items of the merchant.</value>
+  </data>
   <data name="MossMerchantConfiguration_Price_Caption" xml:space="preserve">
     <value>Price</value>
   </data>

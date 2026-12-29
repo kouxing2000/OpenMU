@@ -39,6 +39,11 @@ public partial class MossRewardGroupTable : InputBase<IList<MossRewardGroup>>
     private IDataSource<GameConfiguration> GameConfigurationSource { get; set; } = null!;
 
     /// <summary>
+    /// Gets the price for all items, shown as placeholder of the overridden ones.
+    /// </summary>
+    private long DefaultPrice => (this.EditContext?.Model as MossMerchantConfiguration)?.Price ?? MossMerchantConfiguration.DefaultPrice;
+
+    /// <summary>
     /// Gets the default values, shown as placeholders of the overridden ones.
     /// </summary>
     private MossRewardProfile DefaultProfile => (this.EditContext?.Model as MossMerchantConfiguration)?.Defaults ?? FallbackDefaults;

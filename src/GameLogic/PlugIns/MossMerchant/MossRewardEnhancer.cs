@@ -5,6 +5,7 @@
 namespace MUnique.OpenMU.GameLogic.PlugIns.MossMerchant;
 
 using MUnique.OpenMU.DataModel.Configuration.Items;
+using MUnique.OpenMU.GameLogic.PlayerActions.ItemConsumeActions;
 
 /// <summary>
 /// Rolls the properties of a reward: level, skill, luck, additional and excellent options, as far as the profile and
@@ -66,7 +67,7 @@ internal sealed class MossRewardEnhancer(IRandomizer randomizer)
             return false;
         }
 
-        var count = this.NextInRange(profile.MinimumExcellentOptions, profile.MaximumExcellentOptions);
+        var count = RandomExcellentOptions.SelectCount(profile.MinimumExcellentOptions, profile.MaximumExcellentOptions, randomizer);
         count = Math.Min(count, Math.Min(optionDefinition.MaximumOptionsPerItem, possibleOptions.Count));
         for (var i = 0; i < count; i++)
         {

@@ -9,14 +9,14 @@ namespace MUnique.OpenMU.GameLogic.PlayerActions.ItemConsumeActions;
 using MUnique.OpenMU.DataModel.Configuration.Items;
 
 /// <summary>
-/// Selects the excellent options which an item gets from a jewel.
+/// Selects the excellent options which an item gets from a jewel, or from a merchant who doesn't tell them before.
 /// </summary>
 internal static class RandomExcellentOptions
 {
-    private static readonly int[] OptionCounts = [1, 2, 3];
+    private const int MaximumOptionCount = 3;
 
     /// <summary>
-    /// The chances of the <see cref="OptionCounts"/>, in percent.
+    /// The chances of one, two and three options, in percent.
     /// </summary>
     private static readonly int[] OptionCountChances = [50, 35, 15];
 
@@ -41,7 +41,7 @@ internal static class RandomExcellentOptions
     public static IList<IncreasableItemOption> Select(IEnumerable<IncreasableItemOption> possibleOptions)
     {
         var remainingOptions = possibleOptions.ToList();
-        var count = OptionCounts.SelectWeightedRandom(OptionCountChances);
+        var count = SelectCount(1, MaximumOptionCount, Rand.GetRandomizer());
         var result = new List<IncreasableItemOption>(count);
         while (result.Count < count && remainingOptions.SelectRandom() is { } option)
         {
@@ -50,5 +50,18 @@ internal static class RandomExcellentOptions
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// Selects the number of options. A higher number is less probable, but not above three options.
+    /// </summary>
+    /// <param name="minimum">The minimum number.</param>
+    /// <param name="maximum">The maximum number.</param>
+    /// <param name="randomizer">The randomizer.</param>
+    /// <returns>The number of options.</returns>
+    public static int SelectCount(int minimum, int maximum, IRandomizer randomizer)
+    {
+        var counts = Enumerable.Range(minimum, Math.Max(0, maximum - minimum) + 1).ToList();
+        return counts.SelectWeightedRandom(counts.Select(count => OptionCountChances[Math.Clamp(count, 1, OptionCountChances.Length) - 1]), randomizer);
     }
 }

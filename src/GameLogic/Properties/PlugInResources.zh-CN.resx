@@ -1972,6 +1972,12 @@
   <data name="MossMerchantPlugIn_Description" xml:space="preserve">
     <value>让商人摩斯在时间表规定的时间出现，并在配置的持续时间结束后移除。他在场期间，购买其商店中的物品会获得对应类别的随机奖励。奖励和价格在此配置中折叠的“奖励与价格”区域中编辑。</value>
   </data>
+  <data name="MossRewardGroup_Price_Caption" xml:space="preserve">
+    <value>这件商品的价格</value>
+  </data>
+  <data name="MossRewardGroup_Price_Description" xml:space="preserve">
+    <value>不填就用这个商人的统一价格。</value>
+  </data>
   <data name="MossMerchantConfiguration_Price_Caption" xml:space="preserve">
     <value>价格</value>
   </data>

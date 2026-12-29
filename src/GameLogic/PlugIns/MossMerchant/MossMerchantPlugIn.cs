@@ -90,7 +90,7 @@ public class MossMerchantPlugIn : PeriodicTaskBasePlugIn<MossMerchantConfigurati
         }
 
         eventArgs.ReplacementItem = generated.Item;
-        eventArgs.Price = configuration.Price;
+        eventArgs.Price = rewardGroup.Price ?? configuration.Price;
         if (generated.SelectedReward.Announce)
         {
             this._rewardsToAnnounce.Add(eventArgs, generated.SelectedReward);
