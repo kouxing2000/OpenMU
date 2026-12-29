@@ -2535,6 +2535,12 @@
   <data name="MossRewardItem_MaximumAdditionalOptionLevel_Description" xml:space="preserve">
     <value>The maximum level of the additional option. One level stands for +4.</value>
   </data>
+  <data name="MossRewardItem_AncientChancePercentage_Caption" xml:space="preserve">
+    <value>Ancient chance (%)</value>
+  </data>
+  <data name="MossRewardItem_AncientChancePercentage_Description" xml:space="preserve">
+    <value>The chance in percent that the reward belongs to a random one of its ancient sets, if there is one. An ancient reward has its skill and no excellent options.</value>
+  </data>
   <data name="MossRewardItem_ExcellentChancePercentage_Caption" xml:space="preserve">
     <value>Excellent chance (%)</value>
   </data>

@@ -11,7 +11,8 @@ namespace MUnique.OpenMU.GameLogic.PlugIns.MossMerchant;
 /// </summary>
 /// <remarks>
 /// A common reward has a high weight and a low excellent chance; a rare reward has a low weight and an excellent
-/// chance of 100. An item with excellent options is always +0; ancient and socket options are never generated.
+/// chance of 100. An item with excellent options is always +0; ancient items have none, and socket options are never
+/// generated.
 /// </remarks>
 public sealed class MossRewardProfile
 {
@@ -54,6 +55,11 @@ public sealed class MossRewardProfile
     /// The default value of <see cref="MaximumAdditionalOptionLevel"/>.
     /// </summary>
     public const byte DefaultMaximumAdditionalOptionLevel = 3;
+
+    /// <summary>
+    /// The default value of <see cref="AncientChancePercentage"/>.
+    /// </summary>
+    public const int DefaultAncientChancePercentage = 0;
 
     /// <summary>
     /// The default value of <see cref="ExcellentChancePercentage"/>.
@@ -125,6 +131,14 @@ public sealed class MossRewardProfile
     [Range(0, MossRewardLimits.MaximumAdditionalOptionLevel)]
     [System.ComponentModel.DataAnnotations.Display(Name = nameof(PlugInResources.MossRewardItem_MaximumAdditionalOptionLevel_Caption), Description = nameof(PlugInResources.MossRewardItem_MaximumAdditionalOptionLevel_Description), ResourceType = typeof(PlugInResources))]
     public byte MaximumAdditionalOptionLevel { get; set; } = DefaultMaximumAdditionalOptionLevel;
+
+    /// <summary>
+    /// Gets or sets the chance in percent that the reward belongs to a random one of its ancient sets, if there is one.
+    /// An ancient reward always has its skill, and never has excellent options.
+    /// </summary>
+    [Range(0, MossRewardLimits.MaximumPercentage)]
+    [System.ComponentModel.DataAnnotations.Display(Name = nameof(PlugInResources.MossRewardItem_AncientChancePercentage_Caption), Description = nameof(PlugInResources.MossRewardItem_AncientChancePercentage_Description), ResourceType = typeof(PlugInResources))]
+    public int AncientChancePercentage { get; set; } = DefaultAncientChancePercentage;
 
     /// <summary>
     /// Gets or sets the chance in percent that the reward has excellent options, if the item can have them.

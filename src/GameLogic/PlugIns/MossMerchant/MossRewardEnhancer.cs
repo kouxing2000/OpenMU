@@ -5,14 +5,15 @@
 namespace MUnique.OpenMU.GameLogic.PlugIns.MossMerchant;
 
 using MUnique.OpenMU.DataModel.Configuration.Items;
+using MUnique.OpenMU.GameLogic.Drops;
 using MUnique.OpenMU.GameLogic.PlayerActions.ItemConsumeActions;
 
 /// <summary>
-/// Rolls the properties of a reward: level, skill, luck, additional and excellent options, as far as the profile and
-/// the item allow.
+/// Rolls the properties of a reward: level, skill, luck, ancient set, additional and excellent options, as far as the
+/// profile and the item allow.
 /// </summary>
 /// <remarks>
-/// An item with excellent options is always reset to level +0; ancient and socket options are never added.
+/// An item with excellent options is always reset to level +0; an ancient item never has them. Socket options are never added.
 /// </remarks>
 /// <param name="randomizer">The randomizer.</param>
 internal sealed class MossRewardEnhancer(IRandomizer randomizer)
@@ -27,15 +28,16 @@ internal sealed class MossRewardEnhancer(IRandomizer randomizer)
     public void Enhance(Item item, MossRewardProfile profile)
     {
         var definition = item.Definition!;
-        var hasExcellentOptions = this.TryAddExcellentOptions(item, definition, profile);
+        var isAncient = this.Roll(profile.AncientChancePercentage) && RandomAncientSet.TryAssign(item, randomizer);
+        var hasExcellentOptions = !isAncient && this.TryAddExcellentOptions(item, definition, profile);
 
         item.Level = hasExcellentOptions ? ExcellentItemLevel : this.RollLevel(profile, definition);
-        item.HasSkill = definition.Skill is not null && (hasExcellentOptions || this.Roll(profile.SkillChancePercentage));
+        item.HasSkill = definition.Skill is not null && (isAncient || hasExcellentOptions || this.Roll(profile.SkillChancePercentage));
 
         this.TryAddLuck(item, definition, profile);
         this.TryAddAdditionalOption(item, definition, profile);
 
-        // Like for dropped items, the durability depends on the level and the excellent options.
+        // Like for dropped items, the durability depends on the level, the ancient set and the excellent options.
         item.Durability = item.GetMaximumDurabilityOfOnePiece();
     }
 

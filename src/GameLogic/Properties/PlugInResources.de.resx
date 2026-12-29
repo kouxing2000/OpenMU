@@ -2259,6 +2259,12 @@
   <data name="MossRewardItem_MaximumAdditionalOptionLevel_Description" xml:space="preserve">
     <value>Die maximale Stufe der Zusatzoption. Eine Stufe entspricht +4.</value>
   </data>
+  <data name="MossRewardItem_AncientChancePercentage_Caption" xml:space="preserve">
+    <value>Antike Chance (%)</value>
+  </data>
+  <data name="MossRewardItem_AncientChancePercentage_Description" xml:space="preserve">
+    <value>Die Chance in Prozent, dass die Belohnung zu einem zufälligen ihrer antiken Sets gehört, sofern es eines gibt. Eine antike Belohnung hat ihren Skill und keine Excellent-Optionen.</value>
+  </data>
   <data name="MossRewardItem_ExcellentChancePercentage_Caption" xml:space="preserve">
     <value>Excellent-Chance (%)</value>
   </data>

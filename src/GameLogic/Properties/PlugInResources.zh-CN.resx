@@ -2071,6 +2071,12 @@
   <data name="MossRewardItem_MaximumAdditionalOptionLevel_Description" xml:space="preserve">
     <value>追加属性的最高等级。每一级代表 +4。</value>
   </data>
+  <data name="MossRewardItem_AncientChancePercentage_Caption" xml:space="preserve">
+    <value>套装几率（%）</value>
+  </data>
+  <data name="MossRewardItem_AncientChancePercentage_Description" xml:space="preserve">
+    <value>奖励属于一套远古套装的几率（百分比），前提是该物品能成套；能属于几套时随机选一套。套装奖励一定带技能，不带卓越属性。</value>
+  </data>
   <data name="MossRewardItem_ExcellentChancePercentage_Caption" xml:space="preserve">
     <value>卓越几率（%）</value>
   </data>

@@ -91,6 +91,13 @@ public sealed class MossRewardItem
     public byte? MaximumAdditionalOptionLevel { get; set; }
 
     /// <summary>
+    /// Gets or sets the chance in percent that the reward belongs to an ancient set; <see langword="null"/> uses the default value.
+    /// </summary>
+    [Range(0, MossRewardLimits.MaximumPercentage)]
+    [System.ComponentModel.DataAnnotations.Display(Name = nameof(PlugInResources.MossRewardItem_AncientChancePercentage_Caption), Description = nameof(PlugInResources.MossRewardItem_AncientChancePercentage_Description), ResourceType = typeof(PlugInResources))]
+    public int? AncientChancePercentage { get; set; }
+
+    /// <summary>
     /// Gets or sets the chance in percent that the reward has excellent options; <see langword="null"/> uses the default value.
     /// </summary>
     [Range(0, MossRewardLimits.MaximumPercentage)]
@@ -125,6 +132,7 @@ public sealed class MossRewardItem
         + (this.AdditionalOptionChancePercentage.HasValue ? 1 : 0)
         + (this.MinimumAdditionalOptionLevel.HasValue ? 1 : 0)
         + (this.MaximumAdditionalOptionLevel.HasValue ? 1 : 0)
+        + (this.AncientChancePercentage.HasValue ? 1 : 0)
         + (this.ExcellentChancePercentage.HasValue ? 1 : 0)
         + (this.MinimumExcellentOptions.HasValue ? 1 : 0)
         + (this.MaximumExcellentOptions.HasValue ? 1 : 0);
@@ -146,6 +154,7 @@ public sealed class MossRewardItem
             AdditionalOptionChancePercentage = this.AdditionalOptionChancePercentage ?? defaults.AdditionalOptionChancePercentage,
             MinimumAdditionalOptionLevel = this.MinimumAdditionalOptionLevel ?? defaults.MinimumAdditionalOptionLevel,
             MaximumAdditionalOptionLevel = this.MaximumAdditionalOptionLevel ?? defaults.MaximumAdditionalOptionLevel,
+            AncientChancePercentage = this.AncientChancePercentage ?? defaults.AncientChancePercentage,
             ExcellentChancePercentage = this.ExcellentChancePercentage ?? defaults.ExcellentChancePercentage,
             MinimumExcellentOptions = this.MinimumExcellentOptions ?? defaults.MinimumExcellentOptions,
             MaximumExcellentOptions = this.MaximumExcellentOptions ?? defaults.MaximumExcellentOptions,
@@ -165,6 +174,7 @@ public sealed class MossRewardItem
         this.AdditionalOptionChancePercentage = null;
         this.MinimumAdditionalOptionLevel = null;
         this.MaximumAdditionalOptionLevel = null;
+        this.AncientChancePercentage = null;
         this.ExcellentChancePercentage = null;
         this.MinimumExcellentOptions = null;
         this.MaximumExcellentOptions = null;

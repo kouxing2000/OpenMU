@@ -9606,6 +9606,12 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         /// <summary>Gets the localized MossRewardItem_Announce_Description text.</summary>
         public static string MossRewardItem_Announce_Description => ResourceManager.GetString("MossRewardItem_Announce_Description", resourceCulture)!;
 
+        /// <summary>Gets the localized MossRewardItem_AncientChancePercentage_Caption text.</summary>
+        public static string MossRewardItem_AncientChancePercentage_Caption => ResourceManager.GetString("MossRewardItem_AncientChancePercentage_Caption", resourceCulture)!;
+
+        /// <summary>Gets the localized MossRewardItem_AncientChancePercentage_Description text.</summary>
+        public static string MossRewardItem_AncientChancePercentage_Description => ResourceManager.GetString("MossRewardItem_AncientChancePercentage_Description", resourceCulture)!;
+
         /// <summary>Gets the localized MossRewardItem_ExcellentChancePercentage_Caption text.</summary>
         public static string MossRewardItem_ExcellentChancePercentage_Caption => ResourceManager.GetString("MossRewardItem_ExcellentChancePercentage_Caption", resourceCulture)!;
 

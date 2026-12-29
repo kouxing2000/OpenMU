@@ -38,6 +38,7 @@ public class MossRewardGeneratorTest
         AdditionalOptionChancePercentage = 0,
         MinimumAdditionalOptionLevel = 0,
         MaximumAdditionalOptionLevel = 0,
+        AncientChancePercentage = 0,
         ExcellentChancePercentage = 0,
         MinimumExcellentOptions = 0,
         MaximumExcellentOptions = 0,
@@ -292,10 +293,10 @@ public class MossRewardGeneratorTest
     }
 
     /// <summary>
-    /// Tests that the generator never adds ancient or socket options.
+    /// Tests that the generator never adds socket options, and no ancient set unless it is configured.
     /// </summary>
     [Test]
-    public void NeverAddsAncientOrSocketOptions()
+    public void AddsNoAncientOrSocketOptionsByDefault()
     {
         var definition = CreateFullDefinition(1);
         var reward = CreateReward(1);
@@ -315,6 +316,57 @@ public class MossRewardGeneratorTest
         Assert.That(types, Has.None.EqualTo(ItemOptionTypes.SocketBonusOption));
         Assert.That(item.SocketCount, Is.EqualTo(0));
         Assert.That(item.ItemSetGroups, Is.Empty);
+    }
+
+    /// <summary>
+    /// Tests that a reward with an ancient chance of 100 percent belongs to one of its ancient sets, has its skill and is
+    /// never excellent, for every item of the season 6 data which can be ancient.
+    /// </summary>
+    [Test]
+    public void AncientRewardBelongsToSetAndIsNotExcellent()
+    {
+        var configuration = this._seasonSixConfiguration!;
+        var generator = new MossRewardGenerator(Rand.GetRandomizer());
+        var definitions = configuration.Items.Where(item => item.PossibleItemSetGroups.Any(IsAncientSet)).ToList();
+        Assert.That(definitions, Is.Not.Empty);
+
+        foreach (var definition in definitions)
+        {
+            var reward = new MossRewardItem { ItemGroup = definition.Group, ItemNumber = definition.Number, AncientChancePercentage = 100, ExcellentChancePercentage = 100, MinimumExcellentOptions = 1, MaximumExcellentOptions = 1 };
+            var sets = new HashSet<ItemOfItemSet>();
+            for (var i = 0; i < 40; i++)
+            {
+                var item = generator.GenerateReward(configuration, CreateGroup(reward), ZeroProfile)!.Value.Item;
+
+                Assert.That(item.IsAncient(), Is.True, $"{definition.Name}");
+                Assert.That(item.IsExcellent(), Is.False, $"{definition.Name}");
+                Assert.That(item.HasSkill, Is.EqualTo(definition.Skill is not null), $"{definition.Name}");
+                Assert.That(item.Durability, Is.EqualTo(item.GetMaximumDurabilityOfOnePiece()), $"{definition.Name}");
+                sets.Add(item.ItemSetGroups.Single());
+            }
+
+            Assert.That(sets, Has.Count.EqualTo(definition.PossibleItemSetGroups.Count(IsAncientSet)), $"{definition.Name}");
+        }
+
+        static bool IsAncientSet(ItemSetGroup set) => set.Items.Any(item => item.AncientSetDiscriminator > 0);
+    }
+
+    /// <summary>
+    /// Tests that an item without an ancient set gets the other properties of its profile instead.
+    /// </summary>
+    [Test]
+    public void AncientChanceIsIgnoredWithoutSet()
+    {
+        var reward = CreateReward(1);
+        reward.AncientChancePercentage = 100;
+        reward.ExcellentChancePercentage = 100;
+        reward.MinimumExcellentOptions = 1;
+        reward.MaximumExcellentOptions = 1;
+
+        var item = new MossRewardGenerator(CreateRandomizer(int.MinValue)).GenerateReward(CreateConfiguration(CreateFullDefinition(1)), CreateGroup(reward), ZeroProfile)!.Value.Item;
+
+        Assert.That(item.IsAncient(), Is.False);
+        Assert.That(item.IsExcellent(), Is.True);
     }
 
     /// <summary>
