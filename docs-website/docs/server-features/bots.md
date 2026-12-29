@@ -564,6 +564,11 @@ there is no such merchant nearby, they get everything where they stand. So that 
 keep pace with the player, the members of a team and the companions get the Zen they are
 missing, and their new gear is upgraded up to +6, as far as they can wear it.
 
+They also buy a pet when they have none, or when less than a quarter of its durability is left:
+one which increases their damage, like an Imp, or one which protects them, like a Guardian Angel,
+if they are elves who support the others. Their name decides between several of these. They don't
+buy mounts, because not every skill can be used on them.
+
 With the plugin `Guaranteed success`, a jewel can't ruin anything, so they go on from there:
 they spend the money which they earned themselves on Jewels of Soul and Life, if a merchant sells
 them. They finish the weapon first, and then piece after piece, but no piece gets a level for

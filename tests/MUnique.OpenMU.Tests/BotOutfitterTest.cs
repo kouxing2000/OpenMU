@@ -109,6 +109,80 @@ internal class BotOutfitterTest
     }
 
     /// <summary>
+    /// Tests that companions buy a pet which fits their role and that they like, that they replace it when it's used up,
+    /// and that they never buy or give up a mount.
+    /// </summary>
+    [Test]
+    public async ValueTask CompanionsBuyPetsAsync()
+    {
+        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 1).ConfigureAwait(false);
+        AddPetsToMerchant(scenario);
+        var bots = await CreateCompanionsAsync(scenario, 100).ConfigureAwait(false);
+        foreach (var bot in bots)
+        {
+            await bot.DrainPendingBotActionsAsync().ConfigureAwait(false);
+            await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false);
+            Assert.That(GetPet(bot), Is.Not.Null, bot.Name);
+            Assert.That(bot.CompliesRequirements(GetPet(bot)!), Is.True, bot.Name);
+            Assert.That(BotOutfitter.FindNextMerchant(bot), Is.Null, bot.Name);
+        }
+
+        var supporters = bots.Where(BotBuild.IsSupportElf).ToList();
+        Assert.That(supporters, Is.Not.Empty);
+        Assert.That(supporters.Select(GetPetNumber).Distinct(), Is.SubsetOf(new short[] { 0, 65 }));
+        var fighters = bots.Except(supporters).ToList();
+        Assert.That(fighters.Select(GetPetNumber).Distinct(), Is.EquivalentTo(new short[] { 1, 64, 123 }));
+
+        var fighter = fighters[0];
+        var pet = GetPet(fighter)!;
+        pet.Durability = pet.Definition!.Durability / 2.0;
+        await BotOutfitter.SupplyAsync(fighter).ConfigureAwait(false);
+        Assert.That(GetPet(fighter), Is.SameAs(pet), "It's still good.");
+
+        pet.Durability = 1;
+        fighter.Money = 5_000_000;
+        await BotOutfitter.SupplyAsync(fighter).ConfigureAwait(false);
+        Assert.That(GetPet(fighter)!.Durability, Is.EqualTo(pet.Definition.Durability));
+        Assert.That(fighter.Money, Is.LessThan(5_000_000), "It pays for it.");
+        Assert.That(fighter.Inventory!.Items, Has.No.Member(pet));
+
+        await fighter.DestroyInventoryItemAsync(GetPet(fighter)!).ConfigureAwait(false);
+        Assert.That(BotOutfitter.FindNextMerchant(fighter), Is.Not.Null);
+        await BotOutfitter.SupplyAsync(fighter).ConfigureAwait(false);
+        Assert.That(GetPet(fighter)?.Definition, Is.EqualTo(pet.Definition), "It likes the same one.");
+
+        await fighter.DestroyInventoryItemAsync(GetPet(fighter)!).ConfigureAwait(false);
+        var mount = fighter.PersistenceContext.CreateNew<Item>();
+        mount.Definition = scenario.Configuration.Items.Single(item => item is { Group: 13, Number: 2 });
+        mount.Durability = 1;
+        Assert.That(await fighter.Inventory.AddItemAsync(InventoryConstants.PetSlot, mount).ConfigureAwait(false), Is.True);
+        await BotOutfitter.SupplyAsync(fighter).ConfigureAwait(false);
+        Assert.That(GetPet(fighter), Is.SameAs(mount));
+
+        static Item? GetPet(Player bot) => bot.Inventory!.GetItem(InventoryConstants.PetSlot);
+
+        static short GetPetNumber(Player bot) => GetPet(bot)!.Definition!.Number;
+    }
+
+    /// <summary>
+    /// Tests that a bot which nobody supports doesn't buy a pet.
+    /// </summary>
+    [Test]
+    public async ValueTask OtherBotsBuyNoPetsAsync()
+    {
+        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 1).ConfigureAwait(false);
+        AddPetsToMerchant(scenario);
+        var bots = await CreateCompanionsAsync(scenario, 60).ConfigureAwait(false);
+        foreach (var bot in bots)
+        {
+            bot.Account!.LoginName = "bot0001";
+            bot.Money = 500_000_000;
+            await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false);
+            Assert.That(bot.Inventory!.GetItem(InventoryConstants.PetSlot), Is.Null, bot.Name);
+        }
+    }
+
+    /// <summary>
     /// Tests that companions upgrade their gear as far as it's worth it for their level, and as they can still wear it, that
     /// they save at least a half of their money, and that they only do it when jewels can't fail.
     /// </summary>
@@ -262,6 +336,19 @@ internal class BotOutfitterTest
         foreach (var jewel in new[] { ItemConstants.JewelOfBless, ItemConstants.JewelOfSoul, ItemConstants.JewelOfLife })
         {
             store.Items.Add(new Persistence.BasicModel.Item { Definition = scenario.Configuration.Items.Single(item => item.Group == jewel.Group && item.Number == jewel.Number), Durability = 1, ItemSlot = (byte)(200 + jewel.Number!.Value) });
+        }
+    }
+
+    /// <summary>
+    /// Lets a merchant sell all pets which this server has in its shops.
+    /// </summary>
+    private static void AddPetsToMerchant(QuestScenario scenario)
+    {
+        var store = scenario.Configuration.Monsters.First(monster => monster is { ObjectKind: NpcObjectKind.PassiveNpc, MerchantStore.Items.Count: > 0 }).MerchantStore!;
+        foreach (var number in new short[] { 0, 1, 2, 3, 4, 37, 64, 65, 67, 80, 106, 123 })
+        {
+            var definition = scenario.Configuration.Items.Single(item => item.Group == 13 && item.Number == number);
+            store.Items.Add(new Persistence.BasicModel.Item { Definition = definition, Durability = definition.Durability, ItemSlot = (byte)(100 + number) });
         }
     }
 

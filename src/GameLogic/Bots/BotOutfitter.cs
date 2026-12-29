@@ -9,7 +9,7 @@ using MUnique.OpenMU.DataModel.Configuration.Items;
 using MUnique.OpenMU.GameLogic.Offline;
 
 /// <summary>
-/// Lets a bot buy the weapons, armors and skill items which fit its level, and lets it put them on or learn
+/// Lets a bot buy the weapons, armors, skill items and pets which fit its level, and lets it put them on or learn
 /// them at once. The merchants of the server share their goods: the bot gets everything at the one which it
 /// visits (see <see cref="BotShoppingHandler"/>), so it doesn't have to travel from town to town.
 /// </summary>
@@ -188,6 +188,11 @@ internal static class BotOutfitter
             }
         }
 
+        return PlanGear(bot, characterClass, offers, refused) ?? PlanPet(bot, offers);
+    }
+
+    private static Purchase? PlanGear(OfflinePlayer bot, CharacterClass characterClass, IEnumerable<(MonsterDefinition Merchant, Item Offer)> offers, IReadOnlySet<Item> refused)
+    {
         // Rewards of events, like the weapons of the archangel, are strong and require little, so every bot of a
         // class would end up with the same one.
         var gear = offers
@@ -225,6 +230,20 @@ internal static class BotOutfitter
 
         return null;
     }
+
+    /// <summary>
+    /// Plans to buy the pet which a supported bot likes most, when it has none, or an almost used up one.
+    /// </summary>
+    private static Purchase? PlanPet(OfflinePlayer bot, IEnumerable<(MonsterDefinition Merchant, Item Offer)> offers)
+        => IsSupported(bot) && BotPetHandler.NeedsPet(bot)
+            ? offers
+                .Where(entry => BotPetHandler.IsSuitable(bot, entry.Offer.Definition!)
+                                && BotEquipmentHandler.CanWear(bot, entry.Offer)
+                                && CanPay(bot, entry.Offer))
+                .OrderBy(entry => BotPetHandler.GetTaste(bot, entry.Offer.Definition!))
+                .Select(entry => new Purchase(entry.Merchant, entry.Offer, entry.Offer, InventoryConstants.PetSlot))
+                .FirstOrDefault()
+            : null;
 
     /// <summary>
     /// Gets the kind of gear, of which the bot needs one: a weapon, something for the other hand, or an armor part.
@@ -613,7 +632,7 @@ internal static class BotOutfitter
 
     private static async ValueTask<bool> TryUseAsync(OfflinePlayer bot, Item item, byte? slot)
     {
-        if (item.Definition!.Group > LastGearGroup)
+        if (slot is null && item.Definition!.Group > LastGearGroup)
         {
             await BotSkillHandler.TryLearnSkillsAsync(bot).ConfigureAwait(false);
             return !bot.Inventory!.Items.Contains(item);
