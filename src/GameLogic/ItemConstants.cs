@@ -210,6 +210,11 @@ public class ItemConstants
     public static ItemIdentifier JewelOfElevation => new(161, 14);
 
     /// <summary>
+    /// Gets the identifier for the jewel of ancients. It's not an item of the original game.
+    /// </summary>
+    public static ItemIdentifier JewelOfAncients => new(200, 14);
+
+    /// <summary>
     /// Gets the identifier for the gemstone.
     /// </summary>
     public static ItemIdentifier Gemstone => new(41, 14);

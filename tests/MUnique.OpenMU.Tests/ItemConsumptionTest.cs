@@ -322,6 +322,68 @@ public class ItemConsumptionTest
     }
 
     /// <summary>
+    /// Tests that the jewel of ancients makes a normal item a part of one of its ancient sets, and that it isn't used up on an ancient one.
+    /// </summary>
+    [Test]
+    public async ValueTask JewelOfAncientsMakesItemAncientAsync()
+    {
+        var player = await this.GetPlayerAsync().ConfigureAwait(false);
+        var item = this.GetItemWithPossibleOption();
+        var sets = new[] { AddAncientSet(item, 1), AddAncientSet(item, 2) };
+        item.Level = 11;
+        await player.Inventory!.AddItemAsync((byte)(ItemSlot + 1), item).ConfigureAwait(false);
+        var consumeHandler = new AncientJewelConsumeHandlerPlugIn();
+
+        var jewel = this.GetItem();
+        await player.Inventory.AddItemAsync(ItemSlot, jewel).ConfigureAwait(false);
+        Assert.That(await consumeHandler.ConsumeItemAsync(player, jewel, item, FruitUsage.Undefined).ConfigureAwait(false), Is.True);
+        Assert.That(item.IsAncient(), Is.True);
+        Assert.That(sets, Does.Contain(item.ItemSetGroups.Single()));
+        Assert.That(item.ItemOptions.Single().ItemOption, Is.SameAs(item.ItemSetGroups.Single().BonusOption));
+        Assert.That(item.ItemOptions.Single().Level, Is.InRange(1, 2));
+        Assert.That(item.Level, Is.EqualTo(11));
+        Assert.That(jewel.Durability, Is.Zero);
+
+        var secondJewel = this.GetItem();
+        Assert.That(await consumeHandler.ConsumeItemAsync(player, secondJewel, item, FruitUsage.Undefined).ConfigureAwait(false), Is.False);
+        Assert.That(item.ItemSetGroups, Has.Count.EqualTo(1));
+        Assert.That(secondJewel.Durability, Is.EqualTo(1));
+    }
+
+    /// <summary>
+    /// Tests that the jewel of ancients isn't used up on items which can't be ancient.
+    /// </summary>
+    /// <param name="hasSet">If set to <c>true</c>, there is an ancient set with such an item.</param>
+    /// <param name="isExcellent">If set to <c>true</c>, the item is excellent.</param>
+    /// <param name="socketCount">The number of sockets of the item.</param>
+    [TestCase(false, false, 0)]
+    [TestCase(true, true, 0)]
+    [TestCase(true, false, 3)]
+    public async ValueTask JewelOfAncientsNeedsSuitableItemAsync(bool hasSet, bool isExcellent, int socketCount)
+    {
+        var player = await this.GetPlayerAsync().ConfigureAwait(false);
+        var item = this.GetItemWithPossibleOption();
+        item.SocketCount = socketCount;
+        if (hasSet)
+        {
+            AddAncientSet(item, 1);
+        }
+
+        if (isExcellent)
+        {
+            item.ItemOptions.Add(new ItemOptionLink { ItemOption = new Persistence.BasicModel.IncreasableItemOption { OptionType = ItemOptionTypes.Excellent } });
+        }
+
+        await player.Inventory!.AddItemAsync((byte)(ItemSlot + 1), item).ConfigureAwait(false);
+        var jewel = this.GetItem();
+        await player.Inventory.AddItemAsync(ItemSlot, jewel).ConfigureAwait(false);
+
+        Assert.That(await new AncientJewelConsumeHandlerPlugIn().ConsumeItemAsync(player, jewel, item, FruitUsage.Undefined).ConfigureAwait(false), Is.False);
+        Assert.That(item.IsAncient(), Is.False);
+        Assert.That(jewel.Durability, Is.EqualTo(1));
+    }
+
+    /// <summary>
     /// Test if the jewel of life consumption increases the item option level by 1 until the maximum level is reached.
     /// </summary>
     /// <param name="numberOfOptions">The number of options.</param>
@@ -941,6 +1003,26 @@ public class ItemConsumptionTest
         item.Definition!.PossibleItemOptions.Add(definition);
     }
 
+    private static ItemOfItemSet AddAncientSet(Item item, int discriminator)
+    {
+        var bonusOption = new Persistence.BasicModel.IncreasableItemOption { Id = Guid.NewGuid(), OptionType = ItemOptionTypes.AncientBonus };
+        bonusOption.LevelDependentOptions.Add(new Persistence.BasicModel.ItemOptionOfLevel { Level = 1 });
+        bonusOption.LevelDependentOptions.Add(new Persistence.BasicModel.ItemOptionOfLevel { Level = 2 });
+
+        var options = new Mock<ItemOptionDefinition>();
+        options.Setup(o => o.PossibleOptions).Returns(new List<IncreasableItemOption> { new Persistence.BasicModel.IncreasableItemOption { OptionType = ItemOptionTypes.AncientOption } });
+        var itemOfSet = new Mock<ItemOfItemSet>();
+        itemOfSet.SetupAllProperties();
+        itemOfSet.Object.AncientSetDiscriminator = discriminator;
+        itemOfSet.Object.BonusOption = bonusOption;
+        itemOfSet.Object.ItemDefinition = item.Definition;
+        var set = new Mock<ItemSetGroup>();
+        set.Setup(s => s.Options).Returns(options.Object);
+        set.Setup(s => s.Items).Returns(new List<ItemOfItemSet> { itemOfSet.Object });
+        item.Definition!.PossibleItemSetGroups.Add(set.Object);
+        return itemOfSet.Object;
+    }
+
     private Item GetItem()
     {
         return new()
@@ -971,6 +1053,7 @@ public class ItemConsumptionTest
         var definition = new Mock<ItemDefinition>();
         definition.SetupAllProperties();
         definition.Setup(d => d.PossibleItemOptions).Returns(new List<ItemOptionDefinition>());
+        definition.Setup(d => d.PossibleItemSetGroups).Returns(new List<ItemSetGroup>());
         definition.Setup(d => d.BasePowerUpAttributes).Returns(new List<ItemBasePowerUpDefinition>());
         definition.Object.MaximumItemLevel = 15;
         var itemSlot = new Mock<ItemSlotType>();

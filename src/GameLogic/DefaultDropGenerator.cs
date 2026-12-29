@@ -190,7 +190,7 @@ public class DefaultDropGenerator : IDropGenerator
 
         item.HasSkill = item.CanHaveSkill(); // every ancient item got skill
 
-        this.ApplyRandomAncientOption(item);
+        RandomAncientSet.TryAssign(item, this._randomizer);
         item.Durability = item.GetMaximumDurabilityOfOnePiece();
         return item;
     }
@@ -479,29 +479,6 @@ public class DefaultDropGenerator : IDropGenerator
         this.ApplyRandomOptions(item);
 
         return item;
-    }
-
-    private void ApplyRandomAncientOption(Item item)
-    {
-        var ancientSet = item.Definition?.PossibleItemSetGroups
-            .Where(DropRules.HasAncientOption)
-            .SelectRandom(this._randomizer);
-        if (ancientSet is null)
-        {
-            return;
-        }
-
-        var itemOfSet = ancientSet.Items.First(i => object.Equals(i.ItemDefinition, item.Definition));
-        item.ItemSetGroups.Add(itemOfSet);
-
-        // For example: +5str or +10str.
-        if (itemOfSet.BonusOption is { } bonusOption)
-        {
-            var bonusOptionLink = new ItemOptionLink();
-            bonusOptionLink.ItemOption = bonusOption;
-            bonusOptionLink.Level = bonusOption.LevelDependentOptions.Select(o => o.Level).SelectRandom();
-            item.ItemOptions.Add(bonusOptionLink);
-        }
     }
 
     private void AddRandomExcOptions(Item item, DropItemGroup? dropGroup)

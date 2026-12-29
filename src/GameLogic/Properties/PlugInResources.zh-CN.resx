@@ -2371,6 +2371,12 @@
   <data name="EvolveChatCommandPlugIn_Name" xml:space="preserve">
     <value>聊天命令：直接转职</value>
   </data>
+  <data name="AncientJewelConsumeHandlerPlugIn_Description" xml:space="preserve">
+    <value>把套装宝石用在能成套的普通装备上，装备变成远古套装的一件；能属于几套时随机选一套。</value>
+  </data>
+  <data name="AncientJewelConsumeHandlerPlugIn_Name" xml:space="preserve">
+    <value>套装宝石使用</value>
+  </data>
   <data name="ExcellenceJewelConsumeHandlerPlugIn_Description" xml:space="preserve">
     <value>把卓越宝石（提升宝石）用在普通装备上，装备变成卓越，随机得到 1 到 3 条卓越属性。</value>
   </data>

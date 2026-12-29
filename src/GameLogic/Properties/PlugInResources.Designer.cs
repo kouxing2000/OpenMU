@@ -10020,6 +10020,12 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         /// <summary>Gets the localized EvolveChatCommandPlugIn_Name text.</summary>
         public static string EvolveChatCommandPlugIn_Name => ResourceManager.GetString("EvolveChatCommandPlugIn_Name", resourceCulture)!;
 
+        /// <summary>Gets the localized AncientJewelConsumeHandlerPlugIn_Description text.</summary>
+        public static string AncientJewelConsumeHandlerPlugIn_Description => ResourceManager.GetString("AncientJewelConsumeHandlerPlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized AncientJewelConsumeHandlerPlugIn_Name text.</summary>
+        public static string AncientJewelConsumeHandlerPlugIn_Name => ResourceManager.GetString("AncientJewelConsumeHandlerPlugIn_Name", resourceCulture)!;
+
         /// <summary>Gets the localized ExcellenceJewelConsumeHandlerPlugIn_Description text.</summary>
         public static string ExcellenceJewelConsumeHandlerPlugIn_Description => ResourceManager.GetString("ExcellenceJewelConsumeHandlerPlugIn_Description", resourceCulture)!;
 

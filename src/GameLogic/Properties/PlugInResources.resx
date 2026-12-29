@@ -2904,6 +2904,12 @@
   <data name="EvolveChatCommandPlugIn_Name" xml:space="preserve">
     <value>Chat command: change the class</value>
   </data>
+  <data name="AncientJewelConsumeHandlerPlugIn_Description" xml:space="preserve">
+    <value>Makes a normal item ancient when a Jewel of Ancients is used on it. The item becomes a part of a random one of its possible ancient sets.</value>
+  </data>
+  <data name="AncientJewelConsumeHandlerPlugIn_Name" xml:space="preserve">
+    <value>Jewel of Ancients Consume Handler</value>
+  </data>
   <data name="ExcellenceJewelConsumeHandlerPlugIn_Description" xml:space="preserve">
     <value>Makes a normal item excellent when a Jewel of Elevation is used on it. The item gets one to three random excellent options.</value>
   </data>
