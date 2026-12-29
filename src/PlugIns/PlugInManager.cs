@@ -671,7 +671,7 @@ public class PlugInManager
                     }
                     catch (ReflectionTypeLoadException ex)
                     {
-                        return ex.Types.WhereNotNull().Select(CreateRegistration);
+                        return ex.Types.WhereNotNull().Where(type => type.GetCustomAttribute<PlugInAttribute>() != null).Select(CreateRegistration);
                     }
                     catch (Exception)
                     {

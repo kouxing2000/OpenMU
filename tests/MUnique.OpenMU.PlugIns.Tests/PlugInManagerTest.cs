@@ -6,6 +6,9 @@ namespace MUnique.OpenMU.PlugIns.Tests;
 
 using System.ComponentModel.Design;
 using System.IO;
+using System.Reflection;
+using System.Reflection.Emit;
+using System.Runtime.InteropServices;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -293,6 +296,32 @@ public class PlugInManagerTest
         manager.DiscoverAndRegisterPlugIns();
         var examplePlugInPoint = manager.GetPlugInPoint<IExamplePlugIn>();
         Assert.That(examplePlugInPoint, Is.InstanceOf<IExamplePlugIn>());
+    }
+
+    /// <summary>
+    /// Tests that the discovery only finds plugins in an assembly whose types can't be loaded completely.
+    /// The assembly of the mocks is in this state while another test creates a mock.
+    /// </summary>
+    [Test]
+    public void AutoDiscoveryIgnoresOtherTypesOfIncompleteAssembly()
+    {
+        var assembly = AssemblyBuilder.DefineDynamicAssembly(new AssemblyName("IncompleteAssembly"), AssemblyBuilderAccess.RunAndCollect);
+        var module = assembly.DefineDynamicModule("IncompleteAssembly");
+        var typeBuilder = module.DefineType("INotAPlugIn", TypeAttributes.Public | TypeAttributes.Interface | TypeAttributes.Abstract, null, [typeof(IExamplePlugIn)]);
+        typeBuilder.SetCustomAttribute(new CustomAttributeBuilder(typeof(GuidAttribute).GetConstructor([typeof(string)])!, ["5D0A2F3E-7E0B-4C53-9B0B-6C3E9A0C7B11"]));
+        var notAPlugIn = typeBuilder.CreateType();
+        var unfinished = module.DefineType("Unfinished", TypeAttributes.Public);
+        try
+        {
+            var manager = new PlugInManager(null, new NullLoggerFactory(), this.CreateServiceProvider(), null);
+            manager.DiscoverAndRegisterPlugIns();
+
+            Assert.That(manager.GetKnownPlugInsOf<IExamplePlugIn>(), Does.Not.Contain(notAPlugIn).And.Contain(typeof(ExamplePlugIn)));
+        }
+        finally
+        {
+            unfinished.CreateType();
+        }
     }
 
     /// <summary>
