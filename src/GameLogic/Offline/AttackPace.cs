@@ -59,22 +59,48 @@ internal sealed class AttackPace
         [41] = new(13, 0.24, NormalScale), // Twisting Slash
         [42] = new(11, 0.38, 0), // Rageful Blow
         [47] = new(9, 0.30, NormalScale), // Impale
+        [57] = new(11, 0.40, NormalScale), // Spiral Slash
+        [62] = new(11, 0.30, 0), // Earthshake
         [55] = new(13, 0.24, NormalScale), // Fire Slash
         [65] = new(13, 0.40, SlowScale, true), // Electric Spike
+        [73] = new(7, 0.20, NormalScale), // Mana Rays
         [215] = new(5, 0.25, SlowScale, true), // Chain Lightning
         [214] = new(6, 0.25, SlowScale, true), // Drain Life
+        [223] = new(11, 0.25, 0), // Explosion
+        [224] = new(11, 0.25, 0), // Requiem
+        [225] = new(11, 0.25, 0), // Pollution
         [230] = new(11, 0.35, SlowScale, true), // Lightning Shock
         [232] = new(11, 0.30, 0), // Strike of Destruction
         [236] = new(14, 0.69, SlowScale, true), // Flame Strike
         [237] = new(13, 0.55, NormalScale, true), // Gigantic Storm
-        [260] = new(10, 0.40, SlowScale), // Killing Blow
+        [260] = new(12, 0.40, SlowScale), // Killing Blow
         [261] = new(10, 0.40, SlowScale), // Beast Uppercut
-        [262] = new(13, 0.40, SlowScale), // Chain Drive
-        [263] = new(12, 0.30, SlowScale), // Dark Side
-        [264] = new(3, 0.30, SlowScale), // Dragon Roar
-        [265] = new(7, 0.40, SlowScale), // Dragon Slasher
-        [270] = new(3, 0.40, SlowScale), // Phoenix Shot
+        [262] = new(15, 0.40, SlowScale), // Chain Drive
+        [263] = new(14, 0.30, SlowScale), // Dark Side
+        [264] = new(10, 0.30, SlowScale), // Dragon Roar
+        [265] = new(10, 0.40, SlowScale), // Dragon Slasher
+        [270] = new(10, 0.40, SlowScale), // Phoenix Shot
     };
+
+    /// <summary>
+    /// The time until a skill can be used again, by its number. Only the client knows it, from the delay in its skill file,
+    /// and doesn't let a player use the skill earlier. Other skills can be used in the meantime.
+    /// </summary>
+    private static readonly Dictionary<short, TimeSpan> Cooldowns = new()
+    {
+        [62] = TimeSpan.FromSeconds(10), // Earthshake
+        [65] = TimeSpan.FromSeconds(5), // Electric Spike
+        [76] = TimeSpan.FromSeconds(1.5), // Plasma Storm
+        [223] = TimeSpan.FromSeconds(4), // Explosion
+        [224] = TimeSpan.FromSeconds(4), // Requiem
+        [225] = TimeSpan.FromSeconds(4), // Pollution
+        [262] = TimeSpan.FromSeconds(0.7), // Chain Drive
+        [264] = TimeSpan.FromSeconds(0.7), // Dragon Roar
+        [265] = TimeSpan.FromSeconds(3), // Dragon Slasher
+        [270] = TimeSpan.FromSeconds(1.2), // Phoenix Shot
+    };
+
+    private readonly Dictionary<short, DateTime> _usableAgain = new();
 
     private TimeSpan _pause;
 
@@ -122,6 +148,29 @@ internal sealed class AttackPace
     {
         var delay = now - (lastAttack + this._pause);
         this._pause = delay > TimeSpan.Zero && delay < TimeBetweenActions ? duration - delay : duration;
+    }
+
+    /// <summary>
+    /// Determines whether the skill can't be used yet, because its last use is too recent.
+    /// </summary>
+    /// <param name="skill">The skill.</param>
+    /// <param name="now">The current time.</param>
+    /// <returns><c>true</c>, if a player would have to wait or use another skill.</returns>
+    public bool IsCoolingDown(Skill skill, DateTime now)
+        => this._usableAgain.TryGetValue(skill.GetBaseSkill().Number, out var usableAgain) && now < usableAgain;
+
+    /// <summary>
+    /// Notes the use of a skill, so that it can't be used again too early.
+    /// </summary>
+    /// <param name="skill">The skill.</param>
+    /// <param name="now">The current time.</param>
+    public void StartCooldown(Skill skill, DateTime now)
+    {
+        var number = skill.GetBaseSkill().Number;
+        if (Cooldowns.TryGetValue(number, out var cooldown))
+        {
+            this._usableAgain[number] = now + cooldown;
+        }
     }
 
     private static Animation GetAnimation(Player player, Skill? skill)

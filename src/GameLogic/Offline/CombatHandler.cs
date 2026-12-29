@@ -602,6 +602,8 @@ public sealed class CombatHandler
             return;
         }
 
+        this._attackPace.StartCooldown(skill, now);
+
         if (skill.SkillType is SkillType.AreaSkillAutomaticHits or SkillType.AreaSkillExplicitTarget or SkillType.AreaSkillExplicitHits)
         {
             await this.ExecuteAreaSkillAttackAsync(target, skillEntry, isCombo).ConfigureAwait(false);
@@ -1061,6 +1063,7 @@ public sealed class CombatHandler
         this.UpdateAbilitySaving();
         var ridesFenrir = this.RidesFenrir();
         var isBot = this.IsBot;
+        var now = DateTime.UtcNow;
         var candidates = new List<(SkillEntry Entry, float Score)>();
         foreach (var entry in skillList.Skills)
         {
@@ -1074,6 +1077,7 @@ public sealed class CombatHandler
                 // such a skill before the gate existed. Humans keep their mounted skills: their client
                 // only enables the cast while riding anyway.
                 || (isBot && BotProgression.RequiresMount(skill))
+                || (isBot && this._attackPace.IsCoolingDown(skill, now))
                 || skill.Range == 0
 
                 // Same trap as the buffs: a character keeps its skills across a reset but not the level

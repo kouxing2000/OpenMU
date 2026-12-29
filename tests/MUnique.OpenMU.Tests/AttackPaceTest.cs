@@ -4,6 +4,7 @@
 
 namespace MUnique.OpenMU.Tests;
 
+using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.Bots;
 using MUnique.OpenMU.GameLogic.Offline;
@@ -58,6 +59,24 @@ internal class AttackPaceTest
         pace.Attack(Start, afterRest, TimeSpan.FromSeconds(1));
         Assert.That(pace.IsReady(afterRest, afterRest.AddMilliseconds(999)), Is.False);
         Assert.That(pace.IsReady(afterRest, afterRest.AddSeconds(1)), Is.True);
+    }
+
+    /// <summary>
+    /// Tests that a skill of a summoner's book can be used every four seconds only, but other skills in the meantime.
+    /// </summary>
+    [Test]
+    public void SkillCoolsDown()
+    {
+        var requiem = new Skill { Number = 224 };
+        var drainLife = new Skill { Number = 214 };
+        var pace = new AttackPace();
+        Assert.That(pace.IsCoolingDown(requiem, Start), Is.False);
+
+        pace.StartCooldown(requiem, Start);
+        pace.StartCooldown(drainLife, Start);
+        Assert.That(pace.IsCoolingDown(requiem, Start.AddSeconds(3.9)), Is.True);
+        Assert.That(pace.IsCoolingDown(requiem, Start.AddSeconds(4)), Is.False);
+        Assert.That(pace.IsCoolingDown(drainLife, Start), Is.False);
     }
 
     /// <summary>

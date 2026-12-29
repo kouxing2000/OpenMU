@@ -23,6 +23,8 @@ internal class BotSkillChoiceTest
 {
     private const short TwistingSlashSkill = 41;
 
+    private const short PhoenixShotSkill = 270;
+
     /// <summary>
     /// The number of the test monster. <see cref="CombatHandler"/> caches the combat stats of a monster by its
     /// number, so it must not be shared with other tests.
@@ -88,34 +90,69 @@ internal class BotSkillChoiceTest
     }
 
     /// <summary>
-    /// Creates a knight of a player's team in front of five monsters, so that its area skill is the strongest one,
-    /// although it's slow.
+    /// Tests that a bot uses another skill until it can use its strongest one again, like in the game client.
     /// </summary>
-    private static async ValueTask<BotPlayer> CreateKnightAmongMonstersAsync(QuestScenario scenario)
+    [Test]
+    public async ValueTask BotUsesOtherSkillDuringCooldownAsync()
+    {
+        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 60).ConfigureAwait(false);
+        var fighter = await CreateBotAmongMonstersAsync(scenario, PhoenixShotSkill, bot => bot.Level, BotClassNumbers.RageFighterNumber, BotClassNumbers.FistMasterNumber).ConfigureAwait(false);
+        var settings = new BotMuHelperSettings();
+        var handler = new CombatHandler(fighter, settings, new MovementHandler(fighter, settings));
+        var phoenixShotMana = scenario.Configuration.Skills.Single(skill => skill.Number == PhoenixShotSkill)
+            .ConsumeRequirements.Single(requirement => requirement.Attribute == Stats.CurrentMana).MinimumValue;
+
+        var usedMana = new List<float>();
+        for (var i = 0; i < 4; i++)
+        {
+            var before = fighter.Attributes![Stats.CurrentMana] = fighter.Attributes[Stats.MaximumMana];
+            fighter.Attributes[Stats.CurrentAbility] = fighter.Attributes[Stats.MaximumAbility];
+            fighter.LastAttackUtc = DateTime.UtcNow.AddMilliseconds(-2500);
+            var lastAttack = fighter.LastAttackUtc;
+            await handler.PerformAttackAsync().ConfigureAwait(false);
+            Assert.That(fighter.LastAttackUtc, Is.GreaterThan(lastAttack), "It should attack in any case.");
+            usedMana.Add(before - fighter.Attributes[Stats.CurrentMana]);
+        }
+
+        TestContext.Out.WriteLine($"Phoenix Shot needs {phoenixShotMana} mana. Used: {string.Join(", ", usedMana)}");
+        Assert.That(usedMana[0], Is.EqualTo(phoenixShotMana).Within(1), "It starts with its strong skill.");
+        Assert.That(usedMana.Skip(1), Has.None.EqualTo(usedMana[0]));
+    }
+
+    /// <summary>
+    /// Creates a knight of a player's team in front of five monsters, so that its area skill is the strongest one,
+    /// although it's slow. The bots are made at random; the one with the most ability points can use it several times.
+    /// </summary>
+    private static ValueTask<BotPlayer> CreateKnightAmongMonstersAsync(QuestScenario scenario)
+        => CreateBotAmongMonstersAsync(scenario, TwistingSlashSkill, bot => bot.Attributes![Stats.MaximumAbility], BotClassNumbers.DarkKnightNumber);
+
+    private static async ValueTask<BotPlayer> CreateBotAmongMonstersAsync(QuestScenario scenario, short skillNumber, Func<BotPlayer, float> getSuitability, params byte[] classNumbers)
     {
         var generator = await BotCompanionTest.CreateGeneratorAsync(scenario).ConfigureAwait(false);
         var characters = await generator.EnsureCompanionsAsync(400).ConfigureAwait(false);
         var bots = await BotCompanionTest.SpawnAsync(scenario.GameContext, characters).ConfigureAwait(false);
-        var twistingSlash = scenario.Configuration.Skills.Single(skill => skill.Number == TwistingSlashSkill);
-        var knight = bots.First(bot => bot.SelectedCharacter!.CharacterClass!.Number == BotClassNumbers.DarkKnightNumber
-                                       && BotProgression.MeetsRequirements(twistingSlash, attribute => bot.Attributes![attribute]));
-        await knight.DrainPendingBotActionsAsync().ConfigureAwait(false);
-        await knight.SkillList!.AddLearnedSkillAsync(twistingSlash).ConfigureAwait(false);
+        var skill = scenario.Configuration.Skills.Single(skill => skill.Number == skillNumber);
+        var bot = bots
+            .Where(bot => classNumbers.Contains(bot.SelectedCharacter!.CharacterClass!.Number)
+                          && BotProgression.MeetsRequirements(skill, attribute => bot.Attributes![attribute]))
+            .MaxBy(getSuitability)!;
+        await bot.DrainPendingBotActionsAsync().ConfigureAwait(false);
+        await bot.SkillList!.AddLearnedSkillAsync(skill).ConfigureAwait(false);
 
         var map = (await scenario.GameContext.GetMapAsync(0).ConfigureAwait(false))!;
         var position = Enumerable.Range(30, 200)
             .SelectMany(column => Enumerable.Range(30, 200).Select(row => new Point((byte)column, (byte)row)))
             .First(point => Enumerable.Range(-3, 7).All(dx => Enumerable.Range(-3, 7).All(dy =>
                 map.Terrain.WalkMap[point.X + dx, point.Y + dy] && !map.Terrain.SafezoneMap[point.X + dx, point.Y + dy])));
-        await knight.WarpToAsync(new ExitGate { Map = map.Definition, X1 = position.X, X2 = position.X, Y1 = position.Y, Y2 = position.Y }).ConfigureAwait(false);
-        knight.HuntingOrigin = position;
-        knight.IsTeamMember = true;
+        await bot.WarpToAsync(new ExitGate { Map = map.Definition, X1 = position.X, X2 = position.X, Y1 = position.Y, Y2 = position.Y }).ConfigureAwait(false);
+        bot.HuntingOrigin = position;
+        bot.IsTeamMember = true;
         foreach (var (x, y) in new[] { (1, -1), (1, 0), (1, 1), (2, 0), (2, 1) })
         {
             await AddMonsterAsync(scenario, map, new Point((byte)(position.X + x), (byte)(position.Y + y))).ConfigureAwait(false);
         }
 
-        return knight;
+        return bot;
     }
 
     private static async ValueTask AddMonsterAsync(QuestScenario scenario, GameMap map, Point position)
