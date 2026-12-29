@@ -2923,13 +2923,13 @@
     <value>Jewel of Ancients Consume Handler</value>
   </data>
   <data name="ExcellenceJewelConsumeHandlerPlugIn_Description" xml:space="preserve">
-    <value>Makes a normal item excellent when a Jewel of Elevation is used on it. The item gets one to three random excellent options.</value>
+    <value>Makes a normal item excellent when a Jewel of Elevation is used on it. The item gets one to three random excellent options, a ring or a pendant three to six.</value>
   </data>
   <data name="ExcellenceJewelConsumeHandlerPlugIn_Name" xml:space="preserve">
     <value>Jewel of Elevation Consume Handler</value>
   </data>
   <data name="ExcellentOptionsRerollConsumeHandlerPlugIn_Description" xml:space="preserve">
-    <value>Replaces the excellent options of an excellent item by one to three random ones when a Jewel of Extension is used on it.</value>
+    <value>Replaces the excellent options of an excellent item by one to three random ones when a Jewel of Extension is used on it, those of a ring or a pendant by three to six.</value>
   </data>
   <data name="ExcellentOptionsRerollConsumeHandlerPlugIn_Name" xml:space="preserve">
     <value>Jewel of Extension Consume Handler</value>

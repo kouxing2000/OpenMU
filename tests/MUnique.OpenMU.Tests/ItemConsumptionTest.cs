@@ -239,6 +239,35 @@ public class ItemConsumptionTest
     }
 
     /// <summary>
+    /// Tests that the jewels for excellent options give a ring three to six of them, or all if it can't have more.
+    /// </summary>
+    /// <param name="possibleOptions">The number of options which the ring can have.</param>
+    /// <param name="expectedCounts">The expected numbers of options.</param>
+    [TestCase(6, new[] { 3, 4, 5, 6 })]
+    [TestCase(3, new[] { 3 })]
+    [TestCase(2, new[] { 2 })]
+    public async ValueTask JewelsGiveRingsMoreExcellentOptionsAsync(int possibleOptions, int[] expectedCounts)
+    {
+        var player = await this.GetPlayerAsync().ConfigureAwait(false);
+        var item = this.GetItemWithPossibleOption();
+        AddExcellentOptions(item, possibleOptions);
+        item.Definition!.ItemSlot = new Persistence.BasicModel.ItemSlotType();
+        item.Definition.ItemSlot.ItemSlots.Add(InventoryConstants.Ring1Slot);
+        await player.Inventory!.AddItemAsync((byte)(ItemSlot + 1), item).ConfigureAwait(false);
+        Assert.That(await new ExcellenceJewelConsumeHandlerPlugIn().ConsumeItemAsync(player, this.GetItem(), item, FruitUsage.Undefined).ConfigureAwait(false), Is.True);
+        var optionCounts = new HashSet<int> { item.ItemOptions.Count };
+
+        for (var i = 0; i < 200; i++)
+        {
+            Assert.That(await new ExcellentOptionsRerollConsumeHandlerPlugIn().ConsumeItemAsync(player, this.GetItem(), item, FruitUsage.Undefined).ConfigureAwait(false), Is.True);
+            Assert.That(item.ItemOptions.Select(link => link.ItemOption), Is.Unique);
+            optionCounts.Add(item.ItemOptions.Count);
+        }
+
+        Assert.That(optionCounts, Is.EquivalentTo(expectedCounts));
+    }
+
+    /// <summary>
     /// Tests that the jewel of extension always replaces the excellent options by one to three other ones, and keeps the rest of the item.
     /// </summary>
     [Test]

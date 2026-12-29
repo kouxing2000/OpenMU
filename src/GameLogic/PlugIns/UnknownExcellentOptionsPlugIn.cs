@@ -42,7 +42,7 @@ public class UnknownExcellentOptionsPlugIn : INpcItemPurchasePlugIn
             item.ItemOptions.Remove(link);
         }
 
-        foreach (var option in RandomExcellentOptions.Select(RandomExcellentOptions.GetPossibleOptions(item)))
+        foreach (var option in RandomExcellentOptions.Select(item))
         {
             item.ItemOptions.Add(new ItemOptionLink { ItemOption = option });
         }

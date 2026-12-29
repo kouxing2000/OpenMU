@@ -26,14 +26,20 @@ public class UnknownExcellentOptionsPlugInTest
     private const int PlayerMoney = 1_000_000;
 
     /// <summary>
-    /// Tests that a bought excellent item has one to three different random options instead of the one of the store,
-    /// keeps everything else and costs what the store item costs.
+    /// Tests that a bought excellent item has one to three different random options instead of the one of the store, and
+    /// a ring or a pendant three to six. It keeps everything else and costs what the store item costs.
     /// </summary>
+    /// <param name="slot">The slot in which the item is worn.</param>
+    /// <param name="expectedCounts">The expected numbers of options.</param>
     /// <returns>The task.</returns>
-    [Test]
-    public async ValueTask ExcellentItemGetsRandomOptionsAsync()
+    [TestCase(3, new[] { 1, 2, 3 })]
+    [TestCase(9, new[] { 3, 4, 5, 6 })]
+    [TestCase(11, new[] { 3, 4, 5, 6 })]
+    public async ValueTask ExcellentItemGetsRandomOptionsAsync(int slot, int[] expectedCounts)
     {
         var definition = CreateDefinition();
+        definition.ItemSlot = new BasicModel.ItemSlotType();
+        definition.ItemSlot.ItemSlots.Add(slot);
         var excellentOptions = definition.PossibleItemOptions.First().PossibleOptions.ToList();
         var luck = definition.PossibleItemOptions.Last().PossibleOptions.Single();
         var storeItem = CreateStoreItem(definition, excellentOptions[0], luck);
@@ -45,7 +51,6 @@ public class UnknownExcellentOptionsPlugInTest
 
             var options = bought.ItemOptions.Where(link => link.ItemOption!.OptionType == ItemOptionTypes.Excellent).Select(link => link.ItemOption!).ToList();
             Assert.That(options, Is.Unique);
-            Assert.That(options, Has.Count.InRange(1, 3));
             Assert.That(options, Is.SubsetOf(excellentOptions));
             Assert.That(bought.ItemOptions.Count(link => link.ItemOption == luck), Is.EqualTo(1));
             Assert.That(bought.ItemOptions, Has.Count.EqualTo(options.Count + 1));
@@ -55,7 +60,7 @@ public class UnknownExcellentOptionsPlugInTest
         }
 
         Assert.That(foundOptions, Is.EquivalentTo(excellentOptions));
-        Assert.That(foundCounts, Is.EquivalentTo(new[] { 1, 2, 3 }));
+        Assert.That(foundCounts, Is.EquivalentTo(expectedCounts));
         Assert.That(storeItem.ItemOptions.Select(link => link.ItemOption), Is.EqualTo(new[] { excellentOptions[0], luck }));
     }
 
@@ -114,6 +119,27 @@ public class UnknownExcellentOptionsPlugInTest
         randomizer.Setup(r => r.NextInt(0, It.Is<int>(max => max > roll))).Returns(roll);
 
         Assert.That(RandomExcellentOptions.SelectCount(minimum, maximum, randomizer.Object), Is.EqualTo(expectedCount));
+    }
+
+    /// <summary>
+    /// Tests that 40 % of the rings and pendants get three options, 30 % four, 20 % five and 10 % six.
+    /// </summary>
+    /// <param name="roll">The roll of the randomizer.</param>
+    /// <param name="expectedCount">The expected number of options.</param>
+    [TestCase(0, 3)]
+    [TestCase(39, 3)]
+    [TestCase(40, 4)]
+    [TestCase(69, 4)]
+    [TestCase(70, 5)]
+    [TestCase(89, 5)]
+    [TestCase(90, 6)]
+    [TestCase(99, 6)]
+    public void JewelryHasMoreOptions(int roll, int expectedCount)
+    {
+        var randomizer = new Mock<IRandomizer>();
+        randomizer.Setup(r => r.NextInt(0, It.Is<int>(max => max > roll))).Returns(roll);
+
+        Assert.That(RandomExcellentOptions.SelectCountOfJewelry(randomizer.Object), Is.EqualTo(expectedCount));
     }
 
     private static async ValueTask<(Player Player, Item BoughtItem)> BuyAsync(Item storeItem)

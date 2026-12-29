@@ -12,7 +12,7 @@ using MUnique.OpenMU.Persistence;
 using MUnique.OpenMU.PlugIns;
 
 /// <summary>
-/// Consume handler for the Jewel of Extension, which replaces the excellent options of an excellent item by one to three random ones.
+/// Consume handler for the Jewel of Extension, which replaces the excellent options of an excellent item by one to three random ones, and those of a ring or a pendant by three to six.
 /// In the original game this jewel only repairs the lucky items, for which there is no handler.
 /// </summary>
 [Guid("7B1F0C62-93D4-4E8A-A6B5-0D2C58E4F719")]
@@ -51,10 +51,10 @@ public class ExcellentOptionsRerollConsumeHandlerPlugIn : ItemModifyConsumeHandl
         }
 
         // The jewel should never be wasted by getting the same options again.
-        var newOptions = RandomExcellentOptions.Select(possibleOptions);
-        while (possibleOptions.Count > 1 && newOptions.ToHashSet().SetEquals(links.Select(link => link.ItemOption!)))
+        var newOptions = RandomExcellentOptions.Select(item);
+        while (possibleOptions.Count > RandomExcellentOptions.GetMinimumCount(item) && newOptions.ToHashSet().SetEquals(links.Select(link => link.ItemOption!)))
         {
-            newOptions = RandomExcellentOptions.Select(possibleOptions);
+            newOptions = RandomExcellentOptions.Select(item);
         }
 
         foreach (var link in links.Skip(newOptions.Count))

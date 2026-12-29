@@ -14,11 +14,17 @@ using MUnique.OpenMU.DataModel.Configuration.Items;
 internal static class RandomExcellentOptions
 {
     private const int MaximumOptionCount = 3;
+    private const int MinimumOptionCountOfJewelry = 3;
 
     /// <summary>
     /// The chances of one, two and three options, in percent.
     /// </summary>
     private static readonly int[] OptionCountChances = [50, 35, 15];
+
+    /// <summary>
+    /// The chances of three, four, five and six options of rings and pendants, in percent.
+    /// </summary>
+    private static readonly int[] OptionCountChancesOfJewelry = [40, 30, 20, 10];
 
     /// <summary>
     /// Gets the excellent options which the item can have.
@@ -34,14 +40,22 @@ internal static class RandomExcellentOptions
     }
 
     /// <summary>
-    /// Selects one to three different options. More of them are less probable.
+    /// Gets the minimum number of options which <see cref="Select"/> selects for the item, if it can have so many.
     /// </summary>
-    /// <param name="possibleOptions">The possible options.</param>
+    /// <param name="item">The item.</param>
+    /// <returns>The minimum number of options.</returns>
+    public static int GetMinimumCount(Item item) => IsJewelry(item.Definition!) ? MinimumOptionCountOfJewelry : 1;
+
+    /// <summary>
+    /// Selects one to three different options for the item, or three to six for a ring or a pendant. More of them are less probable.
+    /// </summary>
+    /// <param name="item">The item.</param>
     /// <returns>The selected options.</returns>
-    public static IList<IncreasableItemOption> Select(IEnumerable<IncreasableItemOption> possibleOptions)
+    public static IList<IncreasableItemOption> Select(Item item)
     {
-        var remainingOptions = possibleOptions.ToList();
-        var count = SelectCount(1, MaximumOptionCount, Rand.GetRandomizer());
+        var remainingOptions = GetPossibleOptions(item);
+        var randomizer = Rand.GetRandomizer();
+        var count = IsJewelry(item.Definition!) ? SelectCountOfJewelry(randomizer) : SelectCount(1, MaximumOptionCount, randomizer);
         var result = new List<IncreasableItemOption>(count);
         while (result.Count < count && remainingOptions.SelectRandom() is { } option)
         {
@@ -63,5 +77,20 @@ internal static class RandomExcellentOptions
     {
         var counts = Enumerable.Range(minimum, Math.Max(0, maximum - minimum) + 1).ToList();
         return counts.SelectWeightedRandom(counts.Select(count => OptionCountChances[Math.Clamp(count, 1, OptionCountChances.Length) - 1]), randomizer);
+    }
+
+    /// <summary>
+    /// Selects the number of options of a ring or a pendant.
+    /// </summary>
+    /// <param name="randomizer">The randomizer.</param>
+    /// <returns>The number of options.</returns>
+    public static int SelectCountOfJewelry(IRandomizer randomizer)
+    {
+        return Enumerable.Range(MinimumOptionCountOfJewelry, OptionCountChancesOfJewelry.Length).SelectWeightedRandom(OptionCountChancesOfJewelry, randomizer);
+    }
+
+    private static bool IsJewelry(ItemDefinition definition)
+    {
+        return definition.ItemSlot?.ItemSlots.Any(slot => slot >= InventoryConstants.PendantSlot && slot <= InventoryConstants.Ring2Slot) ?? false;
     }
 }

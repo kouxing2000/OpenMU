@@ -11,7 +11,7 @@ using MUnique.OpenMU.Persistence;
 using MUnique.OpenMU.PlugIns;
 
 /// <summary>
-/// Consume handler for the Jewel of Elevation, which makes a normal item excellent: it gets one to three random excellent options.
+/// Consume handler for the Jewel of Elevation, which makes a normal item excellent: it gets one to three random excellent options, and a ring or a pendant three to six.
 /// In the original game this jewel only works on the lucky items, for which there is no handler.
 /// </summary>
 [Guid("D4B86E13-5F07-4A2C-9C31-E27A60F9B58D")]
@@ -31,7 +31,7 @@ public class ExcellenceJewelConsumeHandlerPlugIn : ItemModifyConsumeHandlerPlugI
             return false;
         }
 
-        var options = RandomExcellentOptions.Select(RandomExcellentOptions.GetPossibleOptions(item));
+        var options = RandomExcellentOptions.Select(item);
         if (options.Count == 0)
         {
             return false;
