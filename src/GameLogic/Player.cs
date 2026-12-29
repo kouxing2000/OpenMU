@@ -65,6 +65,7 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
     private readonly PlayerStorages _storages;
 
     private readonly PlayerCombat _combat;
+    private readonly InterruptionGuard _interruptionGuard = new();
 
     private readonly PlayerItemDurability _itemDurability;
 
@@ -1522,6 +1523,12 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
     /// </summary>
     /// <param name="amount">The health which the player pays.</param>
     internal ValueTask ApplyHealthTollAsync(float amount) => this._combat.ApplyHealthTollAsync(amount);
+
+    /// <summary>
+    /// Tries to interrupt this player by a push or a hit shock.
+    /// </summary>
+    /// <returns><c>true</c>, if the player may be interrupted now; otherwise, <c>false</c>.</returns>
+    internal bool TryInterrupt() => this._interruptionGuard.TryInterrupt();
 
     /// <summary>
     /// Restores the specified current value by the amount, publishing the change. A no-op when the

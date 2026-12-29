@@ -732,7 +732,10 @@ public static class AttackableExtensions
                && playerWar.Team != otherWar.Team;
     }
 
-    /// <summary>Moves the target randomly.</summary>
+    /// <summary>
+    /// Moves the target randomly. A player is only moved when its last interruption was long enough ago,
+    /// see <see cref="InterruptionGuard"/>.
+    /// </summary>
     /// <param name="target">The target.</param>
     public static async ValueTask MoveRandomlyAsync(this IAttackable target)
     {
@@ -743,7 +746,8 @@ public static class AttackableExtensions
             var newY = target.Position.Y + Rand.NextInt(-1, 2);
             var isNewXAllowed = newX is >= byte.MinValue and <= byte.MaxValue;
             var isNewYAllowed = newY is >= byte.MinValue and <= byte.MaxValue;
-            if (isNewXAllowed && isNewYAllowed && terrain.AIgrid[newX, newY] == 1)
+            if (isNewXAllowed && isNewYAllowed && terrain.AIgrid[newX, newY] == 1
+                && (target is not Player player || player.TryInterrupt()))
             {
                 await movable.MoveAsync(new Point((byte)newX, (byte)newY)).ConfigureAwait(false);
             }
@@ -1321,7 +1325,7 @@ public static class AttackableExtensions
     /// <returns><c>true</c> if the hit should shock the defender; <c>false</c> otherwise.</returns>
     private static bool GetsHitShocked(this IAttackable defender, float damage)
     {
-        if (defender is not Player
+        if (defender is not Player player
             || defender.Attributes[Stats.IsUniriaEquipped] > 0
             || defender.Attributes[Stats.IsDinorantEquipped] > 0
             || defender.Attributes[Stats.IsHorseEquipped] > 0)
@@ -1330,6 +1334,7 @@ public static class AttackableExtensions
         }
 
         return damage >= defender.Attributes[Stats.HitShockDamageThreshold]
-            && Rand.NextRandomBool(defender.Attributes[Stats.HitShockChance]);
+            && Rand.NextRandomBool(defender.Attributes[Stats.HitShockChance])
+            && player.TryInterrupt();
     }
 }
