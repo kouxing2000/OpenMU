@@ -1726,4 +1726,19 @@ Inventory Extensions: {18}</value>
   <data name="AdoptOldFriendStatusFormat" xml:space="preserve">
     <value>{0} is your old friend {1}.</value>
   </data>
+  <data name="StatName_Strength" xml:space="preserve">
+    <value>strength</value>
+  </data>
+  <data name="StatName_Agility" xml:space="preserve">
+    <value>agility</value>
+  </data>
+  <data name="StatName_Vitality" xml:space="preserve">
+    <value>vitality</value>
+  </data>
+  <data name="StatName_Energy" xml:space="preserve">
+    <value>energy</value>
+  </data>
+  <data name="StatName_Leadership" xml:space="preserve">
+    <value>command</value>
+  </data>
 </root>

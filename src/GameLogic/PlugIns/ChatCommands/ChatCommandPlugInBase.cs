@@ -5,7 +5,6 @@
 namespace MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
 
 using MUnique.OpenMU.AttributeSystem;
-using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.Pathfinding;
 
 /// <summary>
@@ -200,7 +199,7 @@ public abstract class ChatCommandPlugInBase<T> : IChatCommandPlugIn
     /// Tries to get the stat attribute of the player.
     /// </summary>
     /// <param name="player">The player.</param>
-    /// <param name="statType">Type of the stat.</param>
+    /// <param name="statType">The abbreviation or name of the stat, see <see cref="StatNames"/>.</param>
     /// <returns>The found stat attribute, or <see langword="null"/>.</returns>
     protected async ValueTask<AttributeDefinition?> TryGetAttributeAsync(Player player, string? statType)
     {
@@ -209,16 +208,7 @@ public abstract class ChatCommandPlugInBase<T> : IChatCommandPlugIn
             return null;
         }
 
-        var attribute = statType switch
-        {
-            "str" => Stats.BaseStrength,
-            "agi" => Stats.BaseAgility,
-            "vit" => Stats.BaseVitality,
-            "ene" => Stats.BaseEnergy,
-            "cmd" => Stats.BaseLeadership,
-            _ => null,
-        };
-        if (attribute is null)
+        if (StatNames.Find(statType) is not { } attribute)
         {
             await player.ShowLocalizedBlueMessageAsync(PlayerMessage.UnknownAttribute, statType).ConfigureAwait(false);
             return null;

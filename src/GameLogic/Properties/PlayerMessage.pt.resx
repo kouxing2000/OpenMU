@@ -1726,4 +1726,19 @@ Extensões de inventário: {18}</value>
   <data name="AdoptOldFriendStatusFormat" xml:space="preserve">
     <value>{0} é seu velho amigo {1}.</value>
   </data>
+  <data name="StatName_Strength" xml:space="preserve">
+    <value>força</value>
+  </data>
+  <data name="StatName_Agility" xml:space="preserve">
+    <value>agilidade</value>
+  </data>
+  <data name="StatName_Vitality" xml:space="preserve">
+    <value>vitalidade</value>
+  </data>
+  <data name="StatName_Energy" xml:space="preserve">
+    <value>energia</value>
+  </data>
+  <data name="StatName_Leadership" xml:space="preserve">
+    <value>comando</value>
+  </data>
 </root>

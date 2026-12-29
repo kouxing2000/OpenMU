@@ -1579,4 +1579,19 @@
   <data name="AdoptOldFriendStatusFormat" xml:space="preserve">
     <value>{0} 是你的老朋友 {1}。</value>
   </data>
+  <data name="StatName_Strength" xml:space="preserve">
+    <value>力量</value>
+  </data>
+  <data name="StatName_Agility" xml:space="preserve">
+    <value>敏捷</value>
+  </data>
+  <data name="StatName_Vitality" xml:space="preserve">
+    <value>体力</value>
+  </data>
+  <data name="StatName_Energy" xml:space="preserve">
+    <value>智力</value>
+  </data>
+  <data name="StatName_Leadership" xml:space="preserve">
+    <value>统率</value>
+  </data>
 </root>

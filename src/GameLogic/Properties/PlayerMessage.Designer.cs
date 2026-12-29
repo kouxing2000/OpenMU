@@ -4806,5 +4806,50 @@ namespace MUnique.OpenMU.GameLogic.Properties {
                 return ResourceManager.GetString("AdoptOldFriendStatusFormat", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to strength.
+        /// </summary>
+        public static string StatName_Strength {
+            get {
+                return ResourceManager.GetString("StatName_Strength", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to agility.
+        /// </summary>
+        public static string StatName_Agility {
+            get {
+                return ResourceManager.GetString("StatName_Agility", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to vitality.
+        /// </summary>
+        public static string StatName_Vitality {
+            get {
+                return ResourceManager.GetString("StatName_Vitality", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to energy.
+        /// </summary>
+        public static string StatName_Energy {
+            get {
+                return ResourceManager.GetString("StatName_Energy", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to command.
+        /// </summary>
+        public static string StatName_Leadership {
+            get {
+                return ResourceManager.GetString("StatName_Leadership", resourceCulture);
+            }
+        }
     }
 }
