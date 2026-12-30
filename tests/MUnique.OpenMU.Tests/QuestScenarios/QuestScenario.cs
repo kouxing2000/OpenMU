@@ -55,6 +55,7 @@ public sealed class QuestScenario : IAsyncDisposable
     private readonly IDropGenerator _dropGenerator;
     private readonly MemoryStream _output;
     private readonly int _seed;
+    private readonly List<(ItemStorage Store, Item Item)> _addedGoods = [];
 
     internal QuestScenario(GameServerContext gameContext, IDropGenerator dropGenerator, RemotePlayer player, MemoryStream output, int seed)
     {
@@ -290,6 +291,18 @@ public sealed class QuestScenario : IAsyncDisposable
     }
 
     /// <summary>
+    /// Lets a merchant sell an additional item until the scenario ends. All scenarios share the configuration, so the item
+    /// would change what happens in the following tests.
+    /// </summary>
+    /// <param name="item">The item.</param>
+    public void AddGoodsToMerchant(Item item)
+    {
+        var store = this.Configuration.Monsters.First(monster => monster is { ObjectKind: NpcObjectKind.PassiveNpc, MerchantStore.Items.Count: > 0 }).MerchantStore!;
+        store.Items.Add(item);
+        this._addedGoods.Add((store, item));
+    }
+
+    /// <summary>
     /// Forgets the packets which the server sent so far.
     /// </summary>
     public void ClearSentPackets()
@@ -303,6 +316,12 @@ public sealed class QuestScenario : IAsyncDisposable
         await this.Player.DisposeAsync().ConfigureAwait(false);
         await this.GameContext.DisposeAsync().ConfigureAwait(false);
         await this._output.DisposeAsync().ConfigureAwait(false);
+        foreach (var (store, item) in this._addedGoods)
+        {
+            store.Items.Remove(item);
+        }
+
+        this._addedGoods.Clear();
     }
 
     private static async Task<(InMemoryPersistenceContextProvider ContextProvider, GameConfiguration Configuration)> LoadSeason6DataAsync()

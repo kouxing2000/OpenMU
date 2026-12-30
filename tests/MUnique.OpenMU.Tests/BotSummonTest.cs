@@ -179,10 +179,9 @@ internal class BotSummonTest
     private static void OfferAllOrbs(QuestScenario scenario)
     {
         var orb = scenario.Configuration.Items.Single(IsOrb);
-        var store = scenario.Configuration.Monsters.First(monster => monster is { ObjectKind: NpcObjectKind.PassiveNpc, MerchantStore.Items.Count: > 0 }).MerchantStore!;
         for (byte level = 0; level <= 6; level++)
         {
-            store.Items.Add(new Persistence.BasicModel.Item { Definition = orb, Level = level, Durability = 1, ItemSlot = (byte)(200 + level) });
+            scenario.AddGoodsToMerchant(new Persistence.BasicModel.Item { Definition = orb, Level = level, Durability = 1, ItemSlot = (byte)(200 + level) });
         }
     }
 

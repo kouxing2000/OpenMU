@@ -332,10 +332,9 @@ internal class BotOutfitterTest
     /// <param name="scenario">The scenario.</param>
     internal static void AddJewelsToMerchant(QuestScenario scenario)
     {
-        var store = scenario.Configuration.Monsters.First(monster => monster is { ObjectKind: NpcObjectKind.PassiveNpc, MerchantStore.Items.Count: > 0 }).MerchantStore!;
         foreach (var jewel in new[] { ItemConstants.JewelOfBless, ItemConstants.JewelOfSoul, ItemConstants.JewelOfLife })
         {
-            store.Items.Add(new Persistence.BasicModel.Item { Definition = scenario.Configuration.Items.Single(item => item.Group == jewel.Group && item.Number == jewel.Number), Durability = 1, ItemSlot = (byte)(200 + jewel.Number!.Value) });
+            scenario.AddGoodsToMerchant(new Persistence.BasicModel.Item { Definition = scenario.Configuration.Items.Single(item => item.Group == jewel.Group && item.Number == jewel.Number), Durability = 1, ItemSlot = (byte)(200 + jewel.Number!.Value) });
         }
     }
 
@@ -344,11 +343,10 @@ internal class BotOutfitterTest
     /// </summary>
     private static void AddPetsToMerchant(QuestScenario scenario)
     {
-        var store = scenario.Configuration.Monsters.First(monster => monster is { ObjectKind: NpcObjectKind.PassiveNpc, MerchantStore.Items.Count: > 0 }).MerchantStore!;
         foreach (var number in new short[] { 0, 1, 2, 3, 4, 37, 64, 65, 67, 80, 106, 123 })
         {
             var definition = scenario.Configuration.Items.Single(item => item.Group == 13 && item.Number == number);
-            store.Items.Add(new Persistence.BasicModel.Item { Definition = definition, Durability = definition.Durability, ItemSlot = (byte)(100 + number) });
+            scenario.AddGoodsToMerchant(new Persistence.BasicModel.Item { Definition = definition, Durability = definition.Durability, ItemSlot = (byte)(100 + number) });
         }
     }
 
