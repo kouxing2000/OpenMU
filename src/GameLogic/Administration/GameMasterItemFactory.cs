@@ -172,8 +172,12 @@ public static class GameMasterItemFactory
                                     && item.Definition.PossibleItemSetGroups.FirstOrDefault(g => g.Items.Any(i => i.ItemDefinition == item.Definition && i.AncientSetDiscriminator == arguments.AncientSet)) is { } ancientSet
                                     && ancientSet.Items.FirstOrDefault(i => i.ItemDefinition == item.Definition) is { } itemOfItemSet)
         {
-            var optionLink = new ItemOptionLink { ItemOption = itemOfItemSet.BonusOption, Level = arguments.AncientBonusLevel };
-            item.ItemOptions.Add(optionLink);
+            // Not every set has a bonus option. A link without an option would break the item, and the character who wears it.
+            if (itemOfItemSet.BonusOption is { } bonusOption)
+            {
+                item.ItemOptions.Add(new ItemOptionLink { ItemOption = bonusOption, Level = arguments.AncientBonusLevel });
+            }
+
             item.ItemSetGroups.Add(itemOfItemSet);
         }
     }

@@ -445,10 +445,10 @@ public static class ItemSerializerHelper
         var itemOfSet = ancientSets.FirstOrDefault()
                         ?? throw new ArgumentException($"Couldn't find ancient set (discriminator {setDiscriminator}) for item ({item.Definition.Number}, {item.Definition.Group}).");
         item.ItemSetGroups.Add(itemOfSet);
-        if (bonusLevel > 0)
+        if (bonusLevel > 0 && itemOfSet.BonusOption is { } bonusOption)
         {
             var optionLink = persistenceContext.CreateNew<ItemOptionLink>();
-            optionLink.ItemOption = itemOfSet.BonusOption;
+            optionLink.ItemOption = bonusOption;
             optionLink.Level = bonusLevel;
             item.ItemOptions.Add(optionLink);
         }
