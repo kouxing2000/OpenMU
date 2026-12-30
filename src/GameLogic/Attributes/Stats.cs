@@ -228,6 +228,12 @@ public class Stats
     public static AttributeDefinition ItemDurabilityProtection { get; } = new(new Guid("7232B55F-9680-41F7-98AC-3172E66FCABE"), "Item Durability Protection", "If it's greater than 0, the equipped items of the player, except pets, don't lose durability. It's set by the Talisman of Item Protection.");
 
     /// <summary>
+    /// Gets the attribute definition of the damage bonus against the gates and statues of a castle siege,
+    /// e.g. 0.2 for 20 % more damage by the Potion of Bless.
+    /// </summary>
+    public static AttributeDefinition GateAndStatueDamageBonus { get; } = new(new Guid("83F6C7F5-AD7E-403F-AB1E-E757D08ADB45"), "Gate And Statue Damage Bonus", "The bonus which is added to the damage multiplier of 1.0 when castle gates and statues are attacked, e.g. 0.2 for 20 % more damage. It's set by the Potion of Bless.");
+
+    /// <summary>
     /// Gets the current health attribute definition.
     /// </summary>
     public static AttributeDefinition CurrentHealth { get; } = new(new Guid("20686FFD-7A96-4BE2-9889-2A4DD9FF5A25"), "Current Health", string.Empty);

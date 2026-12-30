@@ -245,6 +245,11 @@ public static class AttackableExtensions
         var petDamage = dmg;
 
         dmg = (int)(dmg * attacker.Attributes[Stats.AttackDamageIncrease]);
+        if (defender is NonPlayerCharacter { Definition.ObjectKind: NpcObjectKind.Gate or NpcObjectKind.Statue })
+        {
+            dmg = (int)(dmg * (1 + attacker.Attributes[Stats.GateAndStatueDamageBonus]));
+        }
+
         if (dmg > 1)
         {
             dmg = (int)(dmg * defender.Attributes[Stats.DamageReceiveDecrement]);
