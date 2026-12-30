@@ -124,7 +124,7 @@ internal static class BotStyle
             : (int)(GetHash(characterName, Topic.Build) % count);
 
     /// <summary>
-    /// Gets a personal value for one of the decisions about a pendant, a ring or a pet.
+    /// Gets a personal value for one of the decisions about a pendant or a ring.
     /// </summary>
     /// <param name="characterName">The name of the bot.</param>
     /// <param name="slot">The slot, so that the two rings differ.</param>

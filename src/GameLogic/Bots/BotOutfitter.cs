@@ -232,7 +232,7 @@ internal static class BotOutfitter
     }
 
     /// <summary>
-    /// Plans to buy the pet which a supported bot likes most, when it has none, or an almost used up one.
+    /// Plans to buy the pet which suits a supported bot, when it has none, or an almost used up one.
     /// </summary>
     private static Purchase? PlanPet(OfflinePlayer bot, IEnumerable<(MonsterDefinition Merchant, Item Offer)> offers)
         => IsSupported(bot) && BotPetHandler.NeedsPet(bot)
@@ -240,7 +240,6 @@ internal static class BotOutfitter
                 .Where(entry => BotPetHandler.IsSuitable(bot, entry.Offer.Definition!)
                                 && BotEquipmentHandler.CanWear(bot, entry.Offer)
                                 && CanPay(bot, entry.Offer))
-                .OrderBy(entry => BotPetHandler.GetTaste(bot, entry.Offer.Definition!))
                 .Select(entry => new Purchase(entry.Merchant, entry.Offer, entry.Offer, InventoryConstants.PetSlot))
                 .FirstOrDefault()
             : null;

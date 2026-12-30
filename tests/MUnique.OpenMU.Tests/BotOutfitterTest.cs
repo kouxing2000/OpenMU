@@ -110,8 +110,9 @@ internal class BotOutfitterTest
     }
 
     /// <summary>
-    /// Tests that companions buy a pet which fits their role and that they like, that they replace it when it's used up,
-    /// and that they never buy or give up a mount.
+    /// Tests that companions buy a pet which fits their role - fighters an Imp and supporters a Guardian Angel, as soon as
+    /// they can wear it, and nobody one of the stronger pets -, that they replace it when it's used up, and that they never
+    /// buy or give up a mount.
     /// </summary>
     [Test]
     public async ValueTask CompanionsBuyPetsAsync()
@@ -123,16 +124,22 @@ internal class BotOutfitterTest
         {
             await bot.DrainPendingBotActionsAsync().ConfigureAwait(false);
             await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false);
+            if (!IsOldEnough(bot))
+            {
+                Assert.That(GetPet(bot), Is.Null, bot.Name);
+                continue;
+            }
+
             Assert.That(GetPet(bot), Is.Not.Null, bot.Name);
             Assert.That(bot.CompliesRequirements(GetPet(bot)!), Is.True, bot.Name);
             Assert.That(BotOutfitter.FindNextMerchant(bot), Is.Null, bot.Name);
         }
 
-        var supporters = bots.Where(BotBuild.IsSupportElf).ToList();
+        var supporters = bots.Where(bot => BotBuild.IsSupportElf(bot) && IsOldEnough(bot)).ToList();
         Assert.That(supporters, Is.Not.Empty);
-        Assert.That(supporters.Select(GetPetNumber).Distinct(), Is.SubsetOf(new short[] { 0, 65 }));
-        var fighters = bots.Except(supporters).ToList();
-        Assert.That(fighters.Select(GetPetNumber).Distinct(), Is.EquivalentTo(new short[] { 1, 64, 123 }));
+        Assert.That(supporters.Select(GetPetNumber).Distinct(), Is.EqualTo(new short[] { 0 }));
+        var fighters = bots.Where(bot => !BotBuild.IsSupportElf(bot) && IsOldEnough(bot)).ToList();
+        Assert.That(fighters.Select(GetPetNumber).Distinct(), Is.EqualTo(new short[] { 1 }));
 
         var fighter = fighters[0];
         var pet = GetPet(fighter)!;
@@ -159,6 +166,9 @@ internal class BotOutfitterTest
         Assert.That(await fighter.Inventory.AddItemAsync(InventoryConstants.PetSlot, mount).ConfigureAwait(false), Is.True);
         await BotOutfitter.SupplyAsync(fighter).ConfigureAwait(false);
         Assert.That(GetPet(fighter), Is.SameAs(mount));
+
+        // The Guardian Angel needs level 23, and the Imp level 28.
+        static bool IsOldEnough(OfflinePlayer bot) => bot.Level >= (BotBuild.IsSupportElf(bot) ? 23 : 28);
 
         static Item? GetPet(Player bot) => bot.Inventory!.GetItem(InventoryConstants.PetSlot);
 
