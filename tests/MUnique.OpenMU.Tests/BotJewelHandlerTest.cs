@@ -116,6 +116,7 @@ public class BotJewelHandlerTest
     {
         var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
         var target = await AddEquippedItemAsync(player, InventoryConstants.LeftHandSlot, 9).ConfigureAwait(false);
+        AddOption(target, 1);
         var life = await AddJewelAsync(player, FirstBackpackSlot, ItemConstants.JewelOfLife).ConfigureAwait(false);
         await AddJewelAsync(player, FirstBackpackSlot + 1, ItemConstants.JewelOfLife).ConfigureAwait(false);
 
@@ -140,13 +141,7 @@ public class BotJewelHandlerTest
     {
         var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
         var target = await AddEquippedItemAsync(player, InventoryConstants.LeftHandSlot, 9).ConfigureAwait(false);
-        var option = new MUnique.OpenMU.Persistence.BasicModel.IncreasableItemOption { OptionType = ItemOptionTypes.Option };
-        for (var level = 1; level <= 4; level++)
-        {
-            option.LevelDependentOptions.Add(new MUnique.OpenMU.Persistence.BasicModel.ItemOptionOfLevel { Level = level });
-        }
-
-        target.ItemOptions.Add(new ItemOptionLink { ItemOption = option, Level = optionLevel });
+        AddOption(target, optionLevel);
         await AddJewelAsync(player, FirstBackpackSlot, ItemConstants.JewelOfLife).ConfigureAwait(false);
         await AddJewelAsync(player, FirstBackpackSlot + 1, ItemConstants.JewelOfLife).ConfigureAwait(false);
 
@@ -164,6 +159,8 @@ public class BotJewelHandlerTest
     {
         var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
         var target = await AddEquippedItemAsync(player, InventoryConstants.LeftHandSlot, 9).ConfigureAwait(false);
+        AddOption(target, 1);
+
         // A plain attribute requirement: the level one would need the item stat profiles of a full configuration.
         target.Definition!.Requirements.Add(new MUnique.OpenMU.Persistence.BasicModel.AttributeRequirement { Attribute = Stats.MasterLevel, MinimumValue = 1 });
         await AddJewelAsync(player, FirstBackpackSlot, ItemConstants.JewelOfLife).ConfigureAwait(false);
@@ -172,6 +169,34 @@ public class BotJewelHandlerTest
         var plan = BotJewelHandler.PlanNextUse(player, 0, 0, 1);
 
         Assert.That(plan, Is.Null);
+    }
+
+    /// <summary>
+    /// The option of an armor raises the strength it needs. Life skips a piece which the bot can wear now, but not anymore
+    /// with the higher option: such pieces stayed in the backpack, and the bot walked around without them.
+    /// </summary>
+    /// <param name="strength">The strength of the bot; the armor needs 25 now, and 30 with the higher option.</param>
+    /// <param name="expectsUse">Whether a jewel use is expected.</param>
+    [TestCase(29, false)]
+    [TestCase(30, true)]
+    public async ValueTask LifeSkipsPieceWhichNeedsTooMuchStrengthAfterwardsAsync(int strength, bool expectsUse)
+    {
+        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        var configuration = player.GameContext.Configuration;
+        Mock.Get(configuration).Setup(c => c.ItemStatProfiles).Returns(TestItemStatProfiles.Configuration.ItemStatProfiles);
+        player.Attributes![Stats.BaseStrength] = strength;
+        var target = await AddEquippedItemAsync(player, InventoryConstants.ArmorSlot, 6).ConfigureAwait(false);
+        AddOption(target, 1);
+        target.Definition!.Group = 8;
+        target.Definition.Requirements.Add(new MUnique.OpenMU.Persistence.BasicModel.AttributeRequirement { Attribute = Stats.TotalStrengthRequirementValue, MinimumValue = 1 });
+        TestItemStatProfiles.ForItem(target.Definition, configuration);
+        await AddJewelAsync(player, FirstBackpackSlot, ItemConstants.JewelOfLife).ConfigureAwait(false);
+        await AddJewelAsync(player, FirstBackpackSlot + 1, ItemConstants.JewelOfLife).ConfigureAwait(false);
+
+        var plan = BotJewelHandler.PlanNextUse(player, 0, 0, 1);
+
+        Assert.That(BotGearPlanner.MeetsRequirementsOnBaseStats(player, target), Is.True);
+        Assert.That(plan.HasValue, Is.EqualTo(expectsUse));
     }
 
     /// <summary>
@@ -210,6 +235,17 @@ public class BotJewelHandlerTest
         var plan = BotJewelHandler.PlanNextUse(player, 2, 1, 1);
 
         Assert.That(plan, Is.Null);
+    }
+
+    private static void AddOption(Item item, int optionLevel)
+    {
+        var option = new MUnique.OpenMU.Persistence.BasicModel.IncreasableItemOption { OptionType = ItemOptionTypes.Option };
+        for (var level = 1; level <= 4; level++)
+        {
+            option.LevelDependentOptions.Add(new MUnique.OpenMU.Persistence.BasicModel.ItemOptionOfLevel { Level = level });
+        }
+
+        item.ItemOptions.Add(new ItemOptionLink { ItemOption = option, Level = optionLevel });
     }
 
     private static async ValueTask<Item> AddEquippedItemAsync(Player player, byte slot, byte level, bool withLuck = false)

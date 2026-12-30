@@ -318,17 +318,16 @@ internal static class BotJewelHandler
             return (soulStock[0], soulTarget);
         }
 
-        // 3. Life - sparingly: at most one per trip, only on gear that is already +6 or better. Whether
-        // the item can actually carry the option is the consume handler's call; a rejected consume
-        // keeps the jewel. A maxed option is skipped here, though: the piece would come off for
-        // nothing on every trip - and a bot which reset below the level requirement of its granted
-        // wings could not put them on again, so they ended up for sale.
+        // 3. Life - sparingly: at most one per trip, only on gear that is already +6 or better, and which
+        // takes a higher option: otherwise the piece would come off for nothing on every trip. The bot
+        // has to meet the requirements of the piece with the higher option, because that one goes back on.
+        // It needs more strength, so the bots took pieces off which they couldn't wear anymore.
         if (lifeLeft > 0
             && lifeStock.Count >= MinLifeStock
             && equipped.Where(i => i.IsWearable()
                                    && i.Level >= LifeMinTargetLevel
-                                   && CanOptionGrow(i)
-                                   && BotGearPlanner.MeetsRequirementsOnBaseStats(player, i))
+                                   && GetCopyWithHigherOption(i) is { } copy
+                                   && BotGearPlanner.MeetsRequirementsOnBaseStats(player, copy))
                 .OrderByDescending(i => i.Level)
                 .FirstOrDefault() is { } lifeTarget)
         {
