@@ -302,6 +302,13 @@ internal static class BotEquipmentHandler
     /// <returns><c>true</c> if the candidate is now equipped.</returns>
     private static async ValueTask<bool> TryApplySwapAsync(OfflinePlayer player, IStorage inventory, Item item, EquipSwap plan)
     {
+        if (plan.Removed.Any(removed => !player.CompliesRequirements(removed))
+            && !BotGearPlanner.MeetsRequirementsOnBaseStats(player, item))
+        {
+            // It couldn't put the old piece on again, so it only takes it off when the new one fits for sure.
+            return false;
+        }
+
         var undo = new List<(Item Item, byte EquipSlot)>(2);
         foreach (var removed in plan.Removed)
         {

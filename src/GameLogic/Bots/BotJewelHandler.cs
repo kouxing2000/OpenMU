@@ -453,8 +453,18 @@ internal static class BotJewelHandler
     /// <param name="maximumLevel">The level up to which the item should be upgraded.</param>
     /// <returns>The number of levels.</returns>
     internal static int GetReachableLevels(Player player, Item item, byte maximumLevel)
+        => GetReachableLevels(player, item, maximumLevel, CountInStock(player, ItemConstants.JewelOfBless));
+
+    /// <summary>
+    /// Gets by how many levels the bot could upgrade the item with the given number of Jewels of Bless, and still wear it.
+    /// </summary>
+    /// <param name="player">The bot player.</param>
+    /// <param name="item">The item.</param>
+    /// <param name="maximumLevel">The level up to which the item should be upgraded.</param>
+    /// <param name="jewels">The number of jewels.</param>
+    /// <returns>The number of levels.</returns>
+    internal static int GetReachableLevels(Player player, Item item, byte maximumLevel, int jewels)
     {
-        var jewels = CountInStock(player, ItemConstants.JewelOfBless);
         var levels = 0;
         while (levels < jewels
                && item.Level < maximumLevel

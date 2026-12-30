@@ -575,8 +575,8 @@ internal static class BotOutfitter
         }
 
         var needed = bot.Inventory!.Items
-            .Where(item => item.ItemSlot < InventoryConstants.EquippableSlotsCount && item.CanLevelBeUpgraded() && item.Level < SupportedItemLevels[0])
-            .Sum(item => SupportedItemLevels[0] - item.Level);
+            .Where(item => item.ItemSlot < InventoryConstants.EquippableSlotsCount && item.Definition?.IsAmmunition == false)
+            .Sum(item => BotJewelHandler.GetReachableLevels(bot, item, SupportedItemLevels[0], SupportedItemLevels[0]));
         needed = Math.Min(needed, MaximumBlessPerVisit);
         var stock = BotJewelHandler.CountInStock(bot, bless);
         while (stock < needed && await AddAsync(bot, offer).ConfigureAwait(false) is not null)

@@ -5,6 +5,7 @@
 namespace MUnique.OpenMU.Tests;
 
 using System.Threading;
+using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.DataModel;
 using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.DataModel.Configuration.Items;
@@ -248,6 +249,119 @@ internal class BotOutfitterTest
                 jewel.Durability = 1;
                 await bot.Inventory!.AddItemAsync(jewel).ConfigureAwait(false);
             }
+        }
+    }
+
+    /// <summary>
+    /// Tests that a companion upgrades its wings only as far as its level allows, when each upgrade raises the required
+    /// level, that it goes on after it leveled up, and that it keeps on wearing better wings which it already has.
+    /// </summary>
+    [Test]
+    public async ValueTask WingsAreUpgradedAsFarAsTheLevelAllowsAsync()
+    {
+        const byte tooHighLevel = 7;
+        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 1).ConfigureAwait(false);
+        AddJewelsToMerchant(scenario);
+        scenario.GameContext.PlugInManager.RegisterPlugIn<IFeaturePlugIn, GuaranteedSuccessFeaturePlugIn>();
+        scenario.GameContext.PlugInManager.ActivatePlugIn<GuaranteedSuccessFeaturePlugIn>();
+        var profiles = scenario.Configuration.ItemStatProfiles.Where(profile => profile.Name is "firstTierWing" or "secondTierCape").ToList();
+        Assert.That(profiles, Has.Count.EqualTo(2));
+        var growth = profiles.Select(profile => profile.LevelPerItemLevel).ToList();
+        profiles.ForEach(profile => profile.LevelPerItemLevel = 4);
+        try
+        {
+            var bot = (await CreateCompanionsAsync(scenario, 200).ConfigureAwait(false)).Last();
+            await bot.DrainPendingBotActionsAsync().ConfigureAwait(false);
+            if (bot.Inventory!.GetItem(InventoryConstants.WingsSlot) is { } outgrown)
+            {
+                await bot.DestroyInventoryItemAsync(outgrown).ConfigureAwait(false);
+            }
+
+            bot.Attributes![Stats.Level] = 190;
+            await BotWingHandler.TryAdvanceWingsAsync(bot).ConfigureAwait(false);
+            var wings = bot.Inventory.GetItem(InventoryConstants.WingsSlot)!;
+            Assert.That(wings.Level, Is.Zero);
+
+            await VisitTownAsync().ConfigureAwait(false);
+            Assert.That(wings.Level, Is.EqualTo(2), "The next one needs level 192.");
+            Assert.That(BotJewelHandler.CountInStock(bot, ItemConstants.JewelOfBless), Is.Zero, "It buys no jewels which it can't use.");
+
+            wings.Level = tooHighLevel;
+            await VisitTownAsync().ConfigureAwait(false);
+            await BotEquipmentHandler.TryEquipUpgradesAsync(bot).ConfigureAwait(false);
+            Assert.That(bot.CompliesRequirements(wings), Is.False);
+            Assert.That(wings.Level, Is.EqualTo(tooHighLevel));
+
+            bot.Attributes[Stats.Level] = 212;
+            await VisitTownAsync().ConfigureAwait(false);
+            Assert.That(wings.Level, Is.EqualTo(8));
+
+            async ValueTask VisitTownAsync()
+            {
+                for (var visit = 0; visit < 3; visit++)
+                {
+                    bot.Money = 1_000_000_000;
+                    await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false);
+                    Assert.That(bot.Inventory.GetItem(InventoryConstants.WingsSlot), Is.SameAs(wings));
+                }
+            }
+        }
+        finally
+        {
+            for (var i = 0; i < profiles.Count; i++)
+            {
+                profiles[i].LevelPerItemLevel = growth[i];
+            }
+        }
+    }
+
+    /// <summary>
+    /// Tests that a bot doesn't take off a piece which it couldn't put on again, unless it can wear the new one for sure.
+    /// </summary>
+    /// <param name="requiredStrength">The strength which the new armor requires in addition to that of the bot.</param>
+    /// <param name="isChanged">Whether the bot changes its armor.</param>
+    [TestCase(0, true)]
+    [TestCase(30, false)]
+    public async ValueTask PieceWhichDoesNotFitAnymoreIsNotLostAsync(int requiredStrength, bool isChanged)
+    {
+        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 1).ConfigureAwait(false);
+        var bot = (await CreateCompanionsAsync(scenario, 60).ConfigureAwait(false)).Last();
+        await bot.DrainPendingBotActionsAsync().ConfigureAwait(false);
+        var inventory = bot.Inventory!;
+        foreach (var item in inventory.Items.Where(item => item.ItemSlot >= InventoryConstants.EquippableSlotsCount || item.ItemSlot == InventoryConstants.ArmorSlot).ToList())
+        {
+            await bot.DestroyInventoryItemAsync(item).ConfigureAwait(false);
+        }
+
+        // The strength which the worn armor gives is gone as soon as it's taken off.
+        var worn = CreateArmor(Stats.Level, 1000);
+        worn.Definition!.BasePowerUpAttributes.Add(new Persistence.BasicModel.ItemBasePowerUpDefinition { TargetAttribute = Stats.TotalStrength, BaseValue = 50 });
+        Assert.That(await inventory.AddItemAsync(InventoryConstants.ArmorSlot, worn).ConfigureAwait(false), Is.True);
+        var other = CreateArmor(Stats.TotalStrength, (int)bot.Attributes![Stats.BaseStrength] + requiredStrength);
+        Assert.That(await inventory.AddItemAsync(other).ConfigureAwait(false), Is.True);
+        Assert.That(BotEquipmentHandler.CanWear(bot, other), Is.True);
+
+        var replaced = await BotEquipmentHandler.TryEquipAsync(bot, other, InventoryConstants.ArmorSlot).ConfigureAwait(false);
+
+        Assert.That(replaced, isChanged ? Is.EqualTo(new[] { worn }) : Is.Null);
+        Assert.That(inventory.GetItem(InventoryConstants.ArmorSlot), Is.SameAs(isChanged ? other : worn));
+
+        Item CreateArmor(AttributeDefinition attribute, int minimumValue)
+        {
+            var definition = new Persistence.BasicModel.ItemDefinition
+            {
+                Name = "Armor",
+                Group = 8,
+                Number = 500,
+                Width = 2,
+                Height = 2,
+                Durability = 50,
+                MaximumItemLevel = 15,
+                ItemSlot = scenario.Configuration.Items.First(item => item.Group == 8).ItemSlot,
+            };
+            definition.QualifiedCharacters.Add(bot.SelectedCharacter!.CharacterClass!);
+            definition.Requirements.Add(new Persistence.BasicModel.AttributeRequirement { Attribute = attribute, MinimumValue = minimumValue });
+            return new Persistence.BasicModel.Item { Definition = definition, Durability = 50 };
         }
     }
 
