@@ -241,7 +241,7 @@
     <value>以后 /team 优先叫回他们，想换人就删好友。</value>
   </data>
   <data name="TeamHowTo" xml:space="preserve">
-    <value>他们跟着你走。/bc 血色城堡，/ds 恶魔广场，/team off 解散。</value>
+    <value>他们跟着你走。/team status 看等级和加点，/bc 血色城堡，/ds 恶魔广场，/team off 解散。</value>
   </data>
   <data name="TeamDismissed" xml:space="preserve">
     <value>小队解散了，电脑队友已经离开。</value>
@@ -250,7 +250,7 @@
     <value>你的队伍里没有用 /team 叫来的电脑队友。</value>
   </data>
   <data name="TeamUsageFormat" xml:space="preserve">
-    <value>输入 /team 叫满一队，/team 1 到 /team {0} 指定人数，/team off 让他们离开。</value>
+    <value>输入 /team 叫满一队，/team 1 到 /team {0} 指定人数，/team status 看他们的等级和加点，/team off 让他们离开。</value>
   </data>
   <data name="TeamPlayerIsBusy" xml:space="preserve">
     <value>活动中或死亡时不能组小队。</value>
@@ -1392,6 +1392,12 @@
   </data>
   <data name="LookNothingIsEquippedFormat" xml:space="preserve">
     <value>{0} 身上没有装备。</value>
+  </data>
+  <data name="CharacterStatsFormat" xml:space="preserve">
+    <value>{0}：{1}，{2} 级，力量 {3}，敏捷 {4}，体力 {5}，智力 {6}。</value>
+  </data>
+  <data name="CharacterStatsWithLeadershipFormat" xml:space="preserve">
+    <value>{0}：{1}，{2} 级，力量 {3}，敏捷 {4}，体力 {5}，智力 {6}，统率 {7}。</value>
   </data>
   <data name="NotEnoughMoneyToWarp" xml:space="preserve">
     <value>传送需要 {0} 金币。</value>

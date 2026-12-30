@@ -1469,7 +1469,7 @@ Extensões de inventário: {18}</value>
     <value>Serão os primeiros a vir quando os chamar. Para receber outro, apague um da sua lista de amigos.</value>
   </data>
   <data name="TeamHowTo" xml:space="preserve">
-    <value>Eles seguem-no por todo o lado. /bc leva-os ao Blood Castle, /ds ao Devil Square, /team off dispensa-os.</value>
+    <value>Eles seguem-no por todo o lado. /team status mostra os seus níveis e atributos, /bc leva-os ao Blood Castle, /ds ao Devil Square, /team off dispensa-os.</value>
   </data>
   <data name="TeamDismissed" xml:space="preserve">
     <value>A sua equipa segue novamente o seu caminho.</value>
@@ -1478,7 +1478,7 @@ Extensões de inventário: {18}</value>
     <value>Não há bots na sua equipa.</value>
   </data>
   <data name="TeamUsageFormat" xml:space="preserve">
-    <value>Use /team para encher o seu grupo com bots, /team 1 a /team {0} para um certo número, ou /team off para os dispensar.</value>
+    <value>Use /team para encher o seu grupo com bots, /team 1 a /team {0} para um certo número, /team status para ver os seus níveis e atributos, ou /team off para os dispensar.</value>
   </data>
   <data name="TeamPlayerIsBusy" xml:space="preserve">
     <value>Não pode formar uma equipa durante um evento ou enquanto está morto.</value>
@@ -1548,6 +1548,12 @@ Extensões de inventário: {18}</value>
   </data>
   <data name="LookNothingIsEquippedFormat" xml:space="preserve">
     <value>{0} não tem nada equipado.</value>
+  </data>
+  <data name="CharacterStatsFormat" xml:space="preserve">
+    <value>{0}: {1}, nível {2}, força {3}, agilidade {4}, vitalidade {5}, energia {6}.</value>
+  </data>
+  <data name="CharacterStatsWithLeadershipFormat" xml:space="preserve">
+    <value>{0}: {1}, nível {2}, força {3}, agilidade {4}, vitalidade {5}, energia {6}, comando {7}.</value>
   </data>
   <data name="NotEnoughMoneyToWarp" xml:space="preserve">
     <value>Você precisa de {0} zen para usar este warp.</value>

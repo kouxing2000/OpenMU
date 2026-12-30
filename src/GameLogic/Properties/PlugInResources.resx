@@ -2860,7 +2860,7 @@
     <value>Team chat command</value>
   </data>
   <data name="TeamChatCommandPlugIn_Description" xml:space="preserve">
-    <value>Handles the chat command '/team [bots]'. Fills the party of the player with bots of a similar level, which follow the player everywhere, also into events. '/team off' sends them away.</value>
+    <value>Handles the chat command '/team [bots]'. Fills the party of the player with bots of a similar level, which follow the player everywhere, also into events. '/team status' shows the levels and stats of the party members, '/team off' sends the bots away.</value>
   </data>
   <data name="BloodCastleChatCommandPlugIn_Name" xml:space="preserve">
     <value>Blood Castle chat command</value>
@@ -2935,7 +2935,7 @@
     <value>Jewel of Extension Consume Handler</value>
   </data>
   <data name="LookChatCommandPlugIn_Description" xml:space="preserve">
-    <value>Handles the chat command '/look [character]'. Shows the equipment of another player, by default of the nearest one.</value>
+    <value>Handles the chat command '/look [character]'. Shows the equipment, the level and the stats of another player, by default of the nearest one.</value>
   </data>
   <data name="LookChatCommandPlugIn_Name" xml:space="preserve">
     <value>Look chat command</value>

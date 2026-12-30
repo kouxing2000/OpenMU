@@ -5,12 +5,14 @@
 namespace MUnique.OpenMU.Tests;
 
 using System.Threading;
+using Moq;
 using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.Bots;
 using MUnique.OpenMU.GameLogic.Offline;
 using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
+using MUnique.OpenMU.GameLogic.Views;
 using MUnique.OpenMU.Pathfinding;
 
 /// <summary>
@@ -46,6 +48,34 @@ internal class BotTeamTest
             Assert.That(bots.Select(bot => bot.Party), Is.All.Null);
             Assert.That(bots.Select(bot => bot.IsTeamMember), Is.All.False);
         });
+    }
+
+    /// <summary>
+    /// Tests that the player sees the level and the stats of each member of the team, but not its own ones, and that the
+    /// command doesn't call anybody.
+    /// </summary>
+    [Test]
+    public async ValueTask StatusShowsLevelsAndStatsAsync()
+    {
+        var (_, bots, player) = await CreateAsync(10, 100, 200).ConfigureAwait(false);
+        var command = new TeamChatCommandPlugIn();
+        await command.HandleCommandAsync(player, "/team status").ConfigureAwait(false);
+        Assert.That(bots.Select(bot => bot.Party), Is.All.Null);
+
+        var team = (await BotTeamHandler.FormAsync(player, 2).ConfigureAwait(false)).Members;
+        var messages = Mock.Get(player.ViewPlugIns.GetPlugIn<IShowMessagePlugIn>()!);
+        messages.Invocations.Clear();
+        await command.HandleCommandAsync(player, "/team status").ConfigureAwait(false);
+
+        var texts = messages.Invocations.Select(invocation => (string)invocation.Arguments[0]).ToList();
+        TestContext.Out.WriteLine(string.Join(Environment.NewLine, texts));
+        Assert.That(texts, Has.Count.EqualTo(2));
+        for (var i = 0; i < team.Count; i++)
+        {
+            Assert.That(texts[i], Does.StartWith(team[i].Name).And.Contains($"level {team[i].Level}").And.Contains($"strength {team[i].Attributes![Stats.BaseStrength]}"));
+        }
+
+        Assert.That(player.Party!.PartyList, Has.Count.EqualTo(3));
     }
 
     /// <summary>

@@ -305,9 +305,10 @@ the usual one.
 ## Looking at the equipment of others
 
 With the chat command `/look`, a player sees what the nearest other player wears, with all
-levels and options. `/look <character>` shows the equipment of somebody who is anywhere on the
-same game server. It's allowed for everybody. To keep the equipment of your players private,
-deactivate the plugin *Look chat command*.
+levels and options. A chat message adds the class, the level and the spent stat points.
+`/look <character>` does the same for somebody who is anywhere on the same game server. It's
+allowed for everybody. To keep the equipment and the stats of your players private, deactivate
+the plugin *Look chat command*.
 
 The window is opened by the packet
 [PlayerEquipmentExtended](https://github.com/MUnique/OpenMU/tree/master/docs/Packets), which the

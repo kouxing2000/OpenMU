@@ -4,10 +4,13 @@
 
 namespace MUnique.OpenMU.Tests;
 
+using System.Globalization;
 using System.IO;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.GameLogic;
+using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
 using MUnique.OpenMU.GameLogic.Views;
 using MUnique.OpenMU.GameLogic.Views.Inventory;
@@ -75,6 +78,35 @@ internal class LookChatCommandTest
 
         GetView<IShowPlayerEquipmentPlugIn>(player).VerifyNoOtherCalls();
         GetView<IShowMessagePlugIn>(player).Verify(view => view.ShowMessageAsync(It.Is<string>(text => text.Contains(message, StringComparison.InvariantCultureIgnoreCase)), It.IsAny<MessageType>()), Times.Once);
+    }
+
+    /// <summary>
+    /// Tests that the class, the level and the spent stat points of the other player are shown as well, in the
+    /// language of the player who asked.
+    /// </summary>
+    /// <param name="language">The language.</param>
+    /// <param name="leadership">The leadership, which only the Dark Lord has.</param>
+    /// <param name="message">The expected message.</param>
+    [TestCase("en", 0, "Other: Lord, level 185, strength 54, agility 812, vitality 120, energy 90.")]
+    [TestCase("en", 300, "Other: Lord, level 185, strength 54, agility 812, vitality 120, energy 90, command 300.")]
+    [TestCase("zh-CN", 0, "Other：圣导师，185 级，力量 54，敏捷 812，体力 120，智力 90。")]
+    [TestCase("zh-CN", 300, "Other：圣导师，185 级，力量 54，敏捷 812，体力 120，智力 90，统率 300。")]
+    public async ValueTask LevelAndStatsAreShownAsync(string language, int leadership, string message)
+    {
+        var (environment, player) = await CreateAsync().ConfigureAwait(false);
+        player.Culture = new CultureInfo(language);
+        var other = await AddEquippedPlayerAsync(environment, "Other", new Point(101, 100)).ConfigureAwait(false);
+        other.SelectedCharacter!.CharacterClass!.Name = "Lord||zh-CN=圣导师";
+        foreach (var (stat, value) in new[] { (Stats.Level, 185), (Stats.BaseStrength, 54), (Stats.BaseAgility, 812), (Stats.BaseVitality, 120), (Stats.BaseEnergy, 90) })
+        {
+            other.Attributes!.SetStatAttribute(stat, value);
+        }
+
+        other.Attributes!.AddElement(new SimpleElement(leadership, AggregateType.AddRaw), Stats.BaseLeadership);
+
+        await new LookChatCommandPlugIn().HandleCommandAsync(player, "/look Other").ConfigureAwait(false);
+
+        GetView<IShowMessagePlugIn>(player).Verify(view => view.ShowMessageAsync(message, MessageType.BlueNormal), Times.Once);
     }
 
     /// <summary>

@@ -478,6 +478,8 @@ the own party with them:
 
 - **`/team`** fills the party (five players by default). `/team 1` to `/team 4` choose
   the number of bots. A second call fills it up again.
+- **`/team status`** shows the class, the level and the spent stat points of each other member of
+  the party. It doesn't call any bots.
 - **`/team off`** sends them away.
 
 First of all, the team gets an elf who invests in energy, because she heals and strengthens

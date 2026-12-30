@@ -2315,7 +2315,7 @@
     <value>小队聊天命令</value>
   </data>
   <data name="TeamChatCommandPlugIn_Description" xml:space="preserve">
-    <value>处理聊天命令 /team [人数]：用等级相近的电脑玩家补满玩家的队伍，他们一直跟着玩家，也会跟进活动。/team off 让他们离开。</value>
+    <value>处理聊天命令 /team [人数]：用等级相近的电脑玩家补满玩家的队伍，他们一直跟着玩家，也会跟进活动。/team status 显示队员的等级和加点，/team off 让他们离开。</value>
   </data>
   <data name="BloodCastleChatCommandPlugIn_Name" xml:space="preserve">
     <value>血色城堡聊天命令</value>
@@ -2402,7 +2402,7 @@
     <value>刷新卓越属性宝石使用</value>
   </data>
   <data name="LookChatCommandPlugIn_Description" xml:space="preserve">
-    <value>处理聊天命令“/look [角色名]”。显示另一个玩家身上的装备，不写名字就是离得最近的那个。</value>
+    <value>处理聊天命令“/look [角色名]”。显示另一个玩家身上的装备、等级和加点，不写名字就是离得最近的那个。</value>
   </data>
   <data name="LookChatCommandPlugIn_Name" xml:space="preserve">
     <value>查看装备聊天命令</value>

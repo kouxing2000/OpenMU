@@ -1469,7 +1469,7 @@ Inventory Extensions: {18}</value>
     <value>They come first at your next calls. To get somebody else, delete one from your friend list.</value>
   </data>
   <data name="TeamHowTo" xml:space="preserve">
-    <value>They follow you everywhere. /bc takes them into Blood Castle, /ds into Devil Square, /team off sends them away.</value>
+    <value>They follow you everywhere. /team status shows their levels and stats, /bc takes them into Blood Castle, /ds into Devil Square, /team off sends them away.</value>
   </data>
   <data name="TeamDismissed" xml:space="preserve">
     <value>Your team is on its own way again.</value>
@@ -1478,7 +1478,7 @@ Inventory Extensions: {18}</value>
     <value>There are no bots in your team.</value>
   </data>
   <data name="TeamUsageFormat" xml:space="preserve">
-    <value>Use /team to fill your party with bots, /team 1 to /team {0} for a certain number, or /team off to send them away.</value>
+    <value>Use /team to fill your party with bots, /team 1 to /team {0} for a certain number, /team status to see their levels and stats, or /team off to send them away.</value>
   </data>
   <data name="TeamPlayerIsBusy" xml:space="preserve">
     <value>You can't form a team during an event or while you're dead.</value>
@@ -1548,6 +1548,12 @@ Inventory Extensions: {18}</value>
   </data>
   <data name="LookNothingIsEquippedFormat" xml:space="preserve">
     <value>{0} wears nothing.</value>
+  </data>
+  <data name="CharacterStatsFormat" xml:space="preserve">
+    <value>{0}: {1}, level {2}, strength {3}, agility {4}, vitality {5}, energy {6}.</value>
+  </data>
+  <data name="CharacterStatsWithLeadershipFormat" xml:space="preserve">
+    <value>{0}: {1}, level {2}, strength {3}, agility {4}, vitality {5}, energy {6}, command {7}.</value>
   </data>
   <data name="NotEnoughMoneyToWarp" xml:space="preserve">
     <value>You need {0} zen in order to warp.</value>

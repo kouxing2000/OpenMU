@@ -4205,7 +4205,7 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to They follow you everywhere. /bc takes them into Blood Castle, /ds into Devil Square, /team off sends them away..
+        ///   Looks up a localized string similar to They follow you everywhere. /team status shows their levels and stats, /bc takes them into Blood Castle, /ds into Devil Square, /team off sends them away..
         /// </summary>
         public static string TeamHowTo {
             get {
@@ -4232,7 +4232,7 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Use /team to fill your party with bots, /team 1 to /team {0} for a certain number, or /team off to send them away..
+        ///   Looks up a localized string similar to Use /team to fill your party with bots, /team 1 to /team {0} for a certain number, /team status to see their levels and stats, or /team off to send them away..
         /// </summary>
         public static string TeamUsageFormat {
             get {
@@ -4444,6 +4444,24 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         public static string LookNothingIsEquippedFormat {
             get {
                 return ResourceManager.GetString("LookNothingIsEquippedFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to {0}: {1}, level {2}, strength {3}, agility {4}, vitality {5}, energy {6}..
+        /// </summary>
+        public static string CharacterStatsFormat {
+            get {
+                return ResourceManager.GetString("CharacterStatsFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to {0}: {1}, level {2}, strength {3}, agility {4}, vitality {5}, energy {6}, command {7}..
+        /// </summary>
+        public static string CharacterStatsWithLeadershipFormat {
+            get {
+                return ResourceManager.GetString("CharacterStatsWithLeadershipFormat", resourceCulture);
             }
         }
 

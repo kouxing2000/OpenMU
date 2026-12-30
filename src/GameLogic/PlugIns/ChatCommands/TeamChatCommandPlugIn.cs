@@ -30,6 +30,12 @@ public class TeamChatCommandPlugIn : ChatCommandPlugInBase<TeamChatCommandArgs>
     /// <inheritdoc/>
     protected override async ValueTask DoHandleCommandAsync(Player player, TeamChatCommandArgs arguments)
     {
+        if (string.Equals(arguments.Bots, "status", StringComparison.OrdinalIgnoreCase))
+        {
+            await ShowStatusAsync(player).ConfigureAwait(false);
+            return;
+        }
+
         RegularTeamAtLoginPlugIn.Cancel(player);
         if (string.Equals(arguments.Bots, "off", StringComparison.OrdinalIgnoreCase))
         {
@@ -83,6 +89,21 @@ public class TeamChatCommandPlugIn : ChatCommandPlugInBase<TeamChatCommandArgs>
 
                 await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamHowTo)).ConfigureAwait(false);
                 break;
+        }
+    }
+
+    private static async ValueTask ShowStatusAsync(Player player)
+    {
+        var members = player.Party?.PartyList.OfType<Player>().Where(member => member != player).ToList() ?? [];
+        if (members.Count == 0)
+        {
+            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamNone)).ConfigureAwait(false);
+            return;
+        }
+
+        foreach (var member in members)
+        {
+            await player.ShowCharacterStatsAsync(member).ConfigureAwait(false);
         }
     }
 }

@@ -10,7 +10,7 @@ namespace MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.Arguments;
 public class TeamChatCommandArgs : ArgumentsBase
 {
     /// <summary>
-    /// Gets or sets the number of bots, or "off" to dismiss them.
+    /// Gets or sets the number of bots, "status" to see the levels and stats of the party members, or "off" to dismiss the bots.
     /// </summary>
     [Argument("bots", false)]
     public string? Bots { get; set; }
