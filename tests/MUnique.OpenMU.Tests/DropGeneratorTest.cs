@@ -11,6 +11,7 @@ using MUnique.OpenMU.DataModel.Configuration.Items;
 using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.Attributes;
+using MUnique.OpenMU.GameLogic.Drops;
 using BasicModel = MUnique.OpenMU.Persistence.BasicModel;
 
 /// <summary>
@@ -393,6 +394,22 @@ public class DropGeneratorTest
     }
 
     /// <summary>
+    /// Tests that a set whose options are added randomly with a chance of 0 never drops, even though its parts have a bonus option.
+    /// </summary>
+    [Test]
+    public async ValueTask TestAncientDropSkipsSetsWithoutChanceAsync()
+    {
+        var itemOfBothSets = this.CreateItemDefinition(13, 8, 100);
+        AddAncientSet(itemOfBothSets, true, true);
+        var droppingSet = AddAncientSet(itemOfBothSets, true);
+
+        var item = await this.GenerateSpecialMapDropAsync(SpecialItemType.Ancient, itemOfBothSets).ConfigureAwait(false);
+
+        Assert.That(itemOfBothSets.PossibleItemSetGroups.Select(DropRules.IsDroppableAncientSet), Is.EqualTo(new[] { false, true }));
+        Assert.That(item!.ItemSetGroups.Single(), Is.SameAs(droppingSet));
+    }
+
+    /// <summary>
     /// Tests that ExcellentItemDropLevelDelta property exists and has correct default.
     /// </summary>
     [Test]
@@ -486,9 +503,9 @@ public class DropGeneratorTest
         Assert.That(item.SocketCount, Is.EqualTo(0));
     }
 
-    private static ItemOfItemSet AddAncientSet(ItemDefinition definition, bool hasBonusOption)
+    private static ItemOfItemSet AddAncientSet(ItemDefinition definition, bool hasBonusOption, bool neverDrops = false)
     {
-        var options = new BasicModel.ItemOptionDefinition { Id = Guid.NewGuid() };
+        var options = new BasicModel.ItemOptionDefinition { Id = Guid.NewGuid(), AddsRandomly = neverDrops };
         options.PossibleOptions.Add(new BasicModel.IncreasableItemOption { Id = Guid.NewGuid(), OptionType = ItemOptionTypes.AncientOption });
         var itemOfSet = new BasicModel.ItemOfItemSet { Id = Guid.NewGuid(), AncientSetDiscriminator = 1, ItemDefinition = definition };
         if (hasBonusOption)

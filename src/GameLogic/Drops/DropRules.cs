@@ -122,8 +122,11 @@ internal static class DropRules
     /// <param name="itemSet">The item set.</param>
     /// <returns><c>true</c>, if it's an ancient set which drops.</returns>
     /// <remarks>
-    /// The parts of the original sets have a bonus option, e.g. +5 vitality. The sets without it are only made with the Jewel of Ancients.
+    /// The parts of the sets which drop have a bonus option, e.g. +5 vitality. A set whose options are added randomly with a chance of 0
+    /// doesn't drop even with it. Such a set is only made with the Jewel of Ancients.
     /// </remarks>
     public static bool IsDroppableAncientSet(ItemSetGroup itemSet)
-        => HasAncientOption(itemSet) && itemSet.Items.Any(part => part.BonusOption is not null);
+        => HasAncientOption(itemSet)
+           && itemSet.Options is not { AddsRandomly: true, AddChance: <= 0 }
+           && itemSet.Items.Any(part => part.BonusOption is not null);
 }
