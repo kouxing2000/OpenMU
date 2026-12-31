@@ -47,6 +47,12 @@ public class TeamChatCommandPlugIn : ChatCommandPlugInBase<TeamChatCommandArgs>
         }
 
         var maximum = player.GameContext.Configuration.MaximumPartySize - 1;
+        if (string.Equals(arguments.Bots, "swap", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(arguments.LeavingName))
+        {
+            await SwapAsync(player, arguments.LeavingName, arguments.ClassName).ConfigureAwait(false);
+            return;
+        }
+
         int? count = null;
         if (!string.IsNullOrWhiteSpace(arguments.Bots))
         {
@@ -62,33 +68,60 @@ public class TeamChatCommandPlugIn : ChatCommandPlugInBase<TeamChatCommandArgs>
         }
 
         var result = await BotTeamHandler.FormAsync(player, count).ConfigureAwait(false);
-        switch (result.Status)
+        if (GetProblem(result.Status) is { } problem)
         {
-            case BotTeamStatus.PlayerIsBusy:
-                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamPlayerIsBusy)).ConfigureAwait(false);
-                break;
-            case BotTeamStatus.PlayerIsNotPartyMaster:
-                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamNotPartyMaster)).ConfigureAwait(false);
-                break;
-            case BotTeamStatus.PartyIsFull:
-                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamPartyIsFull)).ConfigureAwait(false);
-                break;
-            case BotTeamStatus.NobodyIsFree:
-                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamNobodyIsFree)).ConfigureAwait(false);
-                break;
-            default:
-                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamFormedFormat), string.Join(", ", result.Members.Select(member => $"{member.Name} {member.Level}"))).ConfigureAwait(false);
-                if (result.NewRegulars.Count > 0)
-                {
-                    await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamRegularsFormat), string.Join(", ", result.NewRegulars.Select(member => member.Name))).ConfigureAwait(false);
-                    var howTo = player.GameContext.PlugInManager.IsPlugInActive(typeof(RegularTeamAtLoginPlugIn))
-                        ? nameof(PlayerMessage.TeamRegularsAtLogin)
-                        : nameof(PlayerMessage.TeamRegularsHowTo);
-                    await player.ShowLocalizedBlueMessageAsync(howTo).ConfigureAwait(false);
-                }
+            await player.ShowLocalizedBlueMessageAsync(problem).ConfigureAwait(false);
+            return;
+        }
 
-                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamHowTo)).ConfigureAwait(false);
-                break;
+        await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamFormedFormat), string.Join(", ", result.Members.Select(member => $"{member.Name} {member.Level}"))).ConfigureAwait(false);
+        if (result.NewRegulars.Count > 0)
+        {
+            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamRegularsFormat), string.Join(", ", result.NewRegulars.Select(member => member.Name))).ConfigureAwait(false);
+            var howTo = player.GameContext.PlugInManager.IsPlugInActive(typeof(RegularTeamAtLoginPlugIn))
+                ? nameof(PlayerMessage.TeamRegularsAtLogin)
+                : nameof(PlayerMessage.TeamRegularsHowTo);
+            await player.ShowLocalizedBlueMessageAsync(howTo).ConfigureAwait(false);
+        }
+
+        await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamHowTo)).ConfigureAwait(false);
+    }
+
+    private static string? GetProblem(BotTeamStatus status) => status switch
+    {
+        BotTeamStatus.PlayerIsBusy => nameof(PlayerMessage.TeamPlayerIsBusy),
+        BotTeamStatus.PlayerIsNotPartyMaster => nameof(PlayerMessage.TeamNotPartyMaster),
+        BotTeamStatus.PartyIsFull => nameof(PlayerMessage.TeamPartyIsFull),
+        BotTeamStatus.NobodyIsFree => nameof(PlayerMessage.TeamNobodyIsFree),
+        _ => null,
+    };
+
+    private static async ValueTask SwapAsync(Player player, string leavingName, string? className)
+    {
+        byte? line = null;
+        if (!string.IsNullOrWhiteSpace(className))
+        {
+            line = CharacterClassNames.Find(className);
+            if (line is null)
+            {
+                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamClassUnknownFormat), className, string.Join(", ", CharacterClassNames.GetAll(player.Culture))).ConfigureAwait(false);
+                return;
+            }
+        }
+
+        var result = await BotTeamHandler.SwapAsync(player, leavingName, line).ConfigureAwait(false);
+        if (result.Status == BotTeamStatus.NotInTeam)
+        {
+            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamMemberUnknownFormat), leavingName).ConfigureAwait(false);
+        }
+        else if (GetProblem(result.Status) is { } problem)
+        {
+            await player.ShowLocalizedBlueMessageAsync(problem).ConfigureAwait(false);
+        }
+        else
+        {
+            var bot = result.Members.Single();
+            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamSwappedFormat), leavingName, bot.Name, bot.Level).ConfigureAwait(false);
         }
     }
 

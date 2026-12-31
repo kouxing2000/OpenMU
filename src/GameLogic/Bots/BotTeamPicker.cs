@@ -8,13 +8,14 @@ using MUnique.OpenMU.GameLogic.Offline;
 
 /// <summary>
 /// Picks the bots for the team of a player: an elf who heals and strengthens the others, and then bots with a
-/// similar level, of the own camp, close to the player, and from different classes.
+/// similar level, of the own camp, and from different classes. Which classes come is random, but Magic Gladiators come
+/// last, because they fight like the wizards or the knights.
 /// </summary>
 internal static class BotTeamPicker
 {
     /// <summary>
     /// Bots whose level differs from the one of the player by the same number of these steps count as
-    /// equally strong, so that the distance decides between them. The steps are smaller for a weak player, to
+    /// equally strong, so that something else decides between them. The steps are smaller for a weak player, to
     /// whom a few levels matter more.
     /// </summary>
     private const int MaximumLevelStep = 30;
@@ -66,8 +67,11 @@ internal static class BotTeamPicker
     {
         var ownCamp = camps?.GetCamp(leader) ?? BotCamp.Ally;
         var levelStep = Math.Clamp(leader.Level / LevelStepDivisor, MinimumLevelStep, MaximumLevelStep);
-        var ranked = bots
+        var all = bots.ToList();
+        var roles = all.Select(GetRole).Distinct().OrderBy(_ => Rand.NextInt(0, int.MaxValue)).ToList();
+        var ranked = all
             .OrderBy(GetSteps)
+            .ThenBy(bot => roles.IndexOf(GetRole(bot)))
             .ThenBy(candidate => candidate.Bot is { } bot && ReferenceEquals(bot.CurrentMap, leader.CurrentMap) ? bot.GetDistanceTo(leader.Position) : double.MaxValue)
             .ThenBy(bot => Math.Abs(bot.Level - leader.Level))
             .ToList();
@@ -77,7 +81,7 @@ internal static class BotTeamPicker
         }
 
         var maximumSteps = GetSteps(ranked[Math.Min(count, ranked.Count) - 1]) + ToleratedLevelSteps;
-        var candidates = ranked.Where(bot => GetSteps(bot) <= maximumSteps).ToList();
+        var candidates = ranked.Where(bot => GetSteps(bot) <= maximumSteps && !bot.IsHealer && bot.BuildKey.Line != BotClassNumbers.MagicGladiatorNumber).ToList();
         var picked = new List<BotCandidate>();
         if (!members.OfType<OfflinePlayer>().Any(BotBuild.IsSupportElf)
             && !newMembers.Any(candidate => candidate.IsHealer)
@@ -88,20 +92,23 @@ internal static class BotTeamPicker
         }
 
         // First one of each class which is missing, then another build of the same classes.
-        AddDifferent(build => build.Line);
+        AddDifferent(BotBuild.GetRole);
         AddDifferent(build => build);
 
         // When there aren't enough different ones, anybody is welcome.
-        picked.AddRange(ranked.Except(picked).Take(count - picked.Count).ToList());
+        AddFirst(candidates);
+        AddFirst(ranked);
         return picked;
 
-        void AddDifferent<TKey>(Func<(byte Line, int Slot), TKey> getKey)
+        void AddFirst(List<BotCandidate> source) => picked.AddRange(source.Except(picked).Take(count - picked.Count).ToList());
+
+        void AddDifferent(Func<(byte Line, int Slot), (byte Line, int Slot)> getKey)
         {
             var keys = members.Select(BotBuild.GetBuildKey)
                 .Concat(newMembers.Concat(picked).Select(candidate => candidate.BuildKey))
                 .Select(getKey)
                 .ToHashSet();
-            foreach (var bot in candidates.Except(picked).Where(candidate => !candidate.IsHealer).ToList())
+            foreach (var bot in candidates.Except(picked).ToList())
             {
                 if (picked.Count < count && keys.Add(getKey(bot.BuildKey)))
                 {
@@ -109,6 +116,8 @@ internal static class BotTeamPicker
                 }
             }
         }
+
+        static (byte Line, int Slot) GetRole(BotCandidate bot) => BotBuild.GetRole(bot.BuildKey);
 
         int GetSteps(BotCandidate bot)
             => (Math.Abs(bot.Level - leader.Level) / levelStep) + (bot.Camp is { } camp && camp != ownCamp ? EnemyPenaltySteps : 0);

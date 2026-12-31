@@ -4187,7 +4187,7 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to They join you whenever you enter the game. To get somebody else, delete one from your friend list..
+        ///   Looks up a localized string similar to They join you whenever you enter the game. To get somebody else, use /team swap &lt;name&gt; &lt;class&gt;..
         /// </summary>
         public static string TeamRegularsAtLogin {
             get {
@@ -4196,7 +4196,7 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to They come first at your next calls. To get somebody else, delete one from your friend list..
+        ///   Looks up a localized string similar to They come first at your next calls. To get somebody else, use /team swap &lt;name&gt; &lt;class&gt;..
         /// </summary>
         public static string TeamRegularsHowTo {
             get {
@@ -4232,7 +4232,7 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Use /team to fill your party with bots, /team 1 to /team {0} for a certain number, /team status to see their levels and stats, or /team off to send them away..
+        ///   Looks up a localized string similar to Use /team to fill your party with bots, /team 1 to /team {0} for a certain number, /team status to see their levels and stats, /team swap &lt;name&gt; &lt;class&gt; to get another one, or /team off to send them away..
         /// </summary>
         public static string TeamUsageFormat {
             get {
@@ -4867,6 +4867,96 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         public static string StatName_Leadership {
             get {
                 return ResourceManager.GetString("StatName_Leadership", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} leaves you for good, and {1} (level {2}) comes instead..
+        /// </summary>
+        public static string TeamSwappedFormat {
+            get {
+                return ResourceManager.GetString("TeamSwappedFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to There is no bot called {0} in your team. /team status shows the names..
+        /// </summary>
+        public static string TeamMemberUnknownFormat {
+            get {
+                return ResourceManager.GetString("TeamMemberUnknownFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to There is no class called {0}. Use one of these: {1}..
+        /// </summary>
+        public static string TeamClassUnknownFormat {
+            get {
+                return ResourceManager.GetString("TeamClassUnknownFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to wizard,mage,dw,sm.
+        /// </summary>
+        public static string ClassName_DarkWizard {
+            get {
+                return ResourceManager.GetString("ClassName_DarkWizard", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to knight,dk,bk,bm.
+        /// </summary>
+        public static string ClassName_DarkKnight {
+            get {
+                return ResourceManager.GetString("ClassName_DarkKnight", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to elf,archer,fe,me.
+        /// </summary>
+        public static string ClassName_FairyElf {
+            get {
+                return ResourceManager.GetString("ClassName_FairyElf", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to gladiator,mg,dm.
+        /// </summary>
+        public static string ClassName_MagicGladiator {
+            get {
+                return ResourceManager.GetString("ClassName_MagicGladiator", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to lord,dl,le.
+        /// </summary>
+        public static string ClassName_DarkLord {
+            get {
+                return ResourceManager.GetString("ClassName_DarkLord", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to summoner,sum.
+        /// </summary>
+        public static string ClassName_Summoner {
+            get {
+                return ResourceManager.GetString("ClassName_Summoner", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to fighter,rf,fm.
+        /// </summary>
+        public static string ClassName_RageFighter {
+            get {
+                return ResourceManager.GetString("ClassName_RageFighter", resourceCulture);
             }
         }
     }

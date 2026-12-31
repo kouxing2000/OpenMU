@@ -7,6 +7,7 @@ namespace MUnique.OpenMU.GameLogic.Bots;
 using MUnique.OpenMU.GameLogic.Bots.Teammates;
 using MUnique.OpenMU.GameLogic.MuHelper;
 using MUnique.OpenMU.GameLogic.Offline;
+using MUnique.OpenMU.GameLogic.PlayerActions.Messenger;
 using Nito.AsyncEx;
 
 /// <summary>
@@ -15,6 +16,11 @@ using Nito.AsyncEx;
 /// </summary>
 internal static class BotTeamHandler
 {
+    /// <summary>
+    /// How many bots are asked to come instead of the one which leaves, until one of them comes.
+    /// </summary>
+    private const int MaximumSwapAttempts = 3;
+
     /// <summary>
     /// Two players must not get the same bot.
     /// </summary>
@@ -63,16 +69,7 @@ internal static class BotTeamHandler
         {
             // The regular team comes first. The regulars of other characters stay with them.
             var camps = BotCamps.Get(gameContext);
-            var population = BotPopulation.Get(gameContext);
-            var bots = (await BotGuildFounder.GetBotsAsync(gameContext).ConfigureAwait(false))
-                .Where(BotPartyHandler.IsAvailable)
-                .Select(bot => BotCandidate.Create(bot, camps))
-                .ToList();
-            if (population is not null)
-            {
-                bots.AddRange(await population.GetAbsentCandidatesAsync().ConfigureAwait(false));
-            }
-
+            var bots = await GetCandidatesAsync(gameContext, camps).ConfigureAwait(false);
             var picked = BotTeamPicker.Pick(leader, members, [], bots.Where(bot => bot.RegularLeaderName == leader.Name), camps, wanted);
             if (!onlyRegulars)
             {
@@ -81,13 +78,7 @@ internal static class BotTeamHandler
 
             foreach (var candidate in picked)
             {
-                var bot = candidate.Bot;
-                if (candidate.Entry is { } entry && population is not null)
-                {
-                    bot = await population.BringToAsync(entry, leader).ConfigureAwait(false);
-                }
-
-                if (bot is not null && await JoinAsync(leader, bot).ConfigureAwait(false))
+                if (await BringAsync(leader, candidate).ConfigureAwait(false) is { } bot)
                 {
                     team.Add(bot);
                     joined.Add(bot);
@@ -110,6 +101,70 @@ internal static class BotTeamHandler
             Joined = joined,
             NewRegulars = onlyRegulars ? [] : await BotRegularTeam.AddAsync(leader, team).ConfigureAwait(false),
         };
+    }
+
+    /// <summary>
+    /// Sends one bot away for good, and gets another one instead.
+    /// </summary>
+    /// <param name="leader">The player who leads the team.</param>
+    /// <param name="name">The name of the bot which should leave.</param>
+    /// <param name="line">The class of the new one, see <see cref="BotBuild.GetLine"/>; <c>null</c>, if it doesn't matter.</param>
+    /// <returns>The result. Nobody leaves unless there is somebody to come.</returns>
+    public static async ValueTask<BotTeamResult> SwapAsync(Player leader, string name, byte? line)
+    {
+        if (!leader.IsAlive
+            || leader.PlayerState.CurrentState != PlayerState.EnteredWorld
+            || leader.CurrentMiniGame is not null)
+        {
+            return new BotTeamResult(BotTeamStatus.PlayerIsBusy, []);
+        }
+
+        using var asyncLock = await Lock.LockAsync().ConfigureAwait(false);
+        if (leader.Party is { } ownParty && !Equals(ownParty.PartyMaster, leader))
+        {
+            return new BotTeamResult(BotTeamStatus.PlayerIsNotPartyMaster, []);
+        }
+
+        var members = leader.Party?.PartyList.OfType<Player>().ToList() ?? [];
+        if (members.OfType<OfflinePlayer>().FirstOrDefault(bot => IsBot(bot) && string.Equals(bot.Name, name, StringComparison.OrdinalIgnoreCase)) is not { } leaving)
+        {
+            return new BotTeamResult(BotTeamStatus.NotInTeam, []);
+        }
+
+        members.Remove(leaving);
+        var camps = BotCamps.Get(leader.GameContext);
+        var candidates = (await GetCandidatesAsync(leader.GameContext, camps).ConfigureAwait(false))
+            .Where(bot => bot.RegularLeaderName is null
+                          && bot.FormerRegularLeaderName != leader.Name
+                          && bot.Name != leaving.Name
+                          && (line is null || bot.BuildKey.Line == line));
+        var picked = BotTeamPicker.Pick(leader, members, [], candidates, camps, MaximumSwapAttempts);
+        if (picked.Count == 0)
+        {
+            return new BotTeamResult(BotTeamStatus.NobodyIsFree, []);
+        }
+
+        leaving.IsTeamMember = false;
+        await leader.Party!.KickMySelfAsync(leaving).ConfigureAwait(false);
+        if (leaving.RegularLeaderName == leader.Name)
+        {
+            await new DeleteFriendAction().DeleteFriendAsync(leader, leaving.Name).ConfigureAwait(false);
+        }
+
+        foreach (var candidate in picked)
+        {
+            if (await BringAsync(leader, candidate).ConfigureAwait(false) is { } bot)
+            {
+                leader.Logger.LogInformation("'{Player}' swapped {Leaving} for {Joined} ({Level}).", leader.Name, leaving.Name, bot.Name, bot.Level);
+                return new BotTeamResult(BotTeamStatus.Success, [bot])
+                {
+                    Joined = [bot],
+                    NewRegulars = await BotRegularTeam.AddAsync(leader, [bot]).ConfigureAwait(false),
+                };
+            }
+        }
+
+        return new BotTeamResult(BotTeamStatus.NobodyIsFree, []);
     }
 
     /// <summary>
@@ -136,6 +191,37 @@ internal static class BotTeamHandler
     }
 
     private static bool IsBot(OfflinePlayer player) => player.Account?.IsBot == true;
+
+    /// <summary>
+    /// Gets everybody who has time, also the ones which aren't in the game at the moment.
+    /// </summary>
+    private static async ValueTask<List<BotCandidate>> GetCandidatesAsync(IGameContext gameContext, BotCamps? camps)
+    {
+        var candidates = (await BotGuildFounder.GetBotsAsync(gameContext).ConfigureAwait(false))
+            .Where(BotPartyHandler.IsAvailable)
+            .Select(bot => BotCandidate.Create(bot, camps))
+            .ToList();
+        if (BotPopulation.Get(gameContext) is { } population)
+        {
+            candidates.AddRange(await population.GetAbsentCandidatesAsync().ConfigureAwait(false));
+        }
+
+        return candidates;
+    }
+
+    /// <summary>
+    /// Brings the candidate into the party of the player, and into the game before, if it's not there.
+    /// </summary>
+    private static async ValueTask<OfflinePlayer?> BringAsync(Player leader, BotCandidate candidate)
+    {
+        var bot = candidate.Bot;
+        if (candidate.Entry is { } entry && BotPopulation.Get(leader.GameContext) is { } population)
+        {
+            bot = await population.BringToAsync(entry, leader).ConfigureAwait(false);
+        }
+
+        return bot is not null && await JoinAsync(leader, bot).ConfigureAwait(false) ? bot : null;
+    }
 
     private static async ValueTask<bool> JoinAsync(Player leader, OfflinePlayer bot)
     {

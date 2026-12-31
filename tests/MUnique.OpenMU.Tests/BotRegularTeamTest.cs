@@ -7,6 +7,7 @@ namespace MUnique.OpenMU.Tests;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.Bots;
+using MUnique.OpenMU.GameLogic.Offline;
 using MUnique.OpenMU.GameLogic.PlayerActions.Messenger;
 using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
@@ -95,6 +96,63 @@ internal class BotRegularTeamTest
         Assert.That(next.Members, Is.SupersetOf(first.Members.Take(3)).And.Exactly(4).Items);
         Assert.That(next.Members, Does.Not.Contain(deleted));
         Assert.That(next.NewRegulars, Has.Count.EqualTo(1));
+    }
+
+    /// <summary>
+    /// Tests that the command swaps one regular for somebody of the wanted class, who then belongs to the regular team.
+    /// </summary>
+    [Test]
+    public async ValueTask CommandSwapsARegularAsync()
+    {
+        await using var scenario = await CreateScenarioAsync(30).ConfigureAwait(false);
+        var (_, bots) = await CreateCompanionsAsync(scenario).ConfigureAwait(false);
+        var player = scenario.Player;
+        var team = (await BotTeamHandler.FormAsync(player, 3).ConfigureAwait(false)).Members;
+        var leaving = team[^1];
+        var line = bots.Except(team).Select(GetLine).First(line => team.All(bot => GetLine(bot) != line));
+        var className = new[] { "wizard", "剑士", "精灵", "魔剑士", "圣导师", "召唤术士", "rf" }.Single(name => CharacterClassNames.Find(name) == line);
+
+        await new TeamChatCommandPlugIn().HandleCommandAsync(player, $"/team swap {leaving.Name} {className}").ConfigureAwait(false);
+
+        var swapped = player.Party!.PartyList.OfType<OfflinePlayer>().ToList();
+        Assert.That(swapped, Is.SupersetOf(team.Take(2)).And.Exactly(3).Items);
+        Assert.That(swapped, Does.Not.Contain(leaving));
+        var joined = swapped.Except(team).Single();
+        Assert.That(GetLine(joined), Is.EqualTo(line));
+        Assert.That(joined.RegularLeaderName, Is.EqualTo(player.Name));
+        Assert.That(leaving.Party, Is.Null);
+        Assert.That(leaving.IsTeamMember, Is.False);
+        Assert.That(await BotRegularTeam.FindLeaderNameAsync(scenario.GameContext, joined.SelectedCharacter!.Id).ConfigureAwait(false), Is.EqualTo(player.Name));
+        Assert.That(await BotRegularTeam.FindLeaderNameAsync(scenario.GameContext, leaving.SelectedCharacter!.Id).ConfigureAwait(false), Is.Null);
+
+        await BotTeamHandler.DismissAsync(player).ConfigureAwait(false);
+        Assert.That((await BotTeamHandler.FormAsync(player, 3).ConfigureAwait(false)).Members, Is.EquivalentTo(swapped));
+
+        static byte GetLine(OfflinePlayer bot) => BotBuild.GetLine(bot.SelectedCharacter!.CharacterClass!);
+    }
+
+    /// <summary>
+    /// Tests that nobody leaves when nobody can come instead, or when the player made a mistake.
+    /// </summary>
+    [Test]
+    public async ValueTask NobodyLeavesWithoutReplacementAsync()
+    {
+        await using var scenario = await CreateScenarioAsync(30).ConfigureAwait(false);
+        var (_, bots) = await CreateCompanionsAsync(scenario).ConfigureAwait(false);
+        var player = scenario.Player;
+        var team = (await BotTeamHandler.FormAsync(player, 3).ConfigureAwait(false)).Members;
+        var name = team[^1].Name;
+
+        Assert.That((await BotTeamHandler.SwapAsync(player, "Nobody", null).ConfigureAwait(false)).Status, Is.EqualTo(BotTeamStatus.NotInTeam));
+        await new TeamChatCommandPlugIn().HandleCommandAsync(player, $"/team swap {name} Dragon").ConfigureAwait(false);
+        foreach (var bot in bots.Except(team))
+        {
+            bot.RegularLeaderName = "Somebody";
+        }
+
+        Assert.That((await BotTeamHandler.SwapAsync(player, name, null).ConfigureAwait(false)).Status, Is.EqualTo(BotTeamStatus.NobodyIsFree));
+        Assert.That(player.Party!.PartyList.OfType<OfflinePlayer>(), Is.EquivalentTo(team));
+        Assert.That(team.Select(bot => bot.RegularLeaderName), Is.All.EqualTo(player.Name));
     }
 
     /// <summary>

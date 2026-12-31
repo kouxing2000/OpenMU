@@ -482,14 +482,18 @@ the own party with them:
   the number of bots. A second call fills it up again.
 - **`/team status`** shows the class, the level and the spent stat points of each other member of
   the party. It doesn't call any bots.
+- **`/team swap Name knight`** sends one of them away for good and gets another one of this class. Without a class,
+  one comes which the team doesn't have. Nobody leaves unless there is somebody to come.
 - **`/team off`** sends them away.
 
 First of all, the team gets an elf who invests in energy, because she heals and strengthens
 the others - the one with the most similar level, even if it's far away. The other bots
-have a similar level (in steps of 10 to 30, a fifth of the player's level), and among
-those the closest ones are taken, but the ones of the enemy camp only when nobody else
-fits. One of each class which is missing comes first, then another build of the same
-class, as far as there are some within one more of these steps.
+have a similar level (in steps of 3 to 30, a fifth of the player's level), but the ones of
+the enemy camp only come when nobody else fits. One of each class which is missing comes
+first, then another build of the same class, as far as there are some within one more of
+these steps. Which of the missing classes come is random. An archer elf counts as another
+class than the elf who heals. Magic Gladiators come last, because they fight like the
+knights or the wizards.
 
 The bots leave the low levels behind quickly, so a player with a new character may find
 nobody of a similar level. That's what the companions are for (see `Companions up to

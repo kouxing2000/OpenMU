@@ -16,6 +16,8 @@ internal static class BotBuild
 {
     private const int SupportElfVariant = 1;
 
+    private const int EnergyGladiatorVariant = 1;
+
     /// <summary>
     /// Gets the stable build variant for a character name.
     /// </summary>
@@ -98,6 +100,19 @@ internal static class BotBuild
             _ => characterClass.Number,
         };
     }
+
+    /// <summary>
+    /// Gets what a build is in a team, usually its class. An elf who heals and one who shoots have nothing in common.
+    /// A Magic Gladiator who spends its points for energy casts spells with a staff, so a player takes it for another wizard.
+    /// </summary>
+    /// <param name="build">The build key.</param>
+    internal static (byte Line, int Slot) GetRole((byte Line, int Slot) build)
+        => build switch
+        {
+            { Line: BotClassNumbers.FairyElfNumber, Slot: SupportElfVariant } => build,
+            { Line: BotClassNumbers.MagicGladiatorNumber, Slot: EnergyGladiatorVariant } => (BotClassNumbers.DarkWizardNumber, 0),
+            _ => (build.Line, 0),
+        };
 
     /// <summary>
     /// Gets the build key of a player.

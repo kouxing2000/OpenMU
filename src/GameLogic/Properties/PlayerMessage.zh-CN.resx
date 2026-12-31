@@ -235,10 +235,10 @@
     <value>固定班底：{0}。</value>
   </data>
   <data name="TeamRegularsAtLogin" xml:space="preserve">
-    <value>以后你一进游戏，他们就自动归队。想换人就删好友。</value>
+    <value>以后你一进游戏，他们就自动归队。想换人就输入 /team swap 名字 职业。</value>
   </data>
   <data name="TeamRegularsHowTo" xml:space="preserve">
-    <value>以后 /team 优先叫回他们，想换人就删好友。</value>
+    <value>以后 /team 优先叫回他们，想换人就输入 /team swap 名字 职业。</value>
   </data>
   <data name="TeamHowTo" xml:space="preserve">
     <value>他们跟着你走。/team status 看等级和加点，/bc 血色城堡，/ds 恶魔广场，/team off 解散。</value>
@@ -250,7 +250,7 @@
     <value>你的队伍里没有用 /team 叫来的电脑队友。</value>
   </data>
   <data name="TeamUsageFormat" xml:space="preserve">
-    <value>输入 /team 叫满一队，/team 1 到 /team {0} 指定人数，/team status 看他们的等级和加点，/team off 让他们离开。</value>
+    <value>输入 /team 叫满一队，/team 1 到 /team {0} 指定人数，/team status 看他们的等级和加点，/team swap 名字 职业 换一个人，/team off 让他们离开。</value>
   </data>
   <data name="TeamPlayerIsBusy" xml:space="preserve">
     <value>活动中或死亡时不能组小队。</value>
@@ -1599,5 +1599,35 @@
   </data>
   <data name="StatName_Leadership" xml:space="preserve">
     <value>统率</value>
+  </data>
+  <data name="TeamSwappedFormat" xml:space="preserve">
+    <value>{0} 离开了你的队伍，{1}（{2} 级）来接替。</value>
+  </data>
+  <data name="TeamMemberUnknownFormat" xml:space="preserve">
+    <value>你的队伍里没有叫 {0} 的电脑玩家。输入 /team status 看名字。</value>
+  </data>
+  <data name="TeamClassUnknownFormat" xml:space="preserve">
+    <value>没有叫 {0} 的职业。可以写：{1}。</value>
+  </data>
+  <data name="ClassName_DarkWizard" xml:space="preserve">
+    <value>法师,魔法师,魔导师,神导师</value>
+  </data>
+  <data name="ClassName_DarkKnight" xml:space="preserve">
+    <value>剑士,战士,骑士,神骑士</value>
+  </data>
+  <data name="ClassName_FairyElf" xml:space="preserve">
+    <value>弓箭手,精灵,圣射手,神射手</value>
+  </data>
+  <data name="ClassName_MagicGladiator" xml:space="preserve">
+    <value>魔剑士,魔剑,剑圣</value>
+  </data>
+  <data name="ClassName_DarkLord" xml:space="preserve">
+    <value>圣导师,圣导,祭祀</value>
+  </data>
+  <data name="ClassName_Summoner" xml:space="preserve">
+    <value>召唤术士,召唤术师,召唤师,召唤导师,召唤巫师</value>
+  </data>
+  <data name="ClassName_RageFighter" xml:space="preserve">
+    <value>格斗家,格斗大师</value>
   </data>
 </root>

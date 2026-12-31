@@ -109,14 +109,14 @@ internal class BotTeamTest
         }
 
         var healer = SetClass(await environment.AddBotAsync(healerName, 190).ConfigureAwait(false), BotClassNumbers.FairyElfNumber);
-        var gladiator = SetClass(await environment.AddBotAsync("Gladiator", 185).ConfigureAwait(false), BotClassNumbers.MagicGladiatorNumber);
+        var lord = SetClass(await environment.AddBotAsync("Lord", 185).ConfigureAwait(false), BotClassNumbers.DarkLordNumber);
         SetClass(await environment.AddBotAsync(healerName + healerName, 5).ConfigureAwait(false), BotClassNumbers.FairyElfNumber);
 
         var result = await BotTeamHandler.FormAsync(player, null).ConfigureAwait(false);
 
         Assert.That(result.Members, Has.Count.EqualTo(4));
         Assert.That(result.Members, Does.Contain(healer));
-        Assert.That(result.Members, Does.Contain(gladiator));
+        Assert.That(result.Members, Does.Contain(lord));
         Assert.That(result.Members.Select(bot => bot.Level), Is.All.GreaterThan(100));
     }
 
@@ -166,6 +166,85 @@ internal class BotTeamTest
         Assert.That(
             result.Members.Select(bot => BotBuild.GetBuildKey(bot).Line),
             Is.EquivalentTo(new[] { BotClassNumbers.DarkWizardNumber, BotClassNumbers.SummonerNumber, BotClassNumbers.DarkLordNumber }));
+    }
+
+    /// <summary>
+    /// Tests that an archer elf joins a team beside the elf who heals, like any other class.
+    /// </summary>
+    [Test]
+    public async ValueTask ArcherComesBesideHealerAsync()
+    {
+        var (environment, _, player) = await CreateAsync(0, 200, 200).ConfigureAwait(false);
+        SetClass(player, BotClassNumbers.DarkKnightNumber);
+        var names = Enumerable.Range(0, 100).Select(i => $"Elf{i}").ToLookup(BotBuild.GetVariant);
+        var healer = SetClass(await environment.AddBotAsync(names[BotBuild.WantedVariant(true)].First(), 200).ConfigureAwait(false), BotClassNumbers.FairyElfNumber);
+        SetClass(await environment.AddBotAsync("Knight1", 200).ConfigureAwait(false), BotClassNumbers.DarkKnightNumber);
+        SetClass(await environment.AddBotAsync("Knight2", 200).ConfigureAwait(false), BotClassNumbers.DarkKnightNumber);
+        var archer = SetClass(await environment.AddBotAsync(names[BotBuild.WantedVariant(false)].First(), 185).ConfigureAwait(false), BotClassNumbers.FairyElfNumber);
+
+        var result = await BotTeamHandler.FormAsync(player, 2).ConfigureAwait(false);
+
+        Assert.That(result.Members, Is.EquivalentTo(new[] { healer, archer }));
+    }
+
+    /// <summary>
+    /// Tests that not always the same classes come, when several have a similar level.
+    /// </summary>
+    [Test]
+    public async ValueTask ClassesAreRandomAsync()
+    {
+        var (environment, _, player) = await CreateAsync(0, 200, 200).ConfigureAwait(false);
+        SetClass(player, BotClassNumbers.DarkKnightNumber);
+        SetClass(await environment.AddBotAsync("A", 200).ConfigureAwait(false), BotClassNumbers.DarkWizardNumber);
+        SetClass(await environment.AddBotAsync("B", 195).ConfigureAwait(false), BotClassNumbers.DarkLordNumber);
+        SetClass(await environment.AddBotAsync("C", 190).ConfigureAwait(false), BotClassNumbers.SummonerNumber);
+
+        var seen = new HashSet<string>();
+        for (var i = 0; i < 40; i++)
+        {
+            seen.Add((await BotTeamHandler.FormAsync(player, 1).ConfigureAwait(false)).Members.Single().Name);
+            await BotTeamHandler.DismissAsync(player).ConfigureAwait(false);
+        }
+
+        Assert.That(seen, Has.Count.EqualTo(3));
+    }
+
+    /// <summary>
+    /// Tests that a Magic Gladiator only comes when there is nobody else with a similar level.
+    /// </summary>
+    [Test]
+    public async ValueTask MagicGladiatorComesLastAsync()
+    {
+        var (environment, _, player) = await CreateAsync(0, 200, 200).ConfigureAwait(false);
+        SetClass(player, BotClassNumbers.DarkKnightNumber);
+        var gladiator = SetClass(await environment.AddBotAsync("A", 200).ConfigureAwait(false), BotClassNumbers.MagicGladiatorNumber);
+        SetClass(await environment.AddBotAsync("B", 190).ConfigureAwait(false), BotClassNumbers.DarkKnightNumber);
+        SetClass(await environment.AddBotAsync("B2", 190).ConfigureAwait(false), BotClassNumbers.DarkKnightNumber);
+        SetClass(await environment.AddBotAsync("C", 185).ConfigureAwait(false), BotClassNumbers.DarkLordNumber);
+
+        var three = await BotTeamHandler.FormAsync(player, 3).ConfigureAwait(false);
+        Assert.That(three.Members, Has.Count.EqualTo(3).And.Not.Contains(gladiator));
+        var four = await BotTeamHandler.FormAsync(player, 4).ConfigureAwait(false);
+        Assert.That(four.Members, Does.Contain(gladiator));
+    }
+
+    /// <summary>
+    /// Tests that no wizard joins a team with a Magic Gladiator who fights like one, as long as there are others.
+    /// </summary>
+    [Test]
+    public async ValueTask EnergyGladiatorCountsAsWizardAsync()
+    {
+        var (environment, _, player) = await CreateAsync(0, 200, 200).ConfigureAwait(false);
+        SetClass(player, BotClassNumbers.DarkKnightNumber);
+        var gladiatorName = Enumerable.Range(0, 100).Select(i => $"Gladiator{i}").First(name => BotBuild.GetVariant(name) == 1);
+        SetClass(await environment.AddBotAsync(gladiatorName, 200).ConfigureAwait(false), BotClassNumbers.MagicGladiatorNumber);
+        await BotTeamHandler.FormAsync(player, 1).ConfigureAwait(false);
+        SetClass(await environment.AddBotAsync("A", 200).ConfigureAwait(false), BotClassNumbers.DarkWizardNumber);
+        var lord = SetClass(await environment.AddBotAsync("F", 180).ConfigureAwait(false), BotClassNumbers.DarkLordNumber);
+
+        var two = await BotTeamHandler.FormAsync(player, 2).ConfigureAwait(false);
+
+        Assert.That(two.Members, Has.Count.EqualTo(2).And.Contains(lord));
     }
 
     /// <summary>

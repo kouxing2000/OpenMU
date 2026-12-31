@@ -10,8 +10,21 @@ namespace MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.Arguments;
 public class TeamChatCommandArgs : ArgumentsBase
 {
     /// <summary>
-    /// Gets or sets the number of bots, "status" to see the levels and stats of the party members, or "off" to dismiss the bots.
+    /// Gets or sets the number of bots, "status" to see the levels and stats of the party members, "swap" to get another bot
+    /// instead of one of them, or "off" to dismiss the bots.
     /// </summary>
     [Argument("bots", false)]
     public string? Bots { get; set; }
+
+    /// <summary>
+    /// Gets or sets the name of the bot which should leave, for "swap".
+    /// </summary>
+    [Argument("name", false)]
+    public string? LeavingName { get; set; }
+
+    /// <summary>
+    /// Gets or sets the class of the bot which should come instead, for "swap", see <see cref="CharacterClassNames"/>.
+    /// </summary>
+    [Argument("class", false)]
+    public string? ClassName { get; set; }
 }

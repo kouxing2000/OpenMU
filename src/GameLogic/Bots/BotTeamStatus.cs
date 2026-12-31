@@ -33,4 +33,9 @@ internal enum BotTeamStatus
     /// All bots are busy.
     /// </summary>
     NobodyIsFree,
+
+    /// <summary>
+    /// There is no bot with this name in the team, see <see cref="BotTeamHandler.SwapAsync"/>.
+    /// </summary>
+    NotInTeam,
 }

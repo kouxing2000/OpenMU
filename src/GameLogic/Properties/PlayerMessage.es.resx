@@ -1463,10 +1463,10 @@ Extensiones de inventario: {18}</value>
     <value>Tu equipo fijo: {0}.</value>
   </data>
   <data name="TeamRegularsAtLogin" xml:space="preserve">
-    <value>Se unirán a ti cada vez que entres en el juego. Para recibir a otro, borra a uno de tu lista de amigos.</value>
+    <value>Se unirán a ti cada vez que entres en el juego. Para recibir a otro, usa /team swap &lt;nombre&gt; &lt;clase&gt;.</value>
   </data>
   <data name="TeamRegularsHowTo" xml:space="preserve">
-    <value>Serán los primeros en venir cuando los llames. Para recibir a otro, borra a uno de tu lista de amigos.</value>
+    <value>Serán los primeros en venir cuando los llames. Para recibir a otro, usa /team swap &lt;nombre&gt; &lt;clase&gt;.</value>
   </data>
   <data name="TeamHowTo" xml:space="preserve">
     <value>Te siguen a todas partes. /team status muestra sus niveles y atributos, /bc los lleva a Blood Castle, /ds a Devil Square, /team off los despide.</value>
@@ -1478,7 +1478,7 @@ Extensiones de inventario: {18}</value>
     <value>No hay bots en tu equipo.</value>
   </data>
   <data name="TeamUsageFormat" xml:space="preserve">
-    <value>Usa /team para llenar tu grupo con bots, /team 1 a /team {0} para un número determinado, /team status para ver sus niveles y atributos, o /team off para despedirlos.</value>
+    <value>Usa /team para llenar tu grupo con bots, /team 1 a /team {0} para un número determinado, /team status para ver sus niveles y atributos, /team swap &lt;nombre&gt; &lt;clase&gt; para cambiar a uno, o /team off para despedirlos.</value>
   </data>
   <data name="TeamPlayerIsBusy" xml:space="preserve">
     <value>No puedes formar un equipo durante un evento o mientras estás muerto.</value>
@@ -1746,5 +1746,35 @@ Extensiones de inventario: {18}</value>
   </data>
   <data name="StatName_Leadership" xml:space="preserve">
     <value>mando</value>
+  </data>
+  <data name="TeamSwappedFormat" xml:space="preserve">
+    <value>{0} te deja para siempre, y en su lugar viene {1} (nivel {2}).</value>
+  </data>
+  <data name="TeamMemberUnknownFormat" xml:space="preserve">
+    <value>No hay ningún bot llamado {0} en tu equipo. /team status muestra los nombres.</value>
+  </data>
+  <data name="TeamClassUnknownFormat" xml:space="preserve">
+    <value>No hay ninguna clase llamada {0}. Usa una de estas: {1}.</value>
+  </data>
+  <data name="ClassName_DarkWizard" xml:space="preserve">
+    <value>mago</value>
+  </data>
+  <data name="ClassName_DarkKnight" xml:space="preserve">
+    <value>caballero</value>
+  </data>
+  <data name="ClassName_FairyElf" xml:space="preserve">
+    <value>elfa,arquera</value>
+  </data>
+  <data name="ClassName_MagicGladiator" xml:space="preserve">
+    <value>gladiador</value>
+  </data>
+  <data name="ClassName_DarkLord" xml:space="preserve">
+    <value>señor</value>
+  </data>
+  <data name="ClassName_Summoner" xml:space="preserve">
+    <value>invocadora</value>
+  </data>
+  <data name="ClassName_RageFighter" xml:space="preserve">
+    <value>luchador</value>
   </data>
 </root>
