@@ -109,8 +109,9 @@ internal static class BotTeamHandler
     /// <param name="leader">The player who leads the team.</param>
     /// <param name="name">The name of the bot which should leave.</param>
     /// <param name="line">The class of the new one, see <see cref="BotBuild.GetLine"/>; <c>null</c>, if it doesn't matter.</param>
+    /// <param name="onlyPureSupporter">If set to <c>true</c>, only an elf comes who spends nearly all of her points for energy.</param>
     /// <returns>The result. Nobody leaves unless there is somebody to come.</returns>
-    public static async ValueTask<BotTeamResult> SwapAsync(Player leader, string name, byte? line)
+    public static async ValueTask<BotTeamResult> SwapAsync(Player leader, string name, byte? line, bool onlyPureSupporter = false)
     {
         if (!leader.IsAlive
             || leader.PlayerState.CurrentState != PlayerState.EnteredWorld
@@ -137,7 +138,8 @@ internal static class BotTeamHandler
             .Where(bot => bot.RegularLeaderName is null
                           && bot.FormerRegularLeaderName != leader.Name
                           && bot.Name != leaving.Name
-                          && (line is null || bot.BuildKey.Line == line));
+                          && (line is null || bot.BuildKey.Line == line)
+                          && (!onlyPureSupporter || bot.IsPureSupporter));
         var picked = BotTeamPicker.Pick(leader, members, [], candidates, camps, MaximumSwapAttempts);
         if (picked.Count == 0)
         {

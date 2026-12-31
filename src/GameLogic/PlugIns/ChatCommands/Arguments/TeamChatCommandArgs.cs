@@ -24,6 +24,7 @@ public class TeamChatCommandArgs : ArgumentsBase
 
     /// <summary>
     /// Gets or sets the class of the bot which should come instead, for "swap", see <see cref="CharacterClassNames"/>.
+    /// It can also be the elf who spends nearly all of her points for energy.
     /// </summary>
     [Argument("class", false)]
     public string? ClassName { get; set; }

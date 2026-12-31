@@ -4959,5 +4959,14 @@ namespace MUnique.OpenMU.GameLogic.Properties {
                 return ResourceManager.GetString("ClassName_RageFighter", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to energyelf,ee,pureelf.
+        /// </summary>
+        public static string ClassName_PureSupporter {
+            get {
+                return ResourceManager.GetString("ClassName_PureSupporter", resourceCulture);
+            }
+        }
     }
 }

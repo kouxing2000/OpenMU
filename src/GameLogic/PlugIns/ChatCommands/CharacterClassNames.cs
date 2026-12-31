@@ -28,6 +28,8 @@ internal static class CharacterClassNames
 
     private static readonly FrozenDictionary<string, byte> Lines = CreateLines();
 
+    private static readonly FrozenSet<string> PureSupporterNames = GetNamesOfAllLanguages(nameof(PlayerMessage.ClassName_PureSupporter)).ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>
     /// Finds the class by one of its names.
     /// </summary>
@@ -36,18 +38,26 @@ internal static class CharacterClassNames
     public static byte? Find(string name) => Lines.TryGetValue(name, out var line) ? line : null;
 
     /// <summary>
-    /// Gets one name of each class.
+    /// Determines whether the name stands for the elves who spend nearly all of their points for energy.
+    /// </summary>
+    /// <param name="name">The name.</param>
+    /// <returns><see langword="true"/>, if it does. Then, it isn't the name of a class.</returns>
+    public static bool IsPureSupporter(string name) => PureSupporterNames.Contains(name);
+
+    /// <summary>
+    /// Gets one name of each class, and of the elves who spend nearly all of their points for energy.
     /// </summary>
     /// <param name="culture">The language of the names.</param>
     /// <returns>The names.</returns>
-    public static IEnumerable<string> GetAll(CultureInfo culture) => Classes.Select(entry => GetNames(entry.ResourceKey, culture).First());
+    public static IEnumerable<string> GetAll(CultureInfo culture)
+        => Classes.Select(entry => entry.ResourceKey).Append(nameof(PlayerMessage.ClassName_PureSupporter)).Select(resourceKey => GetNames(resourceKey, culture).First());
 
     private static FrozenDictionary<string, byte> CreateLines()
     {
         var result = new Dictionary<string, byte>(StringComparer.OrdinalIgnoreCase);
         foreach (var (resourceKey, line) in Classes)
         {
-            foreach (var name in CultureHelper.GetAvailableCultures<PlayerMessage>().SelectMany(culture => GetNames(resourceKey, culture)))
+            foreach (var name in GetNamesOfAllLanguages(resourceKey))
             {
                 // Languages can share a name.
                 result.TryAdd(name, line);
@@ -56,6 +66,9 @@ internal static class CharacterClassNames
 
         return result.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
     }
+
+    private static IEnumerable<string> GetNamesOfAllLanguages(string resourceKey)
+        => CultureHelper.GetAvailableCultures<PlayerMessage>().SelectMany(culture => GetNames(resourceKey, culture));
 
     private static string[] GetNames(string resourceKey, CultureInfo culture)
         => PlayerMessage.ResourceManager.GetString(resourceKey, culture)?.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries) ?? [];

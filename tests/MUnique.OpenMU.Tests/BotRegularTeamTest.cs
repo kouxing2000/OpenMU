@@ -153,6 +153,42 @@ internal class BotRegularTeamTest
     }
 
     /// <summary>
+    /// Tests that the player can ask for an elf who spends nearly all of her points for energy, and that nobody leaves
+    /// when there is none.
+    /// </summary>
+    /// <param name="className">The name of the build.</param>
+    [TestCase("纯智力精灵")]
+    [TestCase("EE")]
+    public async ValueTask CommandBringsAPureSupporterAsync(string className)
+    {
+        await using var scenario = await CreateScenarioAsync(30).ConfigureAwait(false);
+        var elf = scenario.Configuration.CharacterClasses.Single(characterClass => characterClass.Number == BotClassNumbers.FairyElfNumber);
+        var names = Enumerable.Range(0, 3000).Select(i => $"Elf{i}").ToList();
+        scenario.GameContext.FeaturePlugIns.GetPlugIn<BotFeaturePlugIn>()!.Configuration = new BotConfiguration { RegularTeams = true, CharacterNames = string.Join(' ', names), CharacterNamesPercent = 100 };
+        _ = await BotCompanionTest.CreateGeneratorAsync(scenario).ConfigureAwait(false);
+        var characters = await new BotGenerator(scenario.GameContext, Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance).EnsureCompanionsAsync(50, 60).ConfigureAwait(false);
+        var bots = await BotCompanionTest.SpawnAsync(scenario.GameContext, characters).ConfigureAwait(false);
+        var player = scenario.Player;
+        var team = (await BotTeamHandler.FormAsync(player, 2).ConfigureAwait(false)).Members;
+
+        await new TeamChatCommandPlugIn().HandleCommandAsync(player, $"/team swap {team[1].Name} {className}").ConfigureAwait(false);
+
+        var joined = player.Party!.PartyList.OfType<OfflinePlayer>().Except(team).Single();
+        Assert.That(BotBuild.IsPureSupporter(joined), Is.True);
+        Assert.That(joined.IsNewRegular, Is.True);
+        Assert.That(team[1].Party, Is.Null);
+        Assert.That(BotBuild.IsPureSupporter(elf, joined.Name), Is.True);
+
+        foreach (var bot in bots.Where(bot => bot.RegularLeaderName is null))
+        {
+            bot.RegularLeaderName = BotBuild.IsPureSupporter(bot) ? "Somebody" : null;
+        }
+
+        await new TeamChatCommandPlugIn().HandleCommandAsync(player, $"/team swap {team[0].Name} {className}").ConfigureAwait(false);
+        Assert.That(player.Party.PartyList.OfType<OfflinePlayer>(), Is.EquivalentTo(new[] { team[0], joined }));
+    }
+
+    /// <summary>
     /// Tests that nobody leaves when nobody can come instead, or when the player made a mistake.
     /// </summary>
     [Test]

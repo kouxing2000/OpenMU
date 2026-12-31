@@ -1778,4 +1778,7 @@ Inventory Extensions: {18}</value>
   <data name="ClassName_RageFighter" xml:space="preserve">
     <value>fighter,rf,fm</value>
   </data>
+  <data name="ClassName_PureSupporter" xml:space="preserve">
+    <value>energyelf,ee,pureelf</value>
+  </data>
 </root>

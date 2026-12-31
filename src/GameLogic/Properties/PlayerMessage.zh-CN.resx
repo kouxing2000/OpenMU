@@ -1630,4 +1630,7 @@
   <data name="ClassName_RageFighter" xml:space="preserve">
     <value>格斗家,格斗大师</value>
   </data>
+  <data name="ClassName_PureSupporter" xml:space="preserve">
+    <value>纯智力精灵,智力精灵,纯智精灵,纯智力</value>
+  </data>
 </root>

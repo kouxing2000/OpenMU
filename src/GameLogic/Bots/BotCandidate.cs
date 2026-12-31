@@ -34,6 +34,11 @@ internal sealed record BotCandidate(string Name, CharacterClass? CharacterClass,
     public bool IsHealer => BotBuild.IsSupportElf(this.CharacterClass, this.Name);
 
     /// <summary>
+    /// Gets a value indicating whether it's an elf who spends nearly all of her points for energy, see <see cref="BotBuild.IsPureSupporter(CharacterClass?, string?)"/>.
+    /// </summary>
+    public bool IsPureSupporter => BotBuild.IsPureSupporter(this.CharacterClass, this.Name);
+
+    /// <summary>
     /// Gets the line of the class and the build.
     /// </summary>
     public (byte Line, int Slot) BuildKey => BotBuild.GetBuildKey(this.CharacterClass, this.Name);

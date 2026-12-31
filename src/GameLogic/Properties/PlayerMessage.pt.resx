@@ -1777,4 +1777,7 @@ Extensões de inventário: {18}</value>
   <data name="ClassName_RageFighter" xml:space="preserve">
     <value>lutador</value>
   </data>
+  <data name="ClassName_PureSupporter" xml:space="preserve">
+    <value>elfaenergia</value>
+  </data>
 </root>

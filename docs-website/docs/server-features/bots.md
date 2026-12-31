@@ -511,7 +511,8 @@ the own party with them:
 - **`/team status`** shows the class, the level and the spent stat points of each other member of
   the party. It doesn't call any bots.
 - **`/team swap Name knight`** sends one of them away for good and gets another one of this class. Without a class,
-  one comes which the team doesn't have. Nobody leaves unless there is somebody to come.
+  one comes which the team doesn't have. `energyelf` stands for an elf who spends nearly all of her points for energy.
+  Nobody leaves unless there is somebody to come.
 - **`/team off`** sends them away.
 
 First of all, the team gets an elf who invests in energy, because she heals and strengthens

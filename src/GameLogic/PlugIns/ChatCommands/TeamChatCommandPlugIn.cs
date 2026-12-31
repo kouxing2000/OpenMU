@@ -99,9 +99,11 @@ public class TeamChatCommandPlugIn : ChatCommandPlugInBase<TeamChatCommandArgs>
     private static async ValueTask SwapAsync(Player player, string leavingName, string? className)
     {
         byte? line = null;
+        var isPureSupporter = false;
         if (!string.IsNullOrWhiteSpace(className))
         {
-            line = CharacterClassNames.Find(className);
+            isPureSupporter = CharacterClassNames.IsPureSupporter(className);
+            line = isPureSupporter ? BotClassNumbers.FairyElfNumber : CharacterClassNames.Find(className);
             if (line is null)
             {
                 await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamClassUnknownFormat), className, string.Join(", ", CharacterClassNames.GetAll(player.Culture))).ConfigureAwait(false);
@@ -109,7 +111,7 @@ public class TeamChatCommandPlugIn : ChatCommandPlugInBase<TeamChatCommandArgs>
             }
         }
 
-        var result = await BotTeamHandler.SwapAsync(player, leavingName, line).ConfigureAwait(false);
+        var result = await BotTeamHandler.SwapAsync(player, leavingName, line, isPureSupporter).ConfigureAwait(false);
         if (result.Status == BotTeamStatus.NotInTeam)
         {
             await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamMemberUnknownFormat), leavingName).ConfigureAwait(false);
