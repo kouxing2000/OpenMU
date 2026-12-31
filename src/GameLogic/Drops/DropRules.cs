@@ -106,7 +106,7 @@ internal static class DropRules
     /// <param name="droppableItems">The items which drop from monsters.</param>
     /// <returns>The items.</returns>
     public static List<ItemDefinition> GetAncientItems(IEnumerable<ItemDefinition> droppableItems)
-        => droppableItems.Where(item => item.PossibleItemSetGroups.Any(HasAncientOption)).ToList();
+        => droppableItems.Where(item => item.PossibleItemSetGroups.Any(IsDroppableAncientSet)).ToList();
 
     /// <summary>
     /// Determines whether the set has ancient options.
@@ -115,4 +115,15 @@ internal static class DropRules
     /// <returns><c>true</c>, if it's an ancient set.</returns>
     public static bool HasAncientOption(ItemSetGroup itemSet)
         => itemSet.Options?.PossibleOptions.Any(option => object.Equals(option.OptionType, ItemOptionTypes.AncientOption)) ?? false;
+
+    /// <summary>
+    /// Determines whether the set is one of the ancient sets which drop.
+    /// </summary>
+    /// <param name="itemSet">The item set.</param>
+    /// <returns><c>true</c>, if it's an ancient set which drops.</returns>
+    /// <remarks>
+    /// The parts of the original sets have a bonus option, e.g. +5 vitality. The sets without it are only made with the Jewel of Ancients.
+    /// </remarks>
+    public static bool IsDroppableAncientSet(ItemSetGroup itemSet)
+        => HasAncientOption(itemSet) && itemSet.Items.Any(part => part.BonusOption is not null);
 }

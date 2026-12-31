@@ -373,6 +373,26 @@ public class DropGeneratorTest
     }
 
     /// <summary>
+    /// Tests that the ancient sets without bonus options, which are only made with the Jewel of Ancients, never drop:
+    /// neither items which have no other set, nor as the set of an item which also belongs to a normal one.
+    /// </summary>
+    [Test]
+    public async ValueTask TestAncientDropSkipsSetsOfJewelAsync()
+    {
+        var itemOfJewelSet = this.CreateItemDefinition(8, 17, 100);
+        AddAncientSet(itemOfJewelSet, false);
+        var itemOfBothSets = this.CreateItemDefinition(13, 8, 100);
+        AddAncientSet(itemOfBothSets, false);
+        var droppingSet = AddAncientSet(itemOfBothSets, true);
+
+        var item = await this.GenerateSpecialMapDropAsync(SpecialItemType.Ancient, itemOfJewelSet, itemOfBothSets).ConfigureAwait(false);
+
+        Assert.That(item, Is.Not.Null);
+        Assert.That(item!.Definition, Is.EqualTo(itemOfBothSets));
+        Assert.That(item.ItemSetGroups.Single(), Is.SameAs(droppingSet));
+    }
+
+    /// <summary>
     /// Tests that ExcellentItemDropLevelDelta property exists and has correct default.
     /// </summary>
     [Test]
@@ -464,6 +484,25 @@ public class DropGeneratorTest
         Assert.That(item!.Definition, Is.EqualTo(expectedDefinition));
         Assert.That(item.ItemOptions.Any(o => object.Equals(o.ItemOption?.OptionType, ItemOptionTypes.Excellent)), Is.True);
         Assert.That(item.SocketCount, Is.EqualTo(0));
+    }
+
+    private static ItemOfItemSet AddAncientSet(ItemDefinition definition, bool hasBonusOption)
+    {
+        var options = new BasicModel.ItemOptionDefinition { Id = Guid.NewGuid() };
+        options.PossibleOptions.Add(new BasicModel.IncreasableItemOption { Id = Guid.NewGuid(), OptionType = ItemOptionTypes.AncientOption });
+        var itemOfSet = new BasicModel.ItemOfItemSet { Id = Guid.NewGuid(), AncientSetDiscriminator = 1, ItemDefinition = definition };
+        if (hasBonusOption)
+        {
+            var bonusOption = new BasicModel.IncreasableItemOption { Id = Guid.NewGuid(), OptionType = ItemOptionTypes.AncientBonus };
+            bonusOption.LevelDependentOptions.Add(new BasicModel.ItemOptionOfLevel { Id = Guid.NewGuid(), Level = 1 });
+            itemOfSet.BonusOption = bonusOption;
+        }
+
+        var set = new Mock<ItemSetGroup>();
+        set.Setup(s => s.Options).Returns(options);
+        set.Setup(s => s.Items).Returns(new List<ItemOfItemSet> { itemOfSet });
+        definition.PossibleItemSetGroups.Add(set.Object);
+        return itemOfSet;
     }
 
     private async ValueTask<Item?> GenerateExcellentMapDropAsync(params ItemDefinition[] possibleItems)

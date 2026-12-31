@@ -190,7 +190,7 @@ public class DefaultDropGenerator : IDropGenerator
 
         item.HasSkill = item.CanHaveSkill(); // every ancient item got skill
 
-        RandomAncientSet.TryAssign(item, this._randomizer);
+        RandomAncientSet.TryAssign(item, this._randomizer, isAllowed: DropRules.IsDroppableAncientSet);
         item.Durability = item.GetMaximumDurabilityOfOnePiece();
         return item;
     }
