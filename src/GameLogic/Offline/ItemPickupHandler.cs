@@ -22,6 +22,12 @@ public sealed class ItemPickupHandler
     private const int MaximumWalksPerDrop = 3;
 
     /// <summary>
+    /// How far away from the drop a player may be, so that the bots still leave it alone. It's as far as the client shows
+    /// a drop: who went on doesn't see it anymore.
+    /// </summary>
+    private const byte PlayerClaimRange = 12;
+
+    /// <summary>
     /// How long a drop is ignored after it could not be picked up or reached.
     /// </summary>
     private static readonly TimeSpan IgnoreDuration = TimeSpan.FromSeconds(30);
@@ -147,7 +153,7 @@ public sealed class ItemPickupHandler
     /// <summary>
     /// Determines whether the bot leaves the drop to the player who owns it, alone or with its party. The player gets the
     /// first chance for every jewel, and for an excellent or ancient item of its class, even if it doesn't have the points
-    /// to wear it yet. That applies to the bots of other parties, too, because everybody may take a drop after a few seconds.
+    /// to wear it yet, as long as it stays close to it. That applies to the bots of other parties, too, because everybody may take a drop after a few seconds.
     /// </summary>
     /// <param name="bot">The bot.</param>
     /// <param name="drop">The drop.</param>
@@ -184,6 +190,8 @@ public sealed class ItemPickupHandler
     private static bool IsForPlayer(DroppedItem drop)
         => (IsJewel(drop.Item) || Bots.BotEquipmentHandler.IsTreasure(drop.Item))
            && drop.Owners.Any(owner => owner is { Account.IsBot: false, SelectedCharacter.CharacterClass: { } characterClass }
+                                       && owner.CurrentMap == drop.CurrentMap
+                                       && owner.IsInRange(drop.Position, PlayerClaimRange)
                                        && (IsJewel(drop.Item) || drop.Item.Definition!.QualifiedCharacters.Contains(characterClass)));
 
     private static bool IsJewel(Item item)
@@ -227,6 +235,11 @@ public sealed class ItemPickupHandler
         if (drop is DroppedItem droppedItem)
         {
             var now = DateTime.UtcNow;
+            if (this._player.Account?.IsBot == true && droppedItem.IsOwnerPickupPriorityActive && !droppedItem.IsPlayerAnOwner(this._player))
+            {
+                return false; // It would be refused, and then ignored for so long that the bot is gone when it may take it.
+            }
+
             return !IsLeftToPlayer(this._player, droppedItem, now)
                    && this.ShouldPickUp(droppedItem.Item)
                    && !IsLeftToTeammate(this._player, droppedItem, now);

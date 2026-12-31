@@ -23,10 +23,13 @@ internal class BotTreasureTest
 {
     /// <summary>
     /// Tests that bots want a good part of the excellent items which they find: their gear comes from the merchants and
-    /// is upgraded, while an excellent item drops without any upgrade.
+    /// is upgraded, while an excellent item drops without any upgrade. The bots which aren't in the team of a player put it
+    /// on without upgrading it first.
     /// </summary>
-    [Test]
-    public async ValueTask ManyExcellentDropsAreWantedAsync()
+    /// <param name="isTeamMember">Whether the bots belong to the team of a player.</param>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async ValueTask ManyExcellentDropsAreWantedAsync(bool isTeamMember)
     {
         const int dropLevelRange = 12;
         await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 1).ConfigureAwait(false);
@@ -36,6 +39,11 @@ internal class BotTreasureTest
         var wantedWithJewels = 0;
         foreach (var bot in await CreateBotsAsync(scenario, 150).ConfigureAwait(false))
         {
+            if (!isTeamMember)
+            {
+                bot.Account!.LoginName = "bot0001";
+            }
+
             var highestDropLevel = bot.Level + 5 - configuration.ExcellentItemDropLevelDelta;
             var drops = configuration.Items
                 .Where(definition => IsGear(definition)
@@ -52,7 +60,7 @@ internal class BotTreasureTest
 
         TestContext.Out.WriteLine($"{wanted} of {suitable} are wanted, {wantedWithJewels} with jewels to upgrade them");
         Assert.That(suitable, Is.GreaterThan(100));
-        Assert.That(wanted, Is.GreaterThan(suitable / 3));
+        Assert.That(wanted, Is.GreaterThan(isTeamMember ? suitable / 3 : suitable * 2 / 3));
         Assert.That(wantedWithJewels, Is.GreaterThan(suitable / 2));
     }
 
@@ -125,6 +133,8 @@ internal class BotTreasureTest
         var party = new Party(new PartyManager(5, new NullLogger<Party>()), 5, new NullLogger<Party>());
         await party.AddAsync(player).ConfigureAwait(false);
         await party.AddAsync(bot).ConfigureAwait(false);
+        await player.WarpToAsync(new ExitGate { Map = bot.CurrentMap!.Definition, X1 = bot.Position.X, X2 = bot.Position.X, Y1 = bot.Position.Y, Y2 = bot.Position.Y }).ConfigureAwait(false);
+        await player.ClientReadyAfterMapChangeAsync().ConfigureAwait(false);
         var gear = scenario.Configuration.Items.Where(IsGear).Select(CreateExcellentItem).ToList();
         var suitable = Drop(gear.First(IsForPlayer));
         var unsuitable = Drop(gear.First(item => !IsForPlayer(item)));
@@ -147,17 +157,22 @@ internal class BotTreasureTest
         Assert.That(bot.CurrentMap.GetDrop(jewel.Id), Is.SameAs(jewel));
         Assert.That(bot.CurrentMap.GetDrop(ownJewel.Id), Is.Null, "Bots which hunt without a player take their jewels at once.");
 
+        await player.MoveAsync(new Point((byte)(bot.Position.X + 20), bot.Position.Y)).ConfigureAwait(false);
+        Assert.That(ItemPickupHandler.IsLeftToPlayer(bot, jewel, jewel.DroppedAt), Is.False, "The player went on.");
+
         Item CreateBless() => new TemporaryItem { Definition = scenario.Configuration.Items.First(item => item is { Group: 14, Number: 13 }), Durability = 1 };
         bool IsForPlayer(Item item) => item.Definition!.QualifiedCharacters.Contains(player.SelectedCharacter!.CharacterClass!);
         DroppedItem Drop(Item item) => new(item, bot.Position, bot.CurrentMap!, null, [player, bot]);
     }
 
     /// <summary>
-    /// Tests that a teammate takes an excellent item which is better than its own one except for the upgrades, carries it to
-    /// town, and wears it when it's upgraded. Other bots leave it, because they would be weaker with it.
+    /// Tests that a bot takes an excellent item which is better than its own one except for the upgrades, carries it to
+    /// town, and wears it when it's upgraded. It leaves the item, if it can't pay for the jewels.
     /// </summary>
-    [Test]
-    public async ValueTask TeammateUpgradesTreasureBeforeWearingItAsync()
+    /// <param name="isTeamMember">Whether the bot belongs to the team of a player.</param>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async ValueTask TreasureIsUpgradedBeforeWearingItAsync(bool isTeamMember)
     {
         await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 1).ConfigureAwait(false);
         var plugInManager = scenario.GameContext.PlugInManager;
@@ -179,24 +194,112 @@ internal class BotTreasureTest
 
         var treasure = bot.PersistenceContext.CreateNew<Item>();
         treasure.AssignValues(CreateExcellentItem(worn.Definition!));
+        if (!isTeamMember)
+        {
+            bot.Account!.LoginName = "bot0001";
+        }
+
+        // Nobody gives the other bots the money for the Jewels of Bless.
+        bot.Money = 0;
         Assert.That(BotEquipmentHandler.IsUpgradeFor(bot, treasure), Is.False);
+        Assert.That(BotEquipmentHandler.IsWanted(bot, treasure), Is.EqualTo(isTeamMember));
+        bot.Money = 1_000_000_000;
         Assert.That(BotEquipmentHandler.IsWanted(bot, treasure), Is.True);
         Assert.That(BotEquipmentHandler.CarriesBetter(bot, treasure), Is.False);
-        bot.Account!.LoginName = "bot0001";
-        Assert.That(BotEquipmentHandler.IsWanted(bot, treasure), Is.False);
-        bot.IsTeamMember = true;
 
         Assert.That(await bot.Inventory.AddItemAsync(treasure).ConfigureAwait(false), Is.True);
         Assert.That(BotEquipmentHandler.CarriesBetter(bot, CreateExcellentItem(worn.Definition!)), Is.True, "It only needs one.");
         await BotEquipmentHandler.TryEquipUpgradesAsync(bot).ConfigureAwait(false);
         Assert.That(bot.Inventory.GetItem(InventoryConstants.ArmorSlot), Is.SameAs(worn), "It isn't upgraded yet.");
-        Assert.That(BotOutfitter.CanPerfectGear(bot), Is.True);
+        Assert.That(BotOutfitter.HasTreasureToUpgrade(bot), Is.True);
+        Assert.That(BotShoppingHandler.NeedsShopping(bot, () => 0), Is.True);
 
-        bot.Money = 1_000_000_000;
         await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false);
+        Assert.That(BotOutfitter.HasTreasureToUpgrade(bot), Is.False);
+        Assert.That(bot.Money, Is.InRange(500_000_000, 999_999_999));
         Assert.That(bot.Inventory.GetItem(InventoryConstants.ArmorSlot), Is.SameAs(treasure));
         Assert.That(bot.Inventory.Items, Does.Not.Contain(worn));
         TestContext.Out.WriteLine($"{bot.Level} {worn} -> {treasure}");
+    }
+
+    /// <summary>
+    /// Tests that a bot spends many jewels only for what it's going to wear for a while: not for an armor which it replaces
+    /// a few levels later, and not if they cost more than a half of its money.
+    /// </summary>
+    [Test]
+    public async ValueTask UpgradeHasToBeWorthItsCostsAsync()
+    {
+        const int cheapLevel = 6;
+        const int highLevel = 13;
+        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 1).ConfigureAwait(false);
+        BotOutfitterTest.AddJewelsToMerchant(scenario);
+        foreach (var definition in scenario.Configuration.Items.Where(IsGear))
+        {
+            scenario.AddGoodsToMerchant(new Persistence.BasicModel.Item { Definition = definition, Durability = definition.Durability });
+        }
+
+        var bots = await CreateBotsAsync(scenario, 400).ConfigureAwait(false);
+        var armors = bots
+            .Select(bot => (Bot: bot, Armor: bot.Inventory!.GetItem(InventoryConstants.ArmorSlot)!))
+            .Where(entry => entry.Armor is not null)
+            .Select(entry => (entry.Bot, Armor: new TemporaryItem { Definition = entry.Armor.Definition }, IsOutgrown: BotUpgradePlanner.IsSoonOutgrown(entry.Bot, new TemporaryItem { Definition = entry.Armor.Definition })))
+            .ToList();
+        foreach (var (bot, armor, isOutgrown) in armors)
+        {
+            TestContext.Out.WriteLine($"{bot.Level} {bot.SelectedCharacter!.CharacterClass!.Name}: {armor.Definition!.Name} {(isOutgrown ? "is soon outgrown" : "stays")}");
+            foreach (var jewel in bot.Inventory!.Items.Where(item => item.Definition is { Group: 14, Number: 13 or 14 }).ToList())
+            {
+                await bot.Inventory.RemoveItemAsync(jewel).ConfigureAwait(false);
+            }
+
+            bot.Account!.LoginName = "bot0001";
+            bot.Money = 1_000_000_000;
+            Assert.That(BotUpgradePlanner.IsWorthUpgrading(bot, armor, cheapLevel), Is.True, "A few Jewels of Bless are always fine.");
+            Assert.That(BotUpgradePlanner.IsWorthUpgrading(bot, armor, highLevel), Is.EqualTo(!isOutgrown));
+
+            var costs = (cheapLevel * BotOutfitter.GetJewelPrice(bot, ItemConstants.JewelOfBless)!.Value) + ((highLevel - cheapLevel) * BotOutfitter.GetJewelPrice(bot, ItemConstants.JewelOfSoul)!.Value);
+            bot.Money = (int)((2 * costs) - 2);
+            Assert.That(BotUpgradePlanner.IsWorthUpgrading(bot, armor, highLevel), Is.False, "It saves a half of its money.");
+        }
+
+        var low = armors.Where(entry => entry.Bot.Level < 60).ToList();
+        var high = armors.Where(entry => entry.Bot.Level > 250).ToList();
+        TestContext.Out.WriteLine($"{low.Count(entry => entry.IsOutgrown)} of {low.Count} low ones and {high.Count(entry => entry.IsOutgrown)} of {high.Count} high ones are soon outgrown");
+        Assert.That(low.Count(entry => entry.IsOutgrown), Is.GreaterThan(low.Count / 2));
+        Assert.That(high.Count(entry => entry.IsOutgrown), Is.LessThan(high.Count / 4));
+    }
+
+    /// <summary>
+    /// Tests that a bot which isn't in the team of a player puts an excellent armor on as soon as it finds it, although
+    /// its normal one is upgraded and it has no jewels, and that it keeps it.
+    /// </summary>
+    [Test]
+    public async ValueTask OtherBotsWearTreasuresAtOnceAsync()
+    {
+        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 1).ConfigureAwait(false);
+        var (bot, worn) = (await CreateBotsAsync(scenario, 150).ConfigureAwait(false))
+            .Select(bot => (Bot: bot, Worn: bot.Inventory!.GetItem(InventoryConstants.ArmorSlot)))
+            .First(entry => entry.Worn is { } armor
+                            && armor.Definition!.PossibleItemOptions.Any(IsExcellentOption)
+                            && BotEquipmentHandler.CanWear(entry.Bot, CreateExcellentItem(armor.Definition)));
+        bot.Account!.LoginName = "bot0001";
+        worn!.Level = 7;
+        foreach (var jewel in bot.Inventory!.Items.Where(item => item.Definition is { Group: 14, Number: 13 }).ToList())
+        {
+            await bot.Inventory.RemoveItemAsync(jewel).ConfigureAwait(false);
+        }
+
+        var treasure = bot.PersistenceContext.CreateNew<Item>();
+        treasure.AssignValues(CreateExcellentItem(worn.Definition!));
+        Assert.That(BotEquipmentHandler.IsWanted(bot, treasure), Is.True);
+        Assert.That(await bot.Inventory.AddItemAsync(treasure).ConfigureAwait(false), Is.True);
+        await BotEquipmentHandler.TryEquipUpgradesAsync(bot).ConfigureAwait(false);
+        Assert.That(bot.Inventory.GetItem(InventoryConstants.ArmorSlot), Is.SameAs(treasure));
+
+        await BotEquipmentHandler.TryEquipUpgradesAsync(bot).ConfigureAwait(false);
+        bot.Money = 1_000_000_000;
+        await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false);
+        Assert.That(bot.Inventory.GetItem(InventoryConstants.ArmorSlot), Is.SameAs(treasure), "It doesn't go back to the normal one.");
     }
 
     /// <summary>

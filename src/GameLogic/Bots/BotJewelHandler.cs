@@ -218,7 +218,7 @@ internal static class BotJewelHandler
 
     /// <summary>
     /// Gets how far it's worth to upgrade the gear. A character replaces what it wears at a low level soon, so only the
-    /// gear of the highest level gets everything.
+    /// gear of the highest level gets everything. What it replaces very soon, doesn't get any of it (see <see cref="BotUpgradePlanner.IsSoonOutgrown"/>).
     /// </summary>
     /// <param name="level">The level of the bot.</param>
     /// <returns>The item level, and the level of its option; each one of these counts 4 for most items.</returns>
@@ -601,13 +601,15 @@ internal static class BotJewelHandler
         {
             return item.CanLevelBeUpgraded()
                    && item.Level < Math.Min(goal.ItemLevel, Math.Min(item.Definition!.MaximumItemLevel, GetHighestSoulLevel(player)))
-                   && StaysWearable(player, item);
+                   && StaysWearable(player, item)
+                   && !BotUpgradePlanner.IsSoonOutgrown(player, item);
         }
 
         return item.IsWearable()
                && GetCopyWithHigherOption(item) is { } copy
                && copy.ItemOptions.First(link => link.ItemOption?.OptionType == ItemOptionTypes.Option).Level <= goal.OptionLevel
-               && BotGearPlanner.MeetsRequirementsOnBaseStats(player, copy);
+               && BotGearPlanner.MeetsRequirementsOnBaseStats(player, copy)
+               && !BotUpgradePlanner.IsSoonOutgrown(player, item);
     }
 
     /// <summary>Gets the highest item level which a Jewel of Soul reaches on this server.</summary>

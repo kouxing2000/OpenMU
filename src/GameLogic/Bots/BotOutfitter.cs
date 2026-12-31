@@ -87,6 +87,14 @@ internal static class BotOutfitter
                    .Any(jewel => BotJewelHandler.CountInStock(bot, jewel) > 0 || FindAffordableJewel(bot, jewel, GetSavings(bot)) is not null));
 
     /// <summary>
+    /// Determines whether the bot carries a treasure which it can only wear after it upgraded it in town.
+    /// </summary>
+    /// <param name="bot">The bot.</param>
+    /// <returns><c>true</c>, if a visit in town is worth it.</returns>
+    public static bool HasTreasureToUpgrade(OfflinePlayer bot)
+        => GetCarriedTreasures(bot).Any(item => !BotEquipmentHandler.IsUpgradeFor(bot, item));
+
+    /// <summary>
     /// Makes sure that a supported bot can pay the merchant for repairs and potions.
     /// </summary>
     /// <param name="bot">The bot.</param>
@@ -112,10 +120,7 @@ internal static class BotOutfitter
         }
 
         var savings = GetSavings(bot);
-        if (IsSupported(bot))
-        {
-            await WearTreasuresAsync(bot, savings).ConfigureAwait(false);
-        }
+        await WearTreasuresAsync(bot, savings).ConfigureAwait(false);
 
         var bought = new List<Item>();
         var refused = new HashSet<Item>();
@@ -159,7 +164,53 @@ internal static class BotOutfitter
                             && definition.QualifiedCharacters.Contains(bot.SelectedCharacter!.CharacterClass!))
             .All(entry => IsWearable(bot, GetGoods(bot, entry.Offer, item => IsWearable(bot, item))));
 
-    private static IEnumerable<(MonsterDefinition Merchant, Item Offer)> GetOffers(OfflinePlayer bot)
+    /// <summary>
+    /// Gets the kind of gear, of which the bot needs one: a weapon, something for the other hand, or an armor part.
+    /// </summary>
+    /// <param name="definition">The item definition.</param>
+    /// <returns>The kind.</returns>
+    internal static byte GetKind(ItemDefinition definition)
+        => BotGearPlanner.IsForOtherHand(definition)
+            ? BotGearPlanner.ShieldGroup
+            : (byte)Math.Max(definition.Group, BotGearPlanner.LastWeaponGroup);
+
+    /// <summary>
+    /// Gets all the points of the bot: those which it spent already, and those which it still has.
+    /// </summary>
+    /// <param name="player">The bot.</param>
+    /// <param name="characterClass">Its class.</param>
+    /// <returns>The number of points.</returns>
+    internal static long GetTotalPoints(Player player, CharacterClass characterClass)
+        => BotProgression.GetTotalPoints(
+            player.SelectedCharacter!.LevelUpPoints,
+            characterClass,
+            stat => (long)(player.Attributes?[stat] ?? 0) - (long)characterClass.StatAttributes.First(attribute => attribute.Attribute == stat).BaseValue);
+
+    /// <summary>
+    /// Gets the money which the bot doesn't spend on jewels during a visit, but saves for its next gear: at least a half.
+    /// </summary>
+    /// <param name="bot">The bot.</param>
+    /// <returns>The money.</returns>
+    internal static int GetSavings(OfflinePlayer bot) => Math.Max(SupportedFunds, bot.Money - (bot.Money / 2));
+
+    /// <summary>
+    /// Gets the price of a jewel.
+    /// </summary>
+    /// <param name="bot">The bot.</param>
+    /// <param name="jewel">The jewel.</param>
+    /// <returns>The price, or <c>null</c> if no merchant sells it.</returns>
+    internal static long? GetJewelPrice(OfflinePlayer bot, ItemIdentifier jewel)
+        => FindJewel(bot, jewel) is { } offer ? GetPrice(bot, offer) : null;
+
+    /// <summary>
+    /// Determines whether any merchant sells the item.
+    /// </summary>
+    /// <param name="bot">The bot.</param>
+    /// <param name="definition">The item definition.</param>
+    /// <returns><c>true</c>, if the bot could buy it.</returns>
+    internal static bool IsSold(Player bot, ItemDefinition definition) => GetOffers(bot).Any(entry => entry.Offer.Definition == definition);
+
+    private static IEnumerable<(MonsterDefinition Merchant, Item Offer)> GetOffers(Player bot)
         => bot.GameContext.Configuration.Monsters
             .Where(monster => monster is { ObjectKind: NpcObjectKind.PassiveNpc, MerchantStore.Items.Count: > 0 })
             .SelectMany(monster => monster.MerchantStore!.Items.Select(item => (Merchant: monster, Offer: item)));
@@ -245,14 +296,6 @@ internal static class BotOutfitter
             : null;
 
     /// <summary>
-    /// Gets the kind of gear, of which the bot needs one: a weapon, something for the other hand, or an armor part.
-    /// </summary>
-    private static byte GetKind(ItemDefinition definition)
-        => BotGearPlanner.IsForOtherHand(definition)
-            ? BotGearPlanner.ShieldGroup
-            : (byte)Math.Max(definition.Group, BotGearPlanner.LastWeaponGroup);
-
-    /// <summary>
     /// Gets what the bot spends its points for because it likes it. A practical bot takes what is the best.
     /// </summary>
     private static HashSet<ItemDefinition> GetWantedGear(OfflinePlayer bot, CharacterClass characterClass)
@@ -262,12 +305,8 @@ internal static class BotOutfitter
             return [];
         }
 
-        var points = BotProgression.GetTotalPoints(
-            bot.SelectedCharacter!.LevelUpPoints,
-            characterClass,
-            stat => (long)(bot.Attributes?[stat] ?? 0) - (long)characterClass.StatAttributes.First(attribute => attribute.Attribute == stat).BaseValue);
         return BotGearPlanner
-            .ChooseCandidates(bot.GameContext.Configuration, characterClass, bot.Name, BotSkillProgressionPlugIn.GetGearRequirementLevel(bot), points)
+            .ChooseCandidates(bot.GameContext.Configuration, characterClass, bot.Name, BotSkillProgressionPlugIn.GetGearRequirementLevel(bot), GetTotalPoints(bot, characterClass))
             .Select(candidate => candidate.Definition)
             .ToHashSet();
     }
@@ -323,7 +362,7 @@ internal static class BotOutfitter
         // The bot doesn't throw a treasure away for the look.
         static bool IsMissing(Item part, Item? wornPart)
             => wornPart?.Definition != part.Definition
-               && (wornPart is null || !(wornPart.IsExcellent() || wornPart.IsAncient()) || BotEquipmentHandler.GetScore(wornPart) < BotEquipmentHandler.GetScore(part));
+               && (wornPart is null || !(wornPart.IsExcellent() || wornPart.IsAncient()) || BotEquipmentHandler.IsBetter(part, wornPart));
     }
 
     /// <summary>
@@ -422,7 +461,7 @@ internal static class BotOutfitter
         var isBetter = worn is null
                        || (worn.Definition == offer.Definition
                            ? IsMuchBetter(goods, worn)
-                           : BotEquipmentHandler.GetScore(goods) > BotEquipmentHandler.GetScore(worn));
+                           : BotEquipmentHandler.IsBetter(goods, worn));
         if (isBetter && CanPay(bot, goods))
         {
             purchase = new Purchase(merchant, offer, goods, slot);
@@ -607,10 +646,10 @@ internal static class BotOutfitter
                                               && BotEquipmentHandler.IsWanted(bot, item));
 
     /// <summary>
-    /// Buys a jewel with the money which the bot earned itself. The bot gets the money for the Jewels of Bless, like for new gear.
+    /// Buys a jewel with the money which the bot earned itself. A supported bot gets the money for the Jewels of Bless, like for new gear.
     /// </summary>
     private static async ValueTask<Item?> BuyJewelAsync(OfflinePlayer bot, ItemIdentifier jewel, int savings)
-        => (jewel == ItemConstants.JewelOfBless ? FindJewel(bot, jewel) : FindAffordableJewel(bot, jewel, savings)) is { } offer
+        => (jewel == ItemConstants.JewelOfBless && IsSupported(bot) ? FindJewel(bot, jewel) : FindAffordableJewel(bot, jewel, savings)) is { } offer
             ? await AddAsync(bot, offer).ConfigureAwait(false)
             : null;
 
@@ -622,11 +661,6 @@ internal static class BotOutfitter
     /// </summary>
     private static Item? FindAffordableJewel(OfflinePlayer bot, ItemIdentifier jewel, int savings)
         => FindJewel(bot, jewel) is { } offer && (long)GetPrice(bot, offer) + savings <= bot.Money ? offer : null;
-
-    /// <summary>
-    /// Gets the money which the bot doesn't spend on jewels during a visit, but saves for its next gear: at least a half.
-    /// </summary>
-    private static int GetSavings(OfflinePlayer bot) => Math.Max(SupportedFunds, bot.Money - (bot.Money / 2));
 
     private static async ValueTask<bool> TryUseAsync(OfflinePlayer bot, Item item, byte? slot)
     {

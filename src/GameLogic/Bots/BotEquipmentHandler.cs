@@ -50,6 +50,12 @@ internal static class BotEquipmentHandler
     /// <summary>The item group of the shields.</summary>
     private const byte ShieldGroup = 6;
 
+    /// <summary>The highest level which an item reaches with Jewels of Bless.</summary>
+    private const byte HighestBlessLevel = 6;
+
+    /// <summary>The highest level of an item which the bot gives up for a treasure without any upgrade. Each level above it adds a lot more.</summary>
+    private const byte HighestReplacedLevel = 9;
+
     /// <summary>The item group of the bows, the crossbows and their ammunition.</summary>
     private const byte BowGroup = 4;
 
@@ -94,7 +100,7 @@ internal static class BotEquipmentHandler
             .FirstOrDefault(item => item?.Definition is { Group: <= LastWeaponGroup, IsAmmunition: false } definition && !BotGearPlanner.IsForOtherHand(definition));
 
     /// <summary>
-    /// Determines whether the bot wants a treasure: because it's better right away, or because a teammate of a player will
+    /// Determines whether the bot wants a treasure: because it's better right away, or because it's worth to
     /// make it better in town, see <see cref="PlanTreasureSwap"/>.
     /// </summary>
     /// <param name="bot">The bot.</param>
@@ -137,6 +143,18 @@ internal static class BotEquipmentHandler
     /// <returns><c>true</c>, if it's one of them.</returns>
     public static bool IsTreasure(Item item)
         => item.Definition?.Group <= LastGearGroup && (item.IsExcellent() || item.IsAncient());
+
+    /// <summary>
+    /// Determines whether an item is better than the one which the bot wears. A treasure drops without any upgrade, and
+    /// the Jewels of Bless for it are cheap, so these levels don't count when only one of both is a treasure.
+    /// </summary>
+    /// <param name="item">The item.</param>
+    /// <param name="worn">The worn item.</param>
+    /// <returns><c>true</c>, if it's better.</returns>
+    public static bool IsBetter(Item item, Item worn)
+        => IsTreasure(item) == IsTreasure(worn)
+            ? GetScore(item) > GetScore(worn)
+            : GetScoreWithoutBless(item) > GetScoreWithoutBless(worn);
 
     /// <summary>
     /// Puts on an item of the backpack, if it's an upgrade.
@@ -309,6 +327,13 @@ internal static class BotEquipmentHandler
     }
 
     /// <summary>
+    /// Gets what an item is worth without its upgrades, which every item can get.
+    /// </summary>
+    /// <param name="item">The item.</param>
+    /// <returns>The score.</returns>
+    internal static int GetBaseScore(Item item) => GetScore(item) - (item.Level * LevelWorth);
+
+    /// <summary>
     /// Puts the planned piece on: the gear it replaces goes to the backpack first (an equip only works
     /// into a free slot), then the candidate is equipped through the regular <see cref="MoveItemAction"/>.
     /// If the engine refuses the equip after all - the requirements are checked against the TOTAL stats,
@@ -384,14 +409,21 @@ internal static class BotEquipmentHandler
     }
 
     /// <summary>
-    /// Gets what an item is worth without its upgrades, which every item can get.
+    /// Gets what an item is worth without the levels which it gets by Jewels of Bless. The higher ones are too expensive to ignore them.
     /// </summary>
-    private static int GetBaseScore(Item item) => GetScore(item) - (item.Level * LevelWorth);
+    private static int GetScoreWithoutBless(Item item) => GetScore(item) - (Math.Min(item.Level, HighestBlessLevel) * LevelWorth);
+
+    /// <summary>
+    /// Determines whether the bot puts a treasure on right where it found it, even if it has to be upgraded first to be
+    /// stronger than what the bot wears. The teammates of a player don't, because they upgrade it at the next visit in town.
+    /// </summary>
+    private static bool WearsTreasuresAtOnce(Player player)
+        => player is OfflinePlayer bot && !BotOutfitter.IsSupported(bot);
 
     /// <summary>
     /// Plans how a bot could wear a treasure, now or after the next visit in town. The treasures drop without any upgrade,
-    /// so for the teammates of a player only the items themselves count: they upgrade it in town, as long as they
-    /// can still wear it, before they put it on.
+    /// so only the items themselves count, as long as the bot can upgrade it in town before it puts it on: it has
+    /// to be able to wear it then, and it has to be worth the jewels (see <see cref="BotUpgradePlanner"/>).
     /// </summary>
     private static EquipSwap? PlanTreasureSwap(OfflinePlayer bot, Item item)
     {
@@ -400,13 +432,17 @@ internal static class BotEquipmentHandler
             return plan;
         }
 
-        return IsTreasure(item)
-               && BotOutfitter.IsSupported(bot)
-               && GuaranteedSuccessFeaturePlugIn.IsActive(bot)
-               && TryPlanSwap(bot, BotJewelHandler.GetHighestCopy(bot, item)) is { } laterPlan
-               && GetBaseScore(item) >= laterPlan.Removed.Sum(GetBaseScore) + UpgradeScoreMargin
-            ? laterPlan
-            : null;
+        if (!IsTreasure(item)
+            || !GuaranteedSuccessFeaturePlugIn.IsActive(bot)
+            || TryPlanSwap(bot, BotJewelHandler.GetHighestCopy(bot, item)) is not { } laterPlan
+            || GetBaseScore(item) < laterPlan.Removed.Sum(GetBaseScore) + UpgradeScoreMargin)
+        {
+            return null;
+        }
+
+        var missingScore = Math.Max(0, laterPlan.Removed.Sum(GetScore) + UpgradeScoreMargin - GetScore(item));
+        var requiredLevel = item.Level + ((missingScore + LevelWorth - 1) / LevelWorth);
+        return BotUpgradePlanner.IsWorthUpgrading(bot, item, requiredLevel) ? laterPlan : null;
     }
 
     /// <summary>
@@ -487,6 +523,14 @@ internal static class BotEquipmentHandler
             // excellent item on the ground, because its normal gear is upgraded already.
             var candidateScore = GetScore(item) + (removed.Count > 0 ? LevelWorth * GetExpectedLevels(player, item, removed.Max(worn => worn.Level)) : 0);
             var replacedScore = removed.Sum(worn => GetScore(worn) + (LevelWorth * GetExpectedLevels(player, worn, item.Level)));
+            if (IsTreasure(item)
+                    ? WearsTreasuresAtOnce(player) && removed.All(worn => worn.Level <= HighestReplacedLevel)
+                    : removed.Any(IsTreasure))
+            {
+                candidateScore = GetScoreWithoutBless(item);
+                replacedScore = removed.Sum(GetScoreWithoutBless);
+            }
+
             if (removed.Count > 0 && replacedScore + UpgradeScoreMargin > candidateScore)
             {
                 continue;

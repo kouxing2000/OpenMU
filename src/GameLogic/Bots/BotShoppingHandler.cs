@@ -102,7 +102,8 @@ internal static class BotShoppingHandler
         // not enough of a trigger - it is exactly what the rest of this class stops happening, so a
         // tidy bot would sit on a hoard it can neither sell nor spend, forever.
         return BotJewelHandler.HasSurplus(player)
-               || BotJewelHandler.HasPendingUpgrade(player);
+               || BotJewelHandler.HasPendingUpgrade(player)
+               || BotOutfitter.HasTreasureToUpgrade(player);
     }
 
     /// <summary>
