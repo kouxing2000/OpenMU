@@ -302,6 +302,68 @@ public class BotGearPlannerTests
     }
 
     /// <summary>
+    /// Tests that every Dark Lord has the energy and leadership for the skills of its class, whatever else it likes.
+    /// </summary>
+    /// <param name="level">The level.</param>
+    /// <param name="skillNumbers">The numbers of the skills which it should be able to learn.</param>
+    [TestCase(80, 61)]
+    [TestCase(200, 61, 64)]
+    [TestCase(230, 61, 64, 65, 78, 238)]
+    [TestCase(400, 61, 64, 65, 78, 238)]
+    public void DarkLordsHaveThePointsForTheirSkills(int level, params int[] skillNumbers)
+    {
+        var lord = this.GetClass(BotClassNumbers.DarkLordNumber);
+        foreach (var name in Enumerable.Range(0, 60).Select(i => $"Lord{i}"))
+        {
+            var invested = this.Split(lord, name, level, [], level * 7);
+            foreach (var skill in skillNumbers.Select(number => this._configuration.Skills.Single(s => s.Number == number)))
+            {
+                Assert.That(this.MissingPoints(skill, lord, invested), Is.Zero, $"{name}, level {level}: {skill.Name}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// Tests that the points for the skills don't change what a build is about.
+    /// </summary>
+    /// <param name="classNumber">The number of the class.</param>
+    [TestCase(BotClassNumbers.DarkLordNumber)]
+    [TestCase(BotClassNumbers.MuseElfNumber)]
+    [TestCase(BotClassNumbers.RageFighterNumber)]
+    [TestCase(BotClassNumbers.MagicGladiatorNumber)]
+    [TestCase(BotClassNumbers.BladeKnightNumber)]
+    [TestCase(BotClassNumbers.SoulMasterNumber)]
+    [TestCase(BotClassNumbers.BloodySummonerNumber)]
+    public void SkillsTakeOnlyAFewPointsFromTheBuild(byte classNumber)
+    {
+        var characterClass = this.GetClass(classNumber);
+        foreach (var name in Enumerable.Range(0, 60).Select(i => $"Bot{i}"))
+        {
+            var weights = BotProgression.GetStatWeights(characterClass, name);
+            foreach (var level in new[] { 50, 100, 200, 300, 400 })
+            {
+                var points = level * 5;
+                var minimums = BotSkillPlanner.GetStatMinimums(this._configuration, characterClass, name, level, points);
+                Assert.That(minimums.Keys, Does.Not.Contain(weights[0].Stat));
+                Assert.That(minimums.Sum(m => Math.Max(0, m.Value - (points * weights.FirstOrDefault(w => w.Stat == m.Key).Weight / 100))), Is.LessThanOrEqualTo(points * 15 / 100), $"{name}, level {level}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// Tests that a Magic Gladiator with a sword spends nothing for spells, which would do hardly any damage.
+    /// </summary>
+    [Test]
+    public void SwordsmanDoesNotSpendPointsForSpells()
+    {
+        var gladiator = this.GetClass(BotClassNumbers.MagicGladiatorNumber);
+
+        var minimums = BotSkillPlanner.GetStatMinimums(this._configuration, gladiator, NameOfVariant(0), 400, 2800);
+
+        Assert.That(minimums, Is.Empty);
+    }
+
+    /// <summary>
     /// Tests that a knight completes the hero quest at its level, which the orb of Strike of Destruction requires, and gets
     /// the same points as a player for it.
     /// </summary>
@@ -390,6 +452,13 @@ public class BotGearPlannerTests
             .Max();
         return Math.Max(0, requirement - BaseValue(characterClass, baseStat));
     }
+
+    /// <summary>The points which are missing for the requirements of the skill.</summary>
+    private long MissingPoints(Skill skill, CharacterClass characterClass, IReadOnlyDictionary<AttributeDefinition, long> invested)
+        => skill.Requirements
+            .Select(requirement => (Stat: BotProgression.TotalToBaseStat(requirement.Attribute!), requirement.MinimumValue))
+            .Where(requirement => requirement.Stat is not null && requirement.Stat != Stats.Level)
+            .Sum(requirement => Math.Max(0, requirement.MinimumValue - BaseValue(characterClass, requirement.Stat!) - invested.GetValueOrDefault(requirement.Stat!)));
 
     private int StrengthRequirement(Item item)
         => item.GetRequirements(this._configuration).Where(r => r.Attr == Stats.TotalStrength).Select(r => r.Value).DefaultIfEmpty(0).Max();

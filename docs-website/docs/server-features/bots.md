@@ -225,17 +225,23 @@ which is off its build (from before this rule, or from a reset which keeps the
 stats) is evened out over its next level-ups: its stats above their share wait
 until the others caught up.
 
-Before the build gets its points, the gear does. A bot keeps the strength,
-agility, energy or vitality its worn weapon, shield and armor require one item
-level up — it takes a piece off to apply a jewel and has to be able to put it
-back on — and plans for the best weapon and armor it can find at its level:
-monster drops whose drop level and level requirement it reaches. Of those, it
-takes what fits its [personal style](#items-and-money), and none
-which would take more than half of all its points beyond what the build invests
-anyway, or more points than it has. That is why a supporter Elf invests the
-agility of an armor set, and why a top set out of reach (a Titan Armor at level
-150) doesn't swallow a knight's build. Wings, pets and jewelry need only a level
-and play no part in it.
+Before the build gets its points, the skills and the gear do. A build with 2 %
+energy, like that of a Dark Lord, would never learn more than the first skill of
+its class. So a bot first keeps the energy, leadership and so on which its
+skills and their orbs and scrolls require, the cheapest ones first, as long as
+that takes no more than 15 % of all its points beyond what the build invests
+anyway. Only skills which suit the build count (no spells for a Magic Gladiator
+with a sword), and the main stat of the build is left to the build. Then comes
+the gear. A bot keeps the strength, agility, energy or vitality its worn weapon,
+shield and armor require one item level up — it takes a piece off to apply a
+jewel and has to be able to put it back on — and plans for the best weapon and
+armor it can find at its level: monster drops whose drop level and level
+requirement it reaches. Of those, it takes what fits its [personal
+style](#items-and-money), and none which would take more than half of all its
+points beyond what the build invests anyway, or more points than it has. That is
+why a supporter Elf invests the agility of an armor set, and why a top set out
+of reach (a Titan Armor at level 150) doesn't swallow a knight's build. Wings,
+pets and jewelry need only a level and play no part in it.
 
 Bots evolve like players do. The second-generation class change happens at level
 200 — the same assignment the class-change quest performs — the rewards of the

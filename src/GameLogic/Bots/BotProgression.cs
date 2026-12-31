@@ -667,6 +667,14 @@ internal static class BotProgression
     }
 
     /// <summary>
+    /// Determines whether the item is an orb or a scroll, which teaches its skill when it is consumed.
+    /// </summary>
+    /// <param name="item">The item which grants a skill.</param>
+    /// <returns><c>true</c>, if it is. Otherwise, the skill is only available while the item is worn.</returns>
+    internal static bool IsConsumableSkillGrant(ItemDefinition item)
+        => item.Group == SkillOrbItemGroup || item.Group == SkillScrollItemGroup;
+
+    /// <summary>
     /// The points of a character all told: those invested above the class base into the stats a player
     /// can raise, plus the ones to split now. The budget of the gear planning is a share of it.
     /// </summary>
@@ -680,9 +688,6 @@ internal static class BotProgression
             .Select(a => a.Attribute)
             .OfType<AttributeDefinition>()
             .Sum(a => Math.Max(0, investedOf(a)));
-
-    private static bool IsConsumableSkillGrant(ItemDefinition item)
-        => item.Group == SkillOrbItemGroup || item.Group == SkillScrollItemGroup;
 
     private static bool IsObtainableGrantingItem(
         ItemDefinition item,

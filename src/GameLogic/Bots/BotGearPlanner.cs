@@ -90,8 +90,8 @@ internal static class BotGearPlanner
     private static readonly ConditionalWeakTable<GameConfiguration, ConcurrentDictionary<(CharacterClass Class, int Variant), Candidate[]>> CandidatesByConfiguration = new();
 
     /// <summary>
-    /// Plans the points the bot keeps per stat for its gear: the invested points (above the class base)
-    /// each stat should at least have.
+    /// Plans the points the bot keeps per stat for its gear and its skills (see <see cref="BotSkillPlanner"/>): the
+    /// invested points (above the class base) each stat should at least have.
     /// </summary>
     /// <param name="configuration">The game configuration which defines the items.</param>
     /// <param name="characterClass">The bot's character class.</param>
@@ -110,6 +110,7 @@ internal static class BotGearPlanner
     {
         var isHealer = BotBuild.IsSupportElf(characterClass, characterName);
         var minimums = GetWornMinimums(configuration, characterClass, equippedItems.Where(item => !isHealer || item.Definition?.Group > LastWeaponGroup));
+        Merge(minimums, BotSkillPlanner.GetStatMinimums(configuration, characterClass, characterName, characterLevel, totalPoints));
 
         // What the bot likes doesn't depend on what it wears, so that it still wants the same after it bought a part of it.
         var wanted = ChooseCandidates(configuration, characterClass, characterName, characterLevel, totalPoints);
@@ -143,7 +144,7 @@ internal static class BotGearPlanner
     /// <param name="characterName">The character name; decides the build and its weapon style.</param>
     /// <param name="characterLevel">The level which the level requirement of items is held against.</param>
     /// <param name="totalPoints">All the points of the bot: those already invested and those to split now.</param>
-    /// <param name="planned">The minimums planned already (the worn gear); null means none.</param>
+    /// <param name="planned">The minimums planned already (the worn gear and the skills); null means only the skills.</param>
     /// <returns>The chosen candidates with their requirements as invested points of the base stats.</returns>
     internal static IReadOnlyList<Candidate> ChooseCandidates(
         GameConfiguration configuration,
@@ -163,7 +164,7 @@ internal static class BotGearPlanner
         long CostOf(IReadOnlyDictionary<AttributeDefinition, long> minimums)
             => minimums.Sum(m => Math.Max(0, m.Value - BuildShare(m.Key)));
 
-        var chosenMinimums = new Dictionary<AttributeDefinition, long>(planned ?? new Dictionary<AttributeDefinition, long>());
+        var chosenMinimums = new Dictionary<AttributeDefinition, long>(planned ?? BotSkillPlanner.GetStatMinimums(configuration, characterClass, characterName, characterLevel, totalPoints));
         var baseCost = CostOf(chosenMinimums);
         var chosen = new List<Candidate>();
         var candidates = GetCandidates(configuration, characterClass, characterName);
@@ -340,6 +341,43 @@ internal static class BotGearPlanner
     }
 
     /// <summary>
+    /// The item's stat requirements as invested points of the base stats: the requirement minus the class
+    /// base. The requirement is checked against the total stat, which item and buff bonuses raise - not
+    /// counting them keeps the planned value on the safe side.
+    /// </summary>
+    /// <param name="item">The item.</param>
+    /// <param name="configuration">The game configuration.</param>
+    /// <param name="characterClass">The character class.</param>
+    /// <param name="levelRequirement">The character level which the item requires.</param>
+    /// <returns>The requirements; stats without one are missing.</returns>
+    internal static Dictionary<AttributeDefinition, long> GetBaseStatRequirements(Item item, GameConfiguration configuration, CharacterClass characterClass, out int levelRequirement)
+    {
+        levelRequirement = 0;
+        var result = new Dictionary<AttributeDefinition, long>();
+        foreach (var (attribute, value) in item.GetRequirements(configuration))
+        {
+            if (attribute == configuration.GetLevelRequirementAttribute())
+            {
+                levelRequirement = Math.Max(levelRequirement, value);
+                continue;
+            }
+
+            if (value <= 0 || BotProgression.TotalToBaseStat(attribute) is not { } baseStat)
+            {
+                continue;
+            }
+
+            var classBase = (long)(characterClass.StatAttributes.FirstOrDefault(a => a.Attribute == baseStat)?.BaseValue ?? 0f);
+            if (value - classBase > 0)
+            {
+                result[baseStat] = Math.Max(result.GetValueOrDefault(baseStat), value - classBase);
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>
     /// Groups the parts of the armor to sets. The parts of a set have the same number. Only complete sets are
     /// returned.
     /// </summary>
@@ -427,38 +465,6 @@ internal static class BotGearPlanner
         {
             minimums[stat] = Math.Max(minimums.GetValueOrDefault(stat), value);
         }
-    }
-
-    /// <summary>
-    /// The item's stat requirements as invested points of the base stats: the requirement minus the class
-    /// base. The requirement is checked against the total stat, which item and buff bonuses raise - not
-    /// counting them keeps the planned value on the safe side.
-    /// </summary>
-    private static Dictionary<AttributeDefinition, long> GetBaseStatRequirements(Item item, GameConfiguration configuration, CharacterClass characterClass, out int levelRequirement)
-    {
-        levelRequirement = 0;
-        var result = new Dictionary<AttributeDefinition, long>();
-        foreach (var (attribute, value) in item.GetRequirements(configuration))
-        {
-            if (attribute == configuration.GetLevelRequirementAttribute())
-            {
-                levelRequirement = Math.Max(levelRequirement, value);
-                continue;
-            }
-
-            if (value <= 0 || BotProgression.TotalToBaseStat(attribute) is not { } baseStat)
-            {
-                continue;
-            }
-
-            var classBase = (long)(characterClass.StatAttributes.FirstOrDefault(a => a.Attribute == baseStat)?.BaseValue ?? 0f);
-            if (value - classBase > 0)
-            {
-                result[baseStat] = Math.Max(result.GetValueOrDefault(baseStat), value - classBase);
-            }
-        }
-
-        return result;
     }
 
     /// <summary>
