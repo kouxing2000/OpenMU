@@ -540,7 +540,9 @@ when it called for the first time come first at its next calls, too, and grow to
 it. They appear in the friend list of the character, don't join the team of another
 character, and only gain experience with their leader, or while the leader plays without
 them and has a higher level. When one of them can't come, somebody else fills in for this
-time. When the player deletes one from the friend list, the next call brings a new one. The
+time. When the player deletes one from the friend list, the next call brings a new one. Who joins
+gets a weapon and an armor for its level once, upgraded with jewels as far as a bot of this
+level would do it, and pays for everything which comes later. The
 companions among them are replaced in the pool, so that the next character finds its team as
 well. By default, the setting is off: then each call takes the bots which fit best at the moment.
 

@@ -17,6 +17,7 @@ using MUnique.OpenMU.GameLogic.Offline;
 /// A bot pays with its own money. The members of the team of a player and the companions get what is missing,
 /// and their new gear is upgraded already, because they have to keep pace with the player, no matter how much
 /// they earned on the way. Of what they earned beyond that, they spend up to a half per visit on jewels for their gear.
+/// Who joins the regular team of a player gets all of it once for free, so that it's ready for its level.
 /// </remarks>
 internal static class BotOutfitter
 {
@@ -32,7 +33,8 @@ internal static class BotOutfitter
     private const int MaximumPurchases = 30;
 
     /// <summary>
-    /// A safety net for a pure supporter, who spends points between her upgrades: the item levels from +6 to +15, and one more.
+    /// A safety net for those who repeat their upgrades. A pure supporter spends points between them, so she needs one for
+    /// each of the item levels from +6 to +15, and one more.
     /// </summary>
     private const int MaximumRounds = 10;
 
@@ -68,7 +70,7 @@ internal static class BotOutfitter
     /// </summary>
     /// <param name="bot">The bot.</param>
     /// <returns><c>true</c>, if the bot belongs to the team of a player, or is a companion.</returns>
-    public static bool IsSupported(OfflinePlayer bot) => bot.IsTeamMember || BotCompanions.IsCompanion(bot);
+    public static bool IsSupported(OfflinePlayer bot) => bot.IsTeamMember || bot.IsNewRegular || BotCompanions.IsCompanion(bot);
 
     /// <summary>
     /// Finds the merchant who sells what the bot would buy next.
@@ -113,7 +115,8 @@ internal static class BotOutfitter
 
     /// <summary>
     /// Buys everything the bot needs and can pay for. It has to run inside the tick of the bot, like everything
-    /// which changes its inventory (see <see cref="OfflinePlayer.PendingBotActions"/>).
+    /// which changes its inventory (see <see cref="OfflinePlayer.PendingBotActions"/>). A new member of a regular team (see
+    /// <see cref="OfflinePlayer.IsNewRegular"/>) also gets the jewels, and keeps its money.
     /// </summary>
     /// <param name="bot">The bot.</param>
     /// <returns>The number of bought items.</returns>
@@ -124,6 +127,8 @@ internal static class BotOutfitter
             return 0;
         }
 
+        var isNewRegular = bot.IsNewRegular;
+        var money = bot.Money;
         var savings = GetSavings(bot);
         var isPureSupporter = BotBuild.IsPureSupporter(bot);
         if (isPureSupporter)
@@ -156,13 +161,16 @@ internal static class BotOutfitter
                 await BotSkillProgressionPlugIn.SpendStatPointsAsync(bot).ConfigureAwait(false);
             }
 
-            if (IsSupported(bot))
-            {
-                await BlessGearAsync(bot).ConfigureAwait(false);
-            }
+            var uses = IsSupported(bot) ? await BlessGearAsync(bot).ConfigureAwait(false) : 0;
+            uses += await BotJewelHandler.PerfectGearAsync(bot, jewel => BuyJewelAsync(bot, jewel, savings)).ConfigureAwait(false);
+            isImproving = (isPureSupporter || isNewRegular) && uses > 0;
+        }
 
-            var uses = await BotJewelHandler.PerfectGearAsync(bot, jewel => BuyJewelAsync(bot, jewel, savings)).ConfigureAwait(false);
-            isImproving = isPureSupporter && uses > 0;
+        if (isNewRegular)
+        {
+            bot.IsNewRegular = false;
+            ProvideMoney(bot, money);
+            bot.Logger.LogInformation("Bot '{Name}' ({Class}, level {Level}) joined the regular team of '{Leader}' with {Items}.", bot.Name, bot.SelectedCharacter?.CharacterClass?.Name, bot.Level, bot.RegularLeaderName, string.Join(", ", bot.Inventory.Items.Where(item => item.ItemSlot < InventoryConstants.EquippableSlotsCount).OrderBy(item => item.ItemSlot)));
         }
 
         if (bought.Count > 0)
@@ -630,12 +638,13 @@ internal static class BotOutfitter
     /// <summary>
     /// Buys Jewels of Bless, if there is a merchant who sells them, and upgrades the worn gear with them.
     /// </summary>
-    private static async ValueTask BlessGearAsync(OfflinePlayer bot)
+    /// <returns>The number of used jewels.</returns>
+    private static async ValueTask<int> BlessGearAsync(OfflinePlayer bot)
     {
         var bless = ItemConstants.JewelOfBless;
         if (FindJewel(bot, bless) is not { } offer)
         {
-            return;
+            return 0;
         }
 
         var needed = bot.Inventory!.Items
@@ -648,10 +657,7 @@ internal static class BotOutfitter
             stock++;
         }
 
-        if (needed > 0)
-        {
-            await BotJewelHandler.TryUpgradeGearAsync(bot, needed).ConfigureAwait(false);
-        }
+        return needed > 0 ? await BotJewelHandler.TryUpgradeGearAsync(bot, needed).ConfigureAwait(false) : 0;
     }
 
     /// <summary>
@@ -674,9 +680,10 @@ internal static class BotOutfitter
 
     /// <summary>
     /// Buys a jewel with the money which the bot earned itself. A supported bot gets the money for the Jewels of Bless, like for new gear.
+    /// A new member of a regular team gets it for all jewels.
     /// </summary>
     private static async ValueTask<Item?> BuyJewelAsync(OfflinePlayer bot, ItemIdentifier jewel, int savings)
-        => (jewel == ItemConstants.JewelOfBless && IsSupported(bot) ? FindJewel(bot, jewel) : FindAffordableJewel(bot, jewel, savings)) is { } offer
+        => (bot.IsNewRegular || (jewel == ItemConstants.JewelOfBless && IsSupported(bot)) ? FindJewel(bot, jewel) : FindAffordableJewel(bot, jewel, savings)) is { } offer
             ? await AddAsync(bot, offer).ConfigureAwait(false)
             : null;
 

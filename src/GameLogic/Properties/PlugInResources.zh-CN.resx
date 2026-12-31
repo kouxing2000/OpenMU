@@ -2492,7 +2492,7 @@
     <value>/gather 叫来多少电脑玩家</value>
   </data>
   <data name="BotConfiguration_RegularTeams_Description" xml:space="preserve">
-    <value>每个角色第一次用 /team 叫来的电脑玩家就是它的固定班底：以后优先叫回他们，跟这个角色一起升级，不会加入别的角色的小队。他们会出现在好友列表里，删掉一个，下次就换一个新的。</value>
+    <value>每个角色第一次用 /team 叫来的电脑玩家就是它的固定班底：以后优先叫回他们，跟这个角色一起升级，不会加入别的角色的小队。他们会出现在好友列表里，删掉一个，下次就换一个新的。刚加入的会得到一身适合自己等级、点好宝石的装备，只送一次。</value>
   </data>
   <data name="BotConfiguration_RegularTeams_Name" xml:space="preserve">
     <value>固定班底</value>

@@ -231,6 +231,12 @@ public class OfflinePlayer : Player
     internal string? FormerRegularLeaderName { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the bot just joined the regular team of a player, and still has to get the
+    /// gear for its level, see <see cref="Bots.BotOutfitter.SupplyAsync"/>.
+    /// </summary>
+    internal bool IsNewRegular { get; set; }
+
+    /// <summary>
     /// Gets the least range in which the bot looks for monsters, no matter what its settings say.
     /// </summary>
     internal byte MinimumHuntingRange => this.IsTeamMember ? (byte)Bots.BotMuHelperSettings.TeamHuntingRange : (byte)0;

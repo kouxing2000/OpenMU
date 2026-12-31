@@ -43,7 +43,7 @@ internal static class BotRegularTeam
 
     /// <summary>
     /// Adds bots to the regular team of the player, as long as there is room. The ones which already belong to
-    /// somebody are left out.
+    /// somebody are left out. The new ones get the gear for their level.
     /// </summary>
     /// <param name="leader">The player who leads the team.</param>
     /// <param name="team">The bots which are in the team now.</param>
@@ -72,6 +72,8 @@ internal static class BotRegularTeam
 
                 await friendServer.FriendResponseAsync(bot.Name, character.Name, true).ConfigureAwait(false);
                 bot.RegularLeaderName = character.Name;
+                bot.IsNewRegular = true;
+                bot.PendingBotActions.Enqueue(async () => await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false));
                 added.Add(bot);
             }
         }

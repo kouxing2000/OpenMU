@@ -113,11 +113,12 @@ internal static class BotJewelHandler
     /// </summary>
     /// <param name="player">The bot player.</param>
     /// <param name="maximumBless">The highest number of Jewels of Bless to use.</param>
-    public static async ValueTask TryUpgradeGearAsync(OfflinePlayer player, int maximumBless = MaxBlessPerTrip)
+    /// <returns>The number of used jewels.</returns>
+    public static async ValueTask<int> TryUpgradeGearAsync(OfflinePlayer player, int maximumBless = MaxBlessPerTrip)
     {
         if (player.Inventory is null)
         {
-            return;
+            return 0;
         }
 
         var uses = 0;
@@ -150,6 +151,8 @@ internal static class BotJewelHandler
         {
             await SaveAsync(player).ConfigureAwait(false);
         }
+
+        return uses;
     }
 
     /// <summary>

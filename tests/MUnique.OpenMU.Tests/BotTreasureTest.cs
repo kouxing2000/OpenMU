@@ -305,12 +305,14 @@ internal class BotTreasureTest
 
     /// <summary>
     /// Tests that a pure supporter buys the parts of a light set, and the jewels which make all of them excellent or ancient.
-    /// Nobody gives her the money for the jewels, and afterwards she needs no armor from the ground, because it would break her set.
+    /// Usually nobody gives her the money for the jewels, and afterwards she needs no armor from the ground, because it would break her set.
     /// </summary>
     /// <param name="isTeamMember">Whether she belongs to the team of a player.</param>
-    [TestCase(true)]
-    [TestCase(false)]
-    public async ValueTask PureSupportersMakeTheirSetAsync(bool isTeamMember)
+    /// <param name="isNewRegular">Whether she just joined the regular team of a player. Then she gets the jewels, too.</param>
+    [TestCase(true, false)]
+    [TestCase(false, false)]
+    [TestCase(false, true)]
+    public async ValueTask PureSupportersMakeTheirSetAsync(bool isTeamMember, bool isNewRegular)
     {
         await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 1).ConfigureAwait(false);
 
@@ -320,7 +322,7 @@ internal class BotTreasureTest
         scenario.Configuration.Items.Add(jewelOfAncients);
         try
         {
-            await TestPureSupportersAsync(scenario, jewelOfAncients, isTeamMember).ConfigureAwait(false);
+            await TestPureSupportersAsync(scenario, jewelOfAncients, isTeamMember, isNewRegular).ConfigureAwait(false);
         }
         finally
         {
@@ -388,7 +390,7 @@ internal class BotTreasureTest
         }
     }
 
-    private static async ValueTask TestPureSupportersAsync(QuestScenario scenario, ItemDefinition jewelOfAncients, bool isTeamMember)
+    private static async ValueTask TestPureSupportersAsync(QuestScenario scenario, ItemDefinition jewelOfAncients, bool isTeamMember, bool isNewRegular)
     {
         const int money = 1_000_000_000;
         var configuration = scenario.Configuration;
@@ -416,10 +418,14 @@ internal class BotTreasureTest
             }
 
             bot.Money = 0;
+            bot.IsNewRegular = isNewRegular;
             await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false);
-            Assert.That(GetArmor(bot), Has.None.Matches<Item>(BotEquipmentHandler.IsTreasure), "She can't pay the jewels.");
+            if (!isNewRegular)
+            {
+                Assert.That(GetArmor(bot), Has.None.Matches<Item>(BotEquipmentHandler.IsTreasure), "She can't pay the jewels.");
+            }
 
-            for (var visit = 0; visit < 2; visit++)
+            for (var visit = 0; visit < 2 && !isNewRegular; visit++)
             {
                 bot.Money = money;
                 await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false);

@@ -422,6 +422,52 @@ internal class BotOutfitterTest
     }
 
     /// <summary>
+    /// Tests that a bot which joins the regular team of a player gets everything at once which it could buy and upgrade
+    /// for its level, that it keeps its money, and that it pays for its upgrades from then on.
+    /// </summary>
+    [Test]
+    public async ValueTask NewRegularsAreReadyForTheirLevelAsync()
+    {
+        const int money = 500_000;
+        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 1).ConfigureAwait(false);
+        AddJewelsToMerchant(scenario);
+        var plugInManager = scenario.GameContext.PlugInManager;
+        var soul = plugInManager.GetStrategy<ItemIdentifier, IItemConsumeHandlerPlugIn>(ItemConstants.JewelOfSoul);
+        ((SoulJewelConsumeHandlerPlugIn)soul!).Configuration = new UpgradeItemLevelConfiguration { MaximumLevel = 14, SuccessRatePercentage = 50 };
+        plugInManager.RegisterPlugIn<IFeaturePlugIn, GuaranteedSuccessFeaturePlugIn>();
+        plugInManager.ActivatePlugIn<GuaranteedSuccessFeaturePlugIn>();
+        var upgraded = 0;
+        foreach (var bot in await CreateCompanionsAsync(scenario, 400).ConfigureAwait(false))
+        {
+            await bot.DrainPendingBotActionsAsync().ConfigureAwait(false);
+            bot.Account!.LoginName = "bot0001";
+            bot.Money = money;
+            bot.IsNewRegular = true;
+            var time = System.Diagnostics.Stopwatch.StartNew();
+            await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false);
+            time.Stop();
+
+            var gear = GetGear(bot).OrderBy(item => item.ItemSlot).ToList();
+            TestContext.Out.WriteLine($"{bot.Level} {bot.SelectedCharacter!.CharacterClass!.Name} {bot.Name}, {time.ElapsedMilliseconds} ms: {string.Join(", ", gear.Select(item => $"{item.Definition!.Name} +{item.Level}"))}");
+            Assert.That(bot.IsNewRegular, Is.False);
+            Assert.That(bot.Money, Is.GreaterThanOrEqualTo(money));
+            Assert.That(BotEquipmentHandler.GetWeapon(bot.Inventory!), Is.Not.Null);
+            Assert.That(gear.Count(item => item.Definition!.Group > 6), Is.EqualTo(BotGearPlanner.GetPartsPerSet(scenario.Configuration.Items.Where(item => item.DropsFromMonsters && item.QualifiedCharacters.Contains(bot.SelectedCharacter.CharacterClass)))));
+            Assert.That(BotJewelHandler.GetPerfectibleGear(bot).Where(entry => BotOutfitter.GetJewelPrice(bot, entry.Jewel) is not null), Is.Empty, "There is nothing left to do.");
+            upgraded += gear.Count(item => item.Level > 6);
+
+            var levels = gear.Select(item => item.Level).ToList();
+            bot.Money = money;
+            bot.IsTeamMember = true;
+            bot.SelectedCharacter.Attributes.First(stat => stat.Definition == Stats.Level).Value = 400;
+            await BotJewelHandler.PerfectGearAsync(bot, _ => ValueTask.FromResult<Item?>(null)).ConfigureAwait(false);
+            Assert.That(gear.Select(item => item.Level), Is.EqualTo(levels), "It doesn't have any jewels left.");
+        }
+
+        Assert.That(upgraded, Is.GreaterThan(0));
+    }
+
+    /// <summary>
     /// Tests that the gear of a low level isn't upgraded as far as the one which a character keeps.
     /// </summary>
     /// <param name="level">The level of the bot.</param>

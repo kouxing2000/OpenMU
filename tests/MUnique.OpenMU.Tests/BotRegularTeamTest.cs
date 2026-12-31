@@ -132,6 +132,27 @@ internal class BotRegularTeamTest
     }
 
     /// <summary>
+    /// Tests that a bot gets its gear when it joins the regular team, and not each time when it comes back.
+    /// </summary>
+    [Test]
+    public async ValueTask GearComesOnceAsync()
+    {
+        await using var scenario = await CreateScenarioAsync(30).ConfigureAwait(false);
+        var (_, bots) = await CreateCompanionsAsync(scenario).ConfigureAwait(false);
+        var team = (await BotTeamHandler.FormAsync(scenario.Player, 2).ConfigureAwait(false)).Members;
+        Assert.That(bots.Where(bot => bot.IsNewRegular), Is.EquivalentTo(team));
+        foreach (var bot in team)
+        {
+            await bot.DrainPendingBotActionsAsync().ConfigureAwait(false);
+        }
+
+        await BotTeamHandler.DismissAsync(scenario.Player).ConfigureAwait(false);
+        await BotTeamHandler.FormAsync(scenario.Player, 2).ConfigureAwait(false);
+        Assert.That(bots.Where(bot => bot.IsNewRegular), Is.Empty);
+        Assert.That(team.Select(bot => bot.PendingBotActions.Count), Is.All.Zero);
+    }
+
+    /// <summary>
     /// Tests that nobody leaves when nobody can come instead, or when the player made a mistake.
     /// </summary>
     [Test]
