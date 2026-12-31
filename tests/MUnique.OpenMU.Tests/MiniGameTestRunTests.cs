@@ -391,16 +391,13 @@ public class MiniGameTestRunTests
         Assert.That(await navigator.TryChargeWithTeamLeaderAsync(game.Map, default).ConfigureAwait(false), Is.False, "It's not the Blood Castle.");
 
         game.Definition.Type = MiniGameType.BloodCastle;
+        // It counts the checks and not the time, because a busy computer can take longer than that for a single one.
+        const int checksUntilArrived = 10;
         var deadline = DateTime.UtcNow.Add(Timeout);
-        var lastMove = DateTime.UtcNow;
-        while (DateTime.UtcNow - lastMove < TimeSpan.FromMilliseconds(500) && DateTime.UtcNow < deadline)
+        for (var idleChecks = 0; idleChecks < checksUntilArrived && DateTime.UtcNow < deadline;)
         {
             Assert.That(await navigator.TryChargeWithTeamLeaderAsync(game.Map, default).ConfigureAwait(false), Is.True);
-            if (bot.IsWalking)
-            {
-                lastMove = DateTime.UtcNow;
-            }
-
+            idleChecks = bot.IsWalking ? 0 : idleChecks + 1;
             await Task.Delay(50).ConfigureAwait(false);
         }
 
