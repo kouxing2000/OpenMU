@@ -12,6 +12,7 @@ using MUnique.OpenMU.GameLogic.Views;
 using MUnique.OpenMU.GameLogic.Views.Character;
 using MUnique.OpenMU.GameLogic.Views.World;
 using MUnique.OpenMU.Interfaces;
+using MUnique.OpenMU.Pathfinding;
 using MUnique.OpenMU.PlugIns;
 
 /// <summary>
@@ -39,7 +40,8 @@ public sealed class RecordingViewPlugInContainer :
     IObjectsOutOfScopePlugIn,
     IObjectMovedPlugIn,
     IShowMessagePlugIn,
-    IShowSkillAnimationPlugIn
+    IShowSkillAnimationPlugIn,
+    IShowAreaSkillAnimationPlugIn
 {
     /// <summary>
     /// The attributes whose changes are recorded as <c>stat</c> events. The engine pushes an update
@@ -266,6 +268,19 @@ public sealed class RecordingViewPlugInContainer :
     public ValueTask ShowNovaStartAsync(IAttacker attacker)
     {
         this.Log.Append("nova_start", new ActorEventField("attacker", ActorObjects.GetName(attacker)));
+        return ValueTask.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public ValueTask ShowAreaSkillAnimationAsync(Player player, Skill skill, Point point, byte rotation)
+    {
+        this.Log.Append(
+            "area_skill",
+            new ActorEventField("skill", skill.Number),
+            new ActorEventField("attacker_id", ActorObjects.GetId(player)),
+            new ActorEventField("attacker", ActorObjects.GetName(player)),
+            new ActorEventField("x", point.X),
+            new ActorEventField("y", point.Y));
         return ValueTask.CompletedTask;
     }
 

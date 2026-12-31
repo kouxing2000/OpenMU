@@ -5,10 +5,12 @@
 namespace MUnique.OpenMU.Tests.TestActors;
 
 using System.Threading.Tasks;
+using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.GameLogic.TestActors;
 using MUnique.OpenMU.GameLogic.Views.World;
 using MUnique.OpenMU.GameLogic.Views;
 using MUnique.OpenMU.GameLogic;
+using MUnique.OpenMU.Pathfinding;
 
 /// <summary>
 /// Tests for the actor itself: its login sequence and its recording views.
@@ -51,6 +53,26 @@ public class ScriptedPlayerTests
         var spawned = actor.EventLog.Since(0).FirstOrDefault(e => e.Type == "spawned");
         Assert.That(spawned, Is.Not.Null);
         Assert.That(spawned!.Fields.First(f => f.Name == "character").Value, Is.EqualTo("Actor1"));
+    }
+
+    /// <summary>
+    /// An area skill has no target, so it is recorded as an event of its own.
+    /// </summary>
+    /// <returns>The task.</returns>
+    [Test]
+    public async Task AreaSkillIsRecordedAsync()
+    {
+        var gameContext = ActorTestHelper.CreateGameContext();
+        await using var actor = await ActorTestHelper.CreateActorAsync(gameContext, "test1", "Actor1").ConfigureAwait(false);
+
+        await actor.ViewPlugIns.GetPlugIn<IShowAreaSkillAnimationPlugIn>()!
+            .ShowAreaSkillAnimationAsync(actor, new Skill { Number = 78 }, new Point(12, 34), 0).ConfigureAwait(false);
+
+        var fields = actor.EventLog.Since(0).Single(e => e.Type == "area_skill").Fields.ToDictionary(f => f.Name, f => f.Value);
+        Assert.That(fields["skill"], Is.EqualTo((short)78));
+        Assert.That(fields["attacker"], Is.EqualTo("Actor1"));
+        Assert.That(fields["x"], Is.EqualTo((byte)12));
+        Assert.That(fields["y"], Is.EqualTo((byte)34));
     }
 
     /// <summary>
