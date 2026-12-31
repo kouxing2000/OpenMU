@@ -13,6 +13,8 @@ using MUnique.OpenMU.PlugIns;
 
 /// <summary>
 /// Consume handler for the Jewel of Extension, which replaces the excellent options of an excellent item by one to three random ones, and those of a ring or a pendant by three to six.
+/// On a part of an ancient set, it raises the bonus which this part has on its own to its highest level. That's not left to chance,
+/// because there are only two levels, and what else a set gives is always the same.
 /// In the original game this jewel only repairs the lucky items, for which there is no handler.
 /// </summary>
 [Guid("7B1F0C62-93D4-4E8A-A6B5-0D2C58E4F719")]
@@ -44,6 +46,11 @@ public class ExcellentOptionsRerollConsumeHandlerPlugIn : ItemModifyConsumeHandl
     protected override bool ModifyItem(Item item, IContext persistenceContext, bool isSuccessGuaranteed)
     {
         var links = GetExcellentLinks(item);
+        if (item.IsWearable() && links.Count == 0)
+        {
+            return TryRaiseAncientBonus(item);
+        }
+
         var possibleOptions = RandomExcellentOptions.GetPossibleOptions(item);
         if (!item.IsWearable() || links.Count == 0 || possibleOptions.Count == 0)
         {
@@ -76,6 +83,23 @@ public class ExcellentOptionsRerollConsumeHandlerPlugIn : ItemModifyConsumeHandl
         }
 
         item.Durability = Math.Min(item.Durability, item.GetMaximumDurabilityOfOnePiece());
+        return true;
+    }
+
+    private static bool TryRaiseAncientBonus(Item item)
+    {
+        if (item.ItemOptions.FirstOrDefault(link => link.ItemOption?.OptionType == ItemOptionTypes.AncientBonus) is not { } bonus)
+        {
+            return false;
+        }
+
+        var highestLevel = bonus.ItemOption!.LevelDependentOptions.Select(option => option.Level).DefaultIfEmpty(0).Max();
+        if (bonus.Level >= highestLevel)
+        {
+            return false;
+        }
+
+        bonus.Level = highestLevel;
         return true;
     }
 

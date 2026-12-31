@@ -2929,7 +2929,7 @@
     <value>Jewel of Elevation Consume Handler</value>
   </data>
   <data name="ExcellentOptionsRerollConsumeHandlerPlugIn_Description" xml:space="preserve">
-    <value>Replaces the excellent options of an excellent item by one to three random ones when a Jewel of Extension is used on it, those of a ring or a pendant by three to six.</value>
+    <value>Replaces the excellent options of an excellent item by one to three random ones when a Jewel of Extension is used on it, those of a ring or a pendant by three to six. On a part of an ancient set, it raises the bonus which the part has on its own to the higher value.</value>
   </data>
   <data name="ExcellentOptionsRerollConsumeHandlerPlugIn_Name" xml:space="preserve">
     <value>Jewel of Extension Consume Handler</value>

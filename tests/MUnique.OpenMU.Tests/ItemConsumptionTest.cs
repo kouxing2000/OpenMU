@@ -325,6 +325,49 @@ public class ItemConsumptionTest
     }
 
     /// <summary>
+    /// Tests that the jewel of extension raises the own bonus of a part of an ancient set to the higher level, changes
+    /// nothing else, and isn't used up when there is nothing to raise.
+    /// </summary>
+    [Test]
+    public async ValueTask JewelOfExtensionRaisesAncientBonusAsync()
+    {
+        var player = await this.GetPlayerAsync().ConfigureAwait(false);
+        var item = this.GetItemWithPossibleOption();
+        AddExcellentOptions(item, 6);
+        var set = AddAncientSet(item, 1);
+        item.ItemSetGroups.Add(set);
+        var luck = new ItemOptionLink { ItemOption = new Persistence.BasicModel.IncreasableItemOption { OptionType = ItemOptionTypes.Luck } };
+        var bonus = new ItemOptionLink { ItemOption = set.BonusOption, Level = 1 };
+        item.ItemOptions.Add(luck);
+        item.ItemOptions.Add(bonus);
+        item.Level = 11;
+        await player.Inventory!.AddItemAsync((byte)(ItemSlot + 1), item).ConfigureAwait(false);
+        var consumeHandler = new ExcellentOptionsRerollConsumeHandlerPlugIn();
+
+        var jewel = this.GetItem();
+        Assert.That(await consumeHandler.ConsumeItemAsync(player, jewel, item, FruitUsage.Undefined).ConfigureAwait(false), Is.True);
+        Assert.That(jewel.Durability, Is.Zero);
+        AssertHighestBonus();
+
+        var secondJewel = this.GetItem();
+        Assert.That(await consumeHandler.ConsumeItemAsync(player, secondJewel, item, FruitUsage.Undefined).ConfigureAwait(false), Is.False);
+        Assert.That(secondJewel.Durability, Is.EqualTo(1));
+        AssertHighestBonus();
+
+        item.ItemOptions.Remove(bonus);
+        Assert.That(await consumeHandler.ConsumeItemAsync(player, secondJewel, item, FruitUsage.Undefined).ConfigureAwait(false), Is.False);
+        Assert.That(secondJewel.Durability, Is.EqualTo(1));
+
+        void AssertHighestBonus()
+        {
+            Assert.That(bonus.Level, Is.EqualTo(2));
+            Assert.That(item.ItemOptions, Is.EquivalentTo(new[] { luck, bonus }));
+            Assert.That(item.ItemSetGroups.Single(), Is.SameAs(set));
+            Assert.That(item.Level, Is.EqualTo(11));
+        }
+    }
+
+    /// <summary>
     /// Tests that the jewel of elevation isn't used up on items which can't be excellent.
     /// </summary>
     /// <param name="hasExcellentOptions">If set to <c>true</c>, the item has excellent options in its definition.</param>
