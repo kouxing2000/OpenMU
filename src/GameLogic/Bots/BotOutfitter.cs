@@ -32,6 +32,11 @@ internal static class BotOutfitter
     private const int MaximumPurchases = 30;
 
     /// <summary>
+    /// A safety net for a pure supporter, who spends points between her upgrades: the item levels from +6 to +15, and one more.
+    /// </summary>
+    private const int MaximumRounds = 10;
+
+    /// <summary>
     /// The money which a bot keeps for repairs, potions and the way back.
     /// </summary>
     private const int MoneyReserve = 100_000;
@@ -79,7 +84,7 @@ internal static class BotOutfitter
     /// <param name="bot">The bot.</param>
     /// <returns><c>true</c>, if a visit in town is worth it.</returns>
     public static bool CanPerfectGear(OfflinePlayer bot)
-        => IsSupported(bot)
+        => (IsSupported(bot) || BotBuild.IsPureSupporter(bot))
            && (GetCarriedTreasures(bot).Any()
                || BotJewelHandler.GetPerfectibleGear(bot)
                    .Select(entry => entry.Jewel)
@@ -120,6 +125,12 @@ internal static class BotOutfitter
         }
 
         var savings = GetSavings(bot);
+        var isPureSupporter = BotBuild.IsPureSupporter(bot);
+        if (isPureSupporter)
+        {
+            await BotSkillProgressionPlugIn.SpendStatPointsAsync(bot).ConfigureAwait(false);
+        }
+
         await WearTreasuresAsync(bot, savings).ConfigureAwait(false);
 
         var bought = new List<Item>();
@@ -136,10 +147,22 @@ internal static class BotOutfitter
             }
         }
 
-        if (IsSupported(bot))
+        var isImproving = IsSupported(bot) || isPureSupporter;
+        for (var round = 0; isImproving && round < MaximumRounds; round++)
         {
-            await BlessGearAsync(bot).ConfigureAwait(false);
-            await BotJewelHandler.PerfectGearAsync(bot, jewel => BuyJewelAsync(bot, jewel, savings)).ConfigureAwait(false);
+            if (isPureSupporter)
+            {
+                // Her armor, and each upgrade of it, requires a bit more strength and agility. She has no more than she needs.
+                await BotSkillProgressionPlugIn.SpendStatPointsAsync(bot).ConfigureAwait(false);
+            }
+
+            if (IsSupported(bot))
+            {
+                await BlessGearAsync(bot).ConfigureAwait(false);
+            }
+
+            var uses = await BotJewelHandler.PerfectGearAsync(bot, jewel => BuyJewelAsync(bot, jewel, savings)).ConfigureAwait(false);
+            isImproving = isPureSupporter && uses > 0;
         }
 
         if (bought.Count > 0)
@@ -225,6 +248,7 @@ internal static class BotOutfitter
         var offers = GetOffers(bot)
             .Where(entry => entry.Offer.Definition is { IsActive: true } definition
                             && definition.QualifiedCharacters.Contains(characterClass)
+                            && BotGearPlanner.SuitsBuild(characterClass, bot.Name, definition)
                             && !refused.Contains(entry.Offer))
             .ToList();
 
@@ -253,7 +277,7 @@ internal static class BotOutfitter
         foreach (var kind in gear.GroupBy(entry => GetKind(entry.Offer.Definition!)).OrderBy(kind => kind.Key))
         {
             if (kind.Key > BotGearPlanner.ShieldGroup
-                && BotStyle.GetOutfitStyle(bot.Name) == BotOutfitStyle.Set
+                && BotStyle.GetOutfitStyle(characterClass, bot.Name) == BotOutfitStyle.Set
                 && TryPlanSet(bot, gear.Where(entry => entry.Offer.Definition!.Group > BotGearPlanner.ShieldGroup).ToList(), wanted, refused, out var part))
             {
                 return part; // This was about all parts.
@@ -300,7 +324,7 @@ internal static class BotOutfitter
     /// </summary>
     private static HashSet<ItemDefinition> GetWantedGear(OfflinePlayer bot, CharacterClass characterClass)
     {
-        if (BotStyle.GetOutfitStyle(bot.Name) == BotOutfitStyle.Practical)
+        if (BotStyle.GetOutfitStyle(characterClass, bot.Name) == BotOutfitStyle.Practical)
         {
             return [];
         }
@@ -337,8 +361,9 @@ internal static class BotOutfitter
             return false;
         }
 
+        var isPureSupporter = BotBuild.IsPureSupporter(bot);
         var bestScore = sets.Max(set => set.Score);
-        var tolerance = BotStyle.GetTolerance(bestScore);
+        var tolerance = BotGearPlanner.GetSetTolerance(isPureSupporter, bestScore);
         var choice = sets
             .Where(set => set.Score >= bestScore - tolerance)
             .OrderByDescending(set => wanted.Contains(set.Parts[0].Offer.Definition!))
@@ -348,7 +373,9 @@ internal static class BotOutfitter
         choice = favorite.Parts is null ? choice : favorite;
         var worn = choice.Parts.Select(entry => bot.Inventory!.GetItem(GetSlot(entry.Offer.Definition!))).ToList();
         var isCompleteSet = worn.All(item => item is not null) && worn.Select(item => item!.Definition!.Number).Distinct().Count() == 1;
-        var gain = choice.Score - worn.Average(item => item is null ? 0 : BotEquipmentHandler.GetScore(item));
+        var gain = isPureSupporter
+            ? choice.Parts.Average(entry => entry.Offer.Definition!.DropLevel) - worn.Average(item => item?.Definition!.DropLevel ?? 0)
+            : choice.Score - worn.Average(item => item is null ? 0 : BotEquipmentHandler.GetScore(item));
         if (favorite.Parts is not null || (isCompleteSet ? gain > 0 : gain >= -tolerance))
         {
             purchase = choice.Parts
@@ -359,10 +386,10 @@ internal static class BotOutfitter
 
         return true;
 
-        // The bot doesn't throw a treasure away for the look.
-        static bool IsMissing(Item part, Item? wornPart)
+        // The bot doesn't throw a treasure away for the look. A pure supporter makes one out of each part of her next set, too.
+        bool IsMissing(Item part, Item? wornPart)
             => wornPart?.Definition != part.Definition
-               && (wornPart is null || !(wornPart.IsExcellent() || wornPart.IsAncient()) || BotEquipmentHandler.IsBetter(part, wornPart));
+               && (wornPart is null || isPureSupporter || !(wornPart.IsExcellent() || wornPart.IsAncient()) || BotEquipmentHandler.IsBetter(part, wornPart));
     }
 
     /// <summary>
@@ -487,7 +514,7 @@ internal static class BotOutfitter
         }
 
         // The gain has to be higher than the tolerance, so that the bot sticks to its choice.
-        var tolerance = BotStyle.GetOutfitStyle(bot.Name) == BotOutfitStyle.Practical
+        var tolerance = BotStyle.GetOutfitStyle(bot.SelectedCharacter?.CharacterClass, bot.Name) == BotOutfitStyle.Practical
             ? PracticalTolerance
             : BotStyle.GetTolerance(upgrades.Max(upgrade => BotEquipmentHandler.GetScore(upgrade.Goods)));
         var requiredGain = Math.Max(tolerance + 1, upgrades.Max(upgrade => upgrade.Gain) - tolerance);

@@ -243,6 +243,15 @@ why a supporter Elf invests the agility of an armor set, and why a top set out
 of reach (a Titan Armor at level 150) doesn't swallow a knight's build. Wings,
 pets and jewelry need only a level and play no part in it.
 
+Every third supporter Elf is a pure one. Nine of ten points go into her energy, and she has
+strength and agility only for a light armor: Wind, Spirit or Guardian, whichever she likes
+most among those for which she has the points, and Vine or Silk before that. A few more points
+are kept as a reserve for the upgrades.
+The merchants sell no excellent or ancient armor, so she does what a player would do: she buys
+the normal parts and the jewels which make all of them excellent, or in every second case
+ancient. She pays the jewels with her own money, also when she is in the team of a player, and
+once she wears her set, she takes no other armor from the ground.
+
 Bots evolve like players do. The second-generation class change happens at level
 200 — the same assignment the class-change quest performs — the rewards of the
 quest 'Gain Hero Status' come at level 220 (another point for each level, and

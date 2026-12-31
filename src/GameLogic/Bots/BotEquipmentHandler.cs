@@ -421,6 +421,13 @@ internal static class BotEquipmentHandler
         => player is OfflinePlayer bot && !BotOutfitter.IsSupported(bot);
 
     /// <summary>
+    /// Determines whether the bot already wears a part of the light set out of which it makes an excellent or ancient one
+    /// (see <see cref="BotJewelHandler.GetPartsForTreasures"/>). A single part of another set would only break it.
+    /// </summary>
+    private static bool KeepsLightSet(Player player, Item? worn)
+        => worn?.Definition is { } definition && BotGearPlanner.IsPartOfLightSet(definition) && BotBuild.IsPureSupporter(player);
+
+    /// <summary>
     /// Plans how a bot could wear a treasure, now or after the next visit in town. The treasures drop without any upgrade,
     /// so only the items themselves count, as long as the bot can upgrade it in town before it puts it on: it has
     /// to be able to wear it then, and it has to be worth the jewels (see <see cref="BotUpgradePlanner"/>).
@@ -491,6 +498,11 @@ internal static class BotEquipmentHandler
             if (definition.Group == ShieldGroup && equipped?.Definition?.Group <= LastWeaponGroup)
             {
                 // The bot fights with a weapon in each hand.
+                continue;
+            }
+
+            if (KeepsLightSet(player, equipped))
+            {
                 continue;
             }
 

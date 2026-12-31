@@ -18,6 +18,9 @@ internal static class BotBuild
 
     private const int EnergyGladiatorVariant = 1;
 
+    /// <summary>The index of the supporter's build which spends nearly all points for energy, see <see cref="BotProgression.GetBuilds"/>.</summary>
+    private const int PureSupporterBuild = 2;
+
     /// <summary>
     /// Gets the stable build variant for a character name.
     /// </summary>
@@ -65,6 +68,27 @@ internal static class BotBuild
     internal static bool IsSupportElf(Player player)
     {
         return IsSupportElf(player.SelectedCharacter?.CharacterClass, player.Name);
+    }
+
+    /// <summary>
+    /// Checks for the supporter elf who spends nearly all of her points for energy. She is there for the blessings and
+    /// the health of the others, wears one of the light sets, and only shoots at what comes close.
+    /// </summary>
+    /// <param name="characterClass">The character class.</param>
+    /// <param name="characterName">The character name.</param>
+    internal static bool IsPureSupporter(CharacterClass? characterClass, string? characterName)
+    {
+        return IsSupportElf(characterClass, characterName)
+            && BotStyle.GetBuildIndex(characterName!, BotProgression.GetBuilds(characterClass!, SupportElfVariant).Length) == PureSupporterBuild;
+    }
+
+    /// <summary>
+    /// Checks for the supporter elf who spends nearly all of her points for energy.
+    /// </summary>
+    /// <param name="player">The player.</param>
+    internal static bool IsPureSupporter(Player player)
+    {
+        return IsPureSupporter(player.SelectedCharacter?.CharacterClass, player.Name);
     }
 
     /// <summary>

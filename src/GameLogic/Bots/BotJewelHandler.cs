@@ -5,6 +5,7 @@
 namespace MUnique.OpenMU.GameLogic.Bots;
 
 using MUnique.OpenMU.DataModel.Configuration.Items;
+using MUnique.OpenMU.GameLogic.Drops;
 using MUnique.OpenMU.GameLogic.Offline;
 using MUnique.OpenMU.GameLogic.PlayerActions.ItemConsumeActions;
 using MUnique.OpenMU.GameLogic.PlayerActions.Items;
@@ -255,13 +256,27 @@ internal static class BotJewelHandler
     /// <param name="player">The bot player.</param>
     /// <returns>The gear and the kind of the jewel, in the order in which the bot improves it.</returns>
     internal static IEnumerable<(Item Target, ItemIdentifier Jewel)> GetPerfectibleGear(Player player)
-        => GuaranteedSuccessFeaturePlugIn.IsActive(player) && player.Inventory is { } inventory
-            ? inventory.Items
-                .Where(item => item.ItemSlot <= InventoryConstants.LastEquippableItemSlotIndex && item.Definition?.IsAmmunition == false)
-                .OrderBy(item => item.ItemSlot)
-                .SelectMany(item => new[] { (Target: item, Jewel: ItemConstants.JewelOfSoul), (Target: item, Jewel: ItemConstants.JewelOfLife) })
-                .Where(entry => CanImprove(player, entry.Target, entry.Jewel))
-            : [];
+        => GetPartsForTreasures(player).Concat(GetUpgradableGear(player));
+
+    /// <summary>
+    /// Gets the parts of the light armor of a pure supporter which should become excellent or ancient, and the jewel
+    /// for it. The merchants don't sell such an armor, but everything which is needed to make it.
+    /// </summary>
+    /// <param name="player">The bot player.</param>
+    /// <returns>The parts and the kind of the jewel.</returns>
+    internal static IEnumerable<(Item Target, ItemIdentifier Jewel)> GetPartsForTreasures(Player player)
+    {
+        if (!BotBuild.IsPureSupporter(player) || player.Inventory is not { } inventory)
+        {
+            return [];
+        }
+
+        var jewel = BotStyle.PrefersAncientSet(player.Name) ? ItemConstants.JewelOfAncients : ItemConstants.JewelOfElevation;
+        return inventory.Items
+            .Where(item => item.ItemSlot >= InventoryConstants.HelmSlot && item.ItemSlot <= InventoryConstants.BootsSlot && CanImprove(player, item, jewel))
+            .OrderBy(item => item.ItemSlot)
+            .Select(item => (item, jewel));
+    }
 
     /// <summary>
     /// Picks the next (jewel, equipped target item) pair according to the player-like policy, or
@@ -586,11 +601,38 @@ internal static class BotJewelHandler
         }
     }
 
+    private static IEnumerable<(Item Target, ItemIdentifier Jewel)> GetUpgradableGear(Player player)
+        => GuaranteedSuccessFeaturePlugIn.IsActive(player)
+           && player.Inventory is { } inventory
+           && (player is not OfflinePlayer bot || !BotBuild.IsPureSupporter(player) || BotOutfitter.IsSupported(bot))
+            ? inventory.Items
+                .Where(item => item.ItemSlot <= InventoryConstants.LastEquippableItemSlotIndex && item.Definition?.IsAmmunition == false)
+                .OrderBy(item => item.ItemSlot)
+                .SelectMany(item => new[] { (Target: item, Jewel: ItemConstants.JewelOfSoul), (Target: item, Jewel: ItemConstants.JewelOfLife) })
+                .Where(entry => CanImprove(player, entry.Target, entry.Jewel))
+            : [];
+
     /// <summary>
     /// Determines whether the jewel, which never fails, improves the worn piece, and the bot can still wear it afterwards.
     /// </summary>
     private static bool CanImprove(Player player, Item item, ItemIdentifier jewel)
     {
+        if (jewel == ItemConstants.JewelOfAncients && item.IsAncient())
+        {
+            // A second jewel changes it into a part of the other set.
+            return !item.IsExcellent()
+                   && item.Definition!.PossibleItemSetGroups.Count(DropRules.HasAncientOption) > 1
+                   && BotGearPlanner.GetWantedAncientSet(item.Definition) is { } wantedSet
+                   && item.ItemSetGroups.All(part => part.AncientSetDiscriminator == 0 || !wantedSet.Items.Contains(part));
+        }
+
+        if (jewel == ItemConstants.JewelOfAncients || jewel == ItemConstants.JewelOfElevation)
+        {
+            return item.SocketCount == 0
+                   && BotGearPlanner.GetTreasureCopy(item, jewel == ItemConstants.JewelOfAncients) is { } treasure
+                   && BotGearPlanner.MeetsRequirementsOnBaseStats(player, treasure);
+        }
+
         if (item.Level < SoulMinTargetLevel)
         {
             return false; // The Jewels of Bless come first.

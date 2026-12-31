@@ -111,46 +111,12 @@ public class BotSkillProgressionPlugIn : ICharacterLevelUpPlugIn
         }
     }
 
-    private async Task ProgressAsync(Player player)
-    {
-        try
-        {
-            this.EvolveClassIfDue(player);
-            await CompleteHeroQuestIfDueAsync(player).ConfigureAwait(false);
-            await this.SpendStatPointsAsync(player).ConfigureAwait(false);
-            await this.LearnNewSkillsAsync(player).ConfigureAwait(false);
-        }
-        catch (Exception ex)
-        {
-            player.Logger.LogError(ex, "Failed to progress bot '{Name}' after level-up.", player.Name);
-        }
-    }
-
     /// <summary>
-    /// Changes the bot into its second-generation class (Dark Knight -> Blade Knight etc.) once it
-    /// reaches <see cref="BotProgression.ClassEvolutionLevel"/> - the exact assignment the class-change
-    /// quest performs for a human player (see <c>QuestCompletionAction</c>); simulating the quest run
-    /// itself would be invisible to observers anyway. Skills and gear of the new class follow
-    /// automatically, because all bot progression keys off the current class's qualifications.
+    /// Spends the points of the bot: first for what its gear and its skills require, then for its build. It has to run
+    /// inside the tick of the bot.
     /// </summary>
-    private void EvolveClassIfDue(Player player)
-    {
-        var character = player.SelectedCharacter!;
-        if (player.Level < BotProgression.ClassEvolutionLevel
-            || BotProgression.GetEvolutionTarget(character.CharacterClass!) is not { } evolvedClass)
-        {
-            return;
-        }
-
-        character.CharacterClass = evolvedClass;
-        player.Logger.LogDebug(
-            "Bot '{Name}' evolved into {Class} at level {Level}.",
-            player.Name,
-            evolvedClass.Name,
-            player.Level);
-    }
-
-    private async ValueTask SpendStatPointsAsync(Player player)
+    /// <param name="player">The bot's player.</param>
+    internal static async ValueTask SpendStatPointsAsync(Player player)
     {
         var character = player.SelectedCharacter!;
         var characterClass = character.CharacterClass!;
@@ -199,23 +165,64 @@ public class BotSkillProgressionPlugIn : ICharacterLevelUpPlugIn
         // The gear requirements come first, so the bot can always put its worn gear back on and wear
         // what it finds at its level (see BotGearPlanner).
         var equippedItems = player.Inventory?.Items.Where(i => i.ItemSlot < InventoryConstants.EquippableSlotsCount) ?? [];
+        var totalPoints = BotProgression.GetTotalPoints(points, characterClass, InvestedOf);
         var minimums = BotGearPlanner.GetStatMinimums(
             player.GameContext.Configuration,
             characterClass,
             character.Name,
             GetGearRequirementLevel(player),
             equippedItems,
-            BotProgression.GetTotalPoints(points, characterClass, InvestedOf));
+            totalPoints);
+        var reserved = BotProgression.GetReservedPoints(characterClass, character.Name, totalPoints);
 
         // The invested points make the split aim at the build's proportions over the whole career,
         // so the few points of a single level-up don't round the small-weight stats down to nothing.
-        foreach (var (stat, amount) in BotProgression.SplitPoints(points, weights, CapacityOf, InvestedOf, minimums))
+        foreach (var (stat, amount) in BotProgression.SplitPoints(points, weights, CapacityOf, InvestedOf, minimums, reserved))
         {
             if (amount > 0)
             {
                 await IncreaseStatsAction.IncreaseStatsAsync(player, stat, (ushort)amount).ConfigureAwait(false);
             }
         }
+    }
+
+    private async Task ProgressAsync(Player player)
+    {
+        try
+        {
+            this.EvolveClassIfDue(player);
+            await CompleteHeroQuestIfDueAsync(player).ConfigureAwait(false);
+            await SpendStatPointsAsync(player).ConfigureAwait(false);
+            await this.LearnNewSkillsAsync(player).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            player.Logger.LogError(ex, "Failed to progress bot '{Name}' after level-up.", player.Name);
+        }
+    }
+
+    /// <summary>
+    /// Changes the bot into its second-generation class (Dark Knight -> Blade Knight etc.) once it
+    /// reaches <see cref="BotProgression.ClassEvolutionLevel"/> - the exact assignment the class-change
+    /// quest performs for a human player (see <c>QuestCompletionAction</c>); simulating the quest run
+    /// itself would be invisible to observers anyway. Skills and gear of the new class follow
+    /// automatically, because all bot progression keys off the current class's qualifications.
+    /// </summary>
+    private void EvolveClassIfDue(Player player)
+    {
+        var character = player.SelectedCharacter!;
+        if (player.Level < BotProgression.ClassEvolutionLevel
+            || BotProgression.GetEvolutionTarget(character.CharacterClass!) is not { } evolvedClass)
+        {
+            return;
+        }
+
+        character.CharacterClass = evolvedClass;
+        player.Logger.LogDebug(
+            "Bot '{Name}' evolved into {Class} at level {Level}.",
+            player.Name,
+            evolvedClass.Name,
+            player.Level);
     }
 
     private async ValueTask LearnNewSkillsAsync(Player player)

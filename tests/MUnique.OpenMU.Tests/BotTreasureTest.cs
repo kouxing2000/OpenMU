@@ -10,6 +10,7 @@ using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.DataModel.Configuration.Items;
 using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic;
+using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.Bots;
 using MUnique.OpenMU.GameLogic.Offline;
 using MUnique.OpenMU.Pathfinding;
@@ -24,7 +25,7 @@ internal class BotTreasureTest
     /// <summary>
     /// Tests that bots want a good part of the excellent items which they find: their gear comes from the merchants and
     /// is upgraded, while an excellent item drops without any upgrade. The bots which aren't in the team of a player put it
-    /// on without upgrading it first.
+    /// on without upgrading it first. A pure supporter isn't among them, because she makes her own set.
     /// </summary>
     /// <param name="isTeamMember">Whether the bots belong to the team of a player.</param>
     [TestCase(true)]
@@ -37,7 +38,7 @@ internal class BotTreasureTest
         var suitable = 0;
         var wanted = 0;
         var wantedWithJewels = 0;
-        foreach (var bot in await CreateBotsAsync(scenario, 150).ConfigureAwait(false))
+        foreach (var bot in (await CreateBotsAsync(scenario, 150).ConfigureAwait(false)).Where(bot => !BotBuild.IsPureSupporter(bot)))
         {
             if (!isTeamMember)
             {
@@ -303,6 +304,31 @@ internal class BotTreasureTest
     }
 
     /// <summary>
+    /// Tests that a pure supporter buys the parts of a light set, and the jewels which make all of them excellent or ancient.
+    /// Nobody gives her the money for the jewels, and afterwards she needs no armor from the ground, because it would break her set.
+    /// </summary>
+    /// <param name="isTeamMember">Whether she belongs to the team of a player.</param>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async ValueTask PureSupportersMakeTheirSetAsync(bool isTeamMember)
+    {
+        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 1).ConfigureAwait(false);
+
+        // The original game doesn't have this jewel, and all tests share the configuration.
+        var identifier = ItemConstants.JewelOfAncients;
+        var jewelOfAncients = new Persistence.BasicModel.ItemDefinition { Name = "Jewel of Ancients", Group = identifier.Group, Number = identifier.Number!.Value, Width = 1, Height = 1, Durability = 1, Value = 150, IsActive = true };
+        scenario.Configuration.Items.Add(jewelOfAncients);
+        try
+        {
+            await TestPureSupportersAsync(scenario, jewelOfAncients, isTeamMember).ConfigureAwait(false);
+        }
+        finally
+        {
+            scenario.Configuration.Items.Remove(jewelOfAncients);
+        }
+    }
+
+    /// <summary>
     /// Tests that a bot leaves an excellent item to the teammate whom it suits better for a while: to the class to which
     /// the gear belongs, and otherwise to the one with the weaker gear. There is always one who takes it at once.
     /// </summary>
@@ -360,6 +386,63 @@ internal class BotTreasureTest
             jewel.Durability = 1;
             Assert.That(await bot.Inventory!.AddItemAsync(jewel).ConfigureAwait(false), Is.True);
         }
+    }
+
+    private static async ValueTask TestPureSupportersAsync(QuestScenario scenario, ItemDefinition jewelOfAncients, bool isTeamMember)
+    {
+        const int money = 1_000_000_000;
+        var configuration = scenario.Configuration;
+        var elf = configuration.CharacterClasses.Single(characterClass => characterClass.Number == BotClassNumbers.FairyElfNumber);
+        var names = Enumerable.Range(0, 3000).Select(i => $"Elf{i}").Where(name => BotBuild.IsPureSupporter(elf, name)).ToList();
+        var elevation = ItemConstants.JewelOfElevation;
+        var jewelOfElevation = configuration.Items.Single(item => item.Group == elevation.Group && item.Number == elevation.Number);
+        BotOutfitterTest.AddJewelsToMerchant(scenario);
+        scenario.AddGoodsToMerchant(new Persistence.BasicModel.Item { Definition = jewelOfElevation, Durability = 1, ItemSlot = 230 });
+        scenario.AddGoodsToMerchant(new Persistence.BasicModel.Item { Definition = jewelOfAncients, Durability = 1, ItemSlot = 231 });
+
+        _ = await BotCompanionTest.CreateGeneratorAsync(scenario).ConfigureAwait(false);
+        scenario.GameContext.FeaturePlugIns.GetPlugIn<BotFeaturePlugIn>()!.Configuration = new BotConfiguration { CharacterNames = string.Join(' ', names), CharacterNamesPercent = 100 };
+        var characters = await new BotGenerator(scenario.GameContext, NullLogger.Instance).EnsureCompanionsAsync(400, 60).ConfigureAwait(false);
+        var supporters = (await BotCompanionTest.SpawnAsync(scenario.GameContext, characters).ConfigureAwait(false))
+            .Where(bot => BotBuild.IsPureSupporter(bot) && bot.Level >= 120) // Before, an ancient set can take too many of her points.
+            .OrderBy(bot => bot.Level)
+            .ToList();
+        foreach (var bot in supporters)
+        {
+            await bot.DrainPendingBotActionsAsync().ConfigureAwait(false);
+            if (!isTeamMember)
+            {
+                bot.Account!.LoginName = "bot0001";
+            }
+
+            bot.Money = 0;
+            await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false);
+            Assert.That(GetArmor(bot), Has.None.Matches<Item>(BotEquipmentHandler.IsTreasure), "She can't pay the jewels.");
+
+            for (var visit = 0; visit < 2; visit++)
+            {
+                bot.Money = money;
+                await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false);
+                Assert.That(bot.Money, visit == 0 ? Is.LessThan(money) : Is.GreaterThanOrEqualTo(money / 2));
+            }
+
+            var armor = GetArmor(bot);
+            var isAncient = BotStyle.PrefersAncientSet(bot.Name);
+            TestContext.Out.WriteLine($"{bot.Name} {bot.Level} {(isAncient ? "ancient" : "excellent")}: {string.Join(", ", armor)}; energy {bot.Attributes![Stats.BaseEnergy]}, agility {bot.Attributes[Stats.BaseAgility]}, strength {bot.Attributes[Stats.BaseStrength]}");
+            Assert.That(armor, Has.Count.EqualTo(5).And.All.Matches<Item>(item => item.Definition!.Number == armor[0].Definition!.Number && BotGearPlanner.IsPartOfLightSet(item.Definition)));
+            Assert.That(armor, Has.All.Matches<Item>(item => isAncient
+                ? !item.IsExcellent() && BotGearPlanner.GetWantedAncientSet(item.Definition!)!.Items.Any(item.ItemSetGroups.Contains)
+                : item.IsExcellent() && !item.IsAncient()));
+
+            await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false);
+            Assert.That(GetArmor(bot), Is.EquivalentTo(armor), "She keeps it.");
+            Assert.That(configuration.Items.Where(IsGear).Where(BotGearPlanner.IsPartOfLightSet).Select(CreateExcellentItem), Has.None.Matches<Item>(item => BotEquipmentHandler.IsWanted(bot, item)));
+        }
+
+        Assert.That(supporters.Select(bot => BotStyle.PrefersAncientSet(bot.Name)).Distinct().Count(), Is.EqualTo(2));
+        Assert.That(supporters.Select(bot => GetArmor(bot)[0].Definition!.Number).Distinct().Count(), Is.GreaterThan(1));
+
+        List<Item> GetArmor(Player bot) => bot.Inventory!.Items.Where(item => item.ItemSlot is >= 2 and <= 6).OrderBy(item => item.ItemSlot).ToList();
     }
 
     /// <summary>

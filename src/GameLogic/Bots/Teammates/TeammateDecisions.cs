@@ -62,7 +62,7 @@ internal static class TeammateDecisions
             {
                 GetBuild(teammate, others, characterClass, name, culture),
                 GetWeapons(characterClass, name, culture),
-                GetOutfit(name, culture),
+                GetOutfit(characterClass, name, culture),
                 GetArmorSet(teammate, configuration, characterClass, name, culture),
                 GetJewelry(configuration, name),
             }
@@ -146,11 +146,11 @@ internal static class TeammateDecisions
                 TeammateTexts.Get(nameof(PlugInResources.AiTeammate_GearNote), culture))
             : null;
 
-    private static TeammateDecision GetOutfit(string name, CultureInfo culture)
+    private static TeammateDecision GetOutfit(CharacterClass characterClass, string name, CultureInfo culture)
         => new(
             Outfit,
             nameof(PlugInResources.AiTeammate_OutfitDecision),
-            GetOutfitId(BotStyle.GetOutfitStyle(name)),
+            GetOutfitId(BotStyle.GetOutfitStyle(characterClass, name)),
             [
                 new(GetOutfitId(BotOutfitStyle.Set), TeammateTexts.Get(nameof(PlugInResources.AiTeammate_SetOutfit), culture)),
                 new(GetOutfitId(BotOutfitStyle.Mixed), TeammateTexts.Get(nameof(PlugInResources.AiTeammate_MixedOutfit), culture)),

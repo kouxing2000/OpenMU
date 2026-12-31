@@ -338,6 +338,13 @@ public sealed class CombatHandler
             : this.GetEffectiveAttackRange();
         if (!this.IsTargetInAttackRange(this._currentTarget, attackRange))
         {
+            if (this._player.IsTeamMember && BotBuild.IsPureSupporter(this._player))
+            {
+                // She stays with the team, where the others are in the range of her blessings.
+                this._currentTarget = null;
+                return;
+            }
+
             if (await this._movementHandler.MoveCloserToTargetAsync(this._currentTarget, attackRange).ConfigureAwait(false))
             {
                 this._approachFailures = 0;

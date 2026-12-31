@@ -461,15 +461,10 @@ internal sealed class BotGenerator
         }
 
         var equippedItems = character.Inventory?.Items.Where(i => i.ItemSlot < InventoryConstants.EquippableSlotsCount) ?? [];
-        var minimums = BotGearPlanner.GetStatMinimums(
-            configuration,
-            characterClass,
-            character.Name,
-            level,
-            equippedItems,
-            BotProgression.GetTotalPoints(points, characterClass, InvestedOf));
-
-        foreach (var (stat, amount) in BotProgression.SplitPoints(points, weights, CapacityOf, InvestedOf, minimums))
+        var totalPoints = BotProgression.GetTotalPoints(points, characterClass, InvestedOf);
+        var minimums = BotGearPlanner.GetStatMinimums(configuration, characterClass, character.Name, level, equippedItems, totalPoints);
+        var reserved = BotProgression.GetReservedPoints(characterClass, character.Name, totalPoints);
+        foreach (var (stat, amount) in BotProgression.SplitPoints(points, weights, CapacityOf, InvestedOf, minimums, reserved))
         {
             var attribute = character.Attributes.FirstOrDefault(a => a.Definition == stat);
             if (attribute is not null)

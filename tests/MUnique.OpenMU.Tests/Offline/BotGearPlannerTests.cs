@@ -285,6 +285,68 @@ public class BotGearPlannerTests
     }
 
     /// <summary>
+    /// Tests that the elves who live for their energy only spend the strength and the agility which their armor requires,
+    /// and keep a few points for its upgrades. Their light sets differ, and they are ready to wear them excellent.
+    /// </summary>
+    /// <param name="level">The level.</param>
+    /// <param name="sets">The sets which they choose.</param>
+    [TestCase(50, 10, 11)]
+    [TestCase(150, 12, 13)]
+    [TestCase(220, 12, 13, 14)]
+    [TestCase(400, 12, 13, 14)]
+    public void PureSupportersLiveForTheirEnergy(int level, params int[] sets)
+    {
+        var elf = this.GetClass(level < 200 ? BotClassNumbers.FairyElfNumber : BotClassNumbers.MuseElfNumber);
+        var points = level * 5;
+        var names = Enumerable.Range(0, 300).Select(i => $"Bot{i}").Where(name => BotBuild.IsPureSupporter(elf, name)).ToList();
+        var chosenSets = new HashSet<int>();
+        var lowestEnergy = long.MaxValue;
+        foreach (var name in names)
+        {
+            var invested = this.Split(elf, name, level, [], points);
+            lowestEnergy = Math.Min(lowestEnergy, invested[Stats.BaseEnergy]);
+            var armor = BotGearPlanner.ChooseCandidates(this._configuration, elf, name, level, points).Where(candidate => candidate.Definition.Group > ShieldGroup).ToList();
+            Assert.That(armor.Select(part => part.Definition.Number).Distinct().Count(), Is.EqualTo(1), name);
+            Assert.That(armor, Has.Count.EqualTo(5), name);
+            chosenSets.Add(armor[0].Definition.Number);
+            foreach (var stat in new[] { Stats.BaseStrength, Stats.BaseAgility })
+            {
+                Assert.That(invested.GetValueOrDefault(stat), Is.EqualTo(armor.Max(part => part.Requirements.GetValueOrDefault(stat))), $"{name} {stat}");
+            }
+
+            Assert.That(points - invested.Values.Sum(), Is.EqualTo(points / 20).Within(1), name);
+            Assert.That(invested[Stats.BaseEnergy], Is.GreaterThan(points * (level < 200 ? 40 : 50) / 100), name);
+            if (level >= 150)
+            {
+                var part = Wear(armor.MaxBy(part => part.Requirements.Values.Sum())!.Definition, 6);
+                part.ItemOptions.Add(new ItemOptionLink { ItemOption = part.Definition!.PossibleItemOptions.SelectMany(options => options.PossibleOptions).First(option => option.OptionType == ItemOptionTypes.Excellent) });
+                Assert.That(invested[Stats.BaseAgility], Is.GreaterThanOrEqualTo(this.InvestedRequirement(part, elf, Stats.BaseAgility)), name);
+            }
+        }
+
+        TestContext.Out.WriteLine($"{names.Count} elves: {string.Join(", ", chosenSets.Order())}; at least {lowestEnergy} of {points} points for energy");
+        Assert.That(chosenSets, Is.EquivalentTo(sets));
+    }
+
+    /// <summary>
+    /// Tests that a pure supporter doesn't buy one of the heavier sets, while others do.
+    /// </summary>
+    [Test]
+    public void PureSupporterOnlyBuysLightSets()
+    {
+        const short divineSet = 19;
+        var elf = this.GetClass(BotClassNumbers.MuseElfNumber);
+        var names = Enumerable.Range(0, 100).Select(i => $"Bot{i}").ToList();
+        var heavyArmor = this.GetQualified(elf, ArmorGroup).First(definition => definition.Number > 14 && definition.Number != divineSet);
+        var lightArmor = this.GetQualified(elf, ArmorGroup).Single(definition => definition.Number == 14);
+        foreach (var name in names)
+        {
+            Assert.That(BotGearPlanner.SuitsBuild(elf, name, heavyArmor), Is.Not.EqualTo(BotBuild.IsPureSupporter(elf, name)), name);
+            Assert.That(BotGearPlanner.SuitsBuild(elf, name, lightArmor), Is.True, name);
+        }
+    }
+
+    /// <summary>
     /// Tests that a shield counts only while it is worn - many builds have no hand for one.
     /// </summary>
     [Test]
@@ -431,7 +493,8 @@ public class BotGearPlannerTests
     {
         var weights = BotProgression.GetStatWeights(characterClass, name);
         var minimums = BotGearPlanner.GetStatMinimums(this._configuration, characterClass, name, level, worn, points);
-        return BotProgression.SplitPoints(points, weights, minimums: minimums).ToDictionary(r => r.Stat, r => (long)r.Amount);
+        var reserved = BotProgression.GetReservedPoints(characterClass, name, points);
+        return BotProgression.SplitPoints(points, weights, minimums: minimums, reserved: reserved).ToDictionary(r => r.Stat, r => (long)r.Amount);
     }
 
     private ItemDefinition? ChosenOfGroup(CharacterClass characterClass, string name, int level, long totalPoints, byte group)

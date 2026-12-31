@@ -55,6 +55,7 @@ internal static class BotStyle
         Deviation,
         Taste,
         Jewelry,
+        AncientSet,
     }
 
     /// <summary>
@@ -69,6 +70,24 @@ internal static class BotStyle
             < SetPercent + MixedPercent => BotOutfitStyle.Mixed,
             _ => BotOutfitStyle.Practical,
         };
+
+    /// <summary>
+    /// Gets how the bot chooses its armor. A pure supporter always wants a complete set, unless it was told otherwise.
+    /// </summary>
+    /// <param name="characterClass">The class of the bot.</param>
+    /// <param name="characterName">The name of the bot.</param>
+    /// <returns>The style.</returns>
+    public static BotOutfitStyle GetOutfitStyle(CharacterClass? characterClass, string characterName)
+        => BotChoices.Get(characterName).Outfit is null && BotBuild.IsPureSupporter(characterClass, characterName)
+            ? BotOutfitStyle.Set
+            : GetOutfitStyle(characterName);
+
+    /// <summary>
+    /// Determines whether a pure supporter makes ancient items out of her armor. The other half makes excellent ones.
+    /// </summary>
+    /// <param name="characterName">The name of the bot.</param>
+    /// <returns><c>true</c>, if she wants an ancient set.</returns>
+    public static bool PrefersAncientSet(string characterName) => GetHash(characterName, Topic.AncientSet) % 2 == 0;
 
     /// <summary>
     /// Determines whether the bot fights with a weapon in each hand, as long as they are one-handed.

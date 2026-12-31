@@ -31,6 +31,11 @@ internal static class BotProgression
     internal const byte SkillScrollItemGroup = 15;
 
     /// <summary>
+    /// The share of the points which a pure supporter doesn't spend yet, see <see cref="GetReservedPoints"/>.
+    /// </summary>
+    private const int ReservedPointsPercent = 5;
+
+    /// <summary>
     /// Base classes with a second generation evolution.
     /// </summary>
     private static readonly byte[] EvolvableClassNumbers =
@@ -184,7 +189,7 @@ internal static class BotProgression
                 : AllOf(
                     [(ene, 65), (vit, 22), (agi, 8), (str, 5)],
                     [(ene, 66), (agi, 17), (vit, 12), (str, 5)],
-                    [(ene, 77), (vit, 11), (agi, 8), (str, 4)]),
+                    [(ene, 90), (vit, 10)]), // Strength and agility only for the armor, see BotBuild.IsPureSupporter
             BotClassNumbers.MagicGladiatorNumber or BotClassNumbers.DuelMasterNumber => variant == 0
                 ? AllOf(
                     [(str, 57), (agi, 22), (vit, 15), (ene, 6)],
@@ -236,6 +241,17 @@ internal static class BotProgression
     }
 
     /// <summary>
+    /// Gets how many points a bot keeps for later. A pure supporter only has the strength and the agility which its armor
+    /// requires, so it needs a few points at hand when it upgrades or changes it.
+    /// </summary>
+    /// <param name="characterClass">The character class.</param>
+    /// <param name="characterName">The character name; decides the build.</param>
+    /// <param name="totalPoints">All the points of the bot: those already invested and those to split now.</param>
+    /// <returns>The number of points.</returns>
+    public static long GetReservedPoints(CharacterClass characterClass, string characterName, long totalPoints)
+        => BotBuild.IsPureSupporter(characterClass, characterName) ? totalPoints * ReservedPointsPercent / 100 : 0;
+
+    /// <summary>
     /// Splits the given points over the class's stat weights, returning whole-point amounts which
     /// sum up to <paramref name="points"/> - unless capacities cut it short.
     /// </summary>
@@ -269,12 +285,14 @@ internal static class BotProgression
     /// <param name="capacityOf">Optionally resolves how many more points a stat can take; null means unlimited.</param>
     /// <param name="investedOf">Optionally resolves how many points are already invested into a stat (its value above the class base); null means nothing.</param>
     /// <param name="minimums">Optionally the invested points each stat should at least have, served before the weighted split.</param>
+    /// <param name="reserved">The points which stay unspent, unless a minimum needs them, see <see cref="GetReservedPoints"/>.</param>
     public static IEnumerable<(AttributeDefinition Stat, int Amount)> SplitPoints(
         int points,
         IReadOnlyList<(AttributeDefinition Stat, int Weight)> weights,
         Func<AttributeDefinition, long>? capacityOf = null,
         Func<AttributeDefinition, long>? investedOf = null,
-        IReadOnlyDictionary<AttributeDefinition, long>? minimums = null)
+        IReadOnlyDictionary<AttributeDefinition, long>? minimums = null,
+        long reserved = 0)
     {
         if (points <= 0 || (weights.Count == 0 && minimums is not { Count: > 0 }))
         {
@@ -301,6 +319,8 @@ internal static class BotProgression
         {
             remaining -= AllocateMinimums(points, weights, minimums, invested, capacity, allocated);
         }
+
+        remaining = Math.Max(0, remaining - reserved);
 
         var active = new bool[weights.Count];
         while (remaining > 0)
