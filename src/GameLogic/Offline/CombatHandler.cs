@@ -1077,6 +1077,7 @@ public sealed class CombatHandler
                 // such a skill before the gate existed. Humans keep their mounted skills: their client
                 // only enables the cast while riding anyway.
                 || (isBot && BotProgression.RequiresMount(skill))
+                || !BotProgression.HasWeaponForSkill(this._player, skill)
                 || (isBot && this._attackPace.IsCoolingDown(skill, now))
                 || skill.Range == 0
 

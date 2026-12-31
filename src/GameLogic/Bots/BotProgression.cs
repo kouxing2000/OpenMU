@@ -84,6 +84,13 @@ internal static class BotProgression
     private static readonly short[] MountRequiredSkillNumbers = [47, 49, 76];
 
     /// <summary>
+    /// The skills which the game client only offers to a character with a blade, an axe, a mace or a spear in
+    /// its hand: Twisting Slash, Rageful Blow, Death Stab, Fire Slash and Flame Strike, each with its master
+    /// skills. The skill data doesn't say it, and the server doesn't check it.
+    /// </summary>
+    private static readonly short[] MeleeWeaponSkillNumbers = [41, 42, 43, 55, 236, 330, 331, 332, 333, 336, 339, 342, 481, 490, 492, 493, 494];
+
+    /// <summary>
     /// Gets the class the character evolves into at <see cref="ClassEvolutionLevel"/>, or null when the
     /// class has no (in-scope) evolution.
     /// </summary>
@@ -463,6 +470,21 @@ internal static class BotProgression
     /// </summary>
     /// <param name="skill">The skill.</param>
     public static bool RequiresMount(Skill skill) => MountRequiredSkillNumbers.Contains(skill.Number);
+
+    /// <summary>
+    /// Determines whether the player holds the kind of weapon which the skill needs. A Magic Gladiator with a
+    /// staff knows Flame Strike, too, but a human who plays one can't cast it.
+    /// </summary>
+    /// <param name="player">The player.</param>
+    /// <param name="skill">The skill.</param>
+    public static bool HasWeaponForSkill(Player player, Skill skill)
+    {
+        const byte maxMeleeGroup = 3;
+        const byte staffGroup = 5;
+        return !MeleeWeaponSkillNumbers.Contains(skill.Number)
+               || (player.Inventory?.GetItem(InventoryConstants.LeftHandSlot)?.Definition?.Group <= maxMeleeGroup
+                   && player.Inventory.GetItem(InventoryConstants.RightHandSlot)?.Definition?.Group != staffGroup);
+    }
 
     /// <summary>
     /// Determines whether the skill is one a bot may own at all: an actual attack skill, a

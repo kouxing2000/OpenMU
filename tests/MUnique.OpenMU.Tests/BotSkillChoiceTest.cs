@@ -5,6 +5,7 @@
 namespace MUnique.OpenMU.Tests;
 
 using Moq;
+using MUnique.OpenMU.DataModel;
 using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.Attributes;
@@ -24,6 +25,8 @@ internal class BotSkillChoiceTest
     private const short TwistingSlashSkill = 41;
 
     private const short PhoenixShotSkill = 270;
+
+    private const short FlameStrikeSkill = 236;
 
     /// <summary>
     /// The number of the test monster. <see cref="CombatHandler"/> caches the combat stats of a monster by its
@@ -117,6 +120,47 @@ internal class BotSkillChoiceTest
         TestContext.Out.WriteLine($"Phoenix Shot needs {phoenixShotMana} mana. Used: {string.Join(", ", usedMana)}");
         Assert.That(usedMana[0], Is.EqualTo(phoenixShotMana).Within(1), "It starts with its strong skill.");
         Assert.That(usedMana.Skip(1), Has.None.EqualTo(usedMana[0]));
+    }
+
+    /// <summary>
+    /// Tests that a Magic Gladiator with a staff, who knows Flame Strike, casts one of its spells instead: the client
+    /// of a player only offers that skill with a sword.
+    /// </summary>
+    [Test]
+    public async ValueTask GladiatorWithStaffUsesNoSwordSkillAsync()
+    {
+        const byte staffGroup = 5;
+        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 60).ConfigureAwait(false);
+        var gladiator = await CreateBotAmongMonstersAsync(
+            scenario,
+            FlameStrikeSkill,
+            bot => (HasStaff(bot) ? 1000 : 0) + bot.Level,
+            BotClassNumbers.MagicGladiatorNumber,
+            BotClassNumbers.DuelMasterNumber).ConfigureAwait(false);
+        Assert.That(HasStaff(gladiator), Is.True);
+        var flameStrike = scenario.Configuration.Skills.Single(skill => skill.Number == FlameStrikeSkill);
+        var flameStrikeMana = flameStrike.ConsumeRequirements.Single(requirement => requirement.Attribute == Stats.CurrentMana).MinimumValue;
+        var settings = new BotMuHelperSettings();
+        var handler = new CombatHandler(gladiator, settings, new MovementHandler(gladiator, settings));
+        for (var i = 0; i < 4; i++)
+        {
+            var before = gladiator.Attributes![Stats.CurrentMana] = gladiator.Attributes[Stats.MaximumMana];
+            gladiator.Attributes[Stats.CurrentAbility] = gladiator.Attributes[Stats.MaximumAbility];
+            gladiator.LastAttackUtc = DateTime.UtcNow.AddMilliseconds(-2500);
+            var lastAttack = gladiator.LastAttackUtc;
+            await handler.PerformAttackAsync().ConfigureAwait(false);
+            Assert.That(gladiator.LastAttackUtc, Is.GreaterThan(lastAttack), "It should attack in any case.");
+            Assert.That(before - gladiator.Attributes[Stats.CurrentMana], Is.Not.EqualTo(flameStrikeMana).Within(1));
+        }
+
+        Assert.That(BotProgression.HasWeaponForSkill(gladiator, flameStrike), Is.False);
+        await gladiator.Inventory!.RemoveItemAsync(gladiator.Inventory.GetItem(InventoryConstants.LeftHandSlot) ?? gladiator.Inventory.GetItem(InventoryConstants.RightHandSlot)!).ConfigureAwait(false);
+        var sword = scenario.Configuration.Items.First(item => item is { Group: 0, DropsFromMonsters: true });
+        await gladiator.Inventory.AddItemAsync(InventoryConstants.LeftHandSlot, new TemporaryItem { Definition = sword, Durability = 10 }).ConfigureAwait(false);
+        Assert.That(BotProgression.HasWeaponForSkill(gladiator, flameStrike), Is.True);
+
+        static bool HasStaff(BotPlayer bot)
+            => bot.Inventory!.EquippedItems.Any(item => item.Definition!.Group == staffGroup);
     }
 
     /// <summary>

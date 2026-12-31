@@ -162,6 +162,7 @@ internal sealed partial class BotNavigator
         => this._player.SkillList?.Skills
             .Where(entry => entry.Skill is { } skill
                             && IsKickSkill(skill)
+                            && BotProgression.HasWeaponForSkill(this._player, skill)
                             && BotProgression.MeetsRequirements(skill, attribute => this._player.Attributes?[attribute])
                             && this._player.HasEnoughResources(entry))
             .OrderByDescending(entry => Math.Min((int)entry.Skill!.Range, BotSoccerTactics.MaximumKickRange))
