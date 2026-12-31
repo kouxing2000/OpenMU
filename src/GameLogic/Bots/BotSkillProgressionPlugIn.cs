@@ -8,8 +8,10 @@ using System.Runtime.InteropServices;
 using Microsoft.Extensions.Logging;
 using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.DataModel.Configuration;
+using MUnique.OpenMU.DataModel.Configuration.Quests;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.PlayerActions.Character;
+using MUnique.OpenMU.GameLogic.PlayerActions.Quests;
 using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.PlugIns;
 
@@ -78,11 +80,43 @@ public class BotSkillProgressionPlugIn : ICharacterLevelUpPlugIn
         return (int)(player.Attributes?[player.GameContext.Configuration.GetLevelRequirementAttribute()] ?? 0);
     }
 
+    /// <summary>
+    /// Gives the bot the rewards of the quest 'Gain Hero Status' when it has the level for it, like it changes its class
+    /// without the quest for that. A knight can't learn Strike of Destruction without it.
+    /// </summary>
+    /// <param name="player">The bot's player.</param>
+    internal static async ValueTask CompleteHeroQuestIfDueAsync(Player player)
+    {
+        var character = player.SelectedCharacter!;
+        if (character.Attributes.Any(attribute => attribute.Definition == Stats.GainHeroStatusQuestCompleted && attribute.Value > 0))
+        {
+            return;
+        }
+
+        // The quest is made for the second generation of the class. The bot may be a master already.
+        var quest = player.GameContext.Configuration.Monsters
+            .SelectMany(monster => monster.Quests)
+            .FirstOrDefault(q => q.QualifiedCharacter is { } questClass
+                                 && (questClass == character.CharacterClass || questClass.NextGenerationClass == character.CharacterClass)
+                                 && q.MinimumCharacterLevel <= player.Level
+                                 && q.Rewards.Any(reward => reward.AttributeReward == Stats.GainHeroStatusQuestCompleted));
+        if (quest is null)
+        {
+            return;
+        }
+
+        foreach (var reward in quest.Rewards.Where(reward => reward.RewardType == QuestRewardType.Attribute))
+        {
+            await QuestCompletionAction.AddRewardAsync(player, reward, quest).ConfigureAwait(false);
+        }
+    }
+
     private async Task ProgressAsync(Player player)
     {
         try
         {
             this.EvolveClassIfDue(player);
+            await CompleteHeroQuestIfDueAsync(player).ConfigureAwait(false);
             await this.SpendStatPointsAsync(player).ConfigureAwait(false);
             await this.LearnNewSkillsAsync(player).ConfigureAwait(false);
         }

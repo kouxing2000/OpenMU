@@ -238,13 +238,15 @@ agility of an armor set, and why a top set out of reach (a Titan Armor at level
 and play no part in it.
 
 Bots evolve like players do. The second-generation class change happens at level
-200 — the same assignment the class-change quest performs — and the master class
-at the game's maximum level, followed by a relog, because the master attributes
-only mount when a character enters the world. Master points go into the master
-skill tree through the regular action, with its rank gates and skill
-requirements, preferring passives which boost a stat and strengtheners of skills
-the bot actually uses; a bonus tied to a weapon type the bot does not fight with
-is never bought. On a server with the reset feature, a bot only masters once its
+200 — the same assignment the class-change quest performs — the rewards of the
+quest 'Gain Hero Status' come at level 220 (another point for each level, and
+the permission to learn Strike of Destruction), and the master class at the
+game's maximum level, followed by a relog, because the master attributes only
+mount when a character enters the world. Master points go into the master skill
+tree through the regular action, with its rank gates and skill requirements,
+preferring passives which boost a stat and strengtheners of skills the bot
+actually uses; a bonus tied to a weapon type the bot does not fight with is
+never bought. On a server with the reset feature, a bot only masters once its
 reset limit is exhausted — while resets remain, resetting is what players do, so
 the bots do it too.
 

@@ -302,6 +302,28 @@ public class BotGearPlannerTests
     }
 
     /// <summary>
+    /// Tests that a knight completes the hero quest at its level, which the orb of Strike of Destruction requires, and gets
+    /// the same points as a player for it.
+    /// </summary>
+    /// <param name="level">The level.</param>
+    /// <param name="points">The points which it should get.</param>
+    [TestCase(219, 0)]
+    [TestCase(230, 10)]
+    public async ValueTask KnightCompletesTheHeroQuestAsync(int level, int points)
+    {
+        var player = await PlayerTestHelper.CreatePlayerAsync(this._gameContext).ConfigureAwait(false);
+        player.SelectedCharacter!.CharacterClass = this.GetClass(BotClassNumbers.BladeKnightNumber);
+        player.SelectedCharacter.LevelUpPoints = 0;
+        player.Attributes![Stats.Level] = level;
+
+        await BotSkillProgressionPlugIn.CompleteHeroQuestIfDueAsync(player).ConfigureAwait(false);
+        await BotSkillProgressionPlugIn.CompleteHeroQuestIfDueAsync(player).ConfigureAwait(false);
+
+        Assert.That(player.SelectedCharacter.LevelUpPoints, Is.EqualTo(points));
+        Assert.That(player.Attributes[Stats.GainHeroStatusQuestCompleted], Is.EqualTo(points > 0 ? 1 : 0));
+    }
+
+    /// <summary>
     /// Tests that a Jewel of Bless is not spent on a worn piece the bot could not put back on one level up
     /// (it takes the piece off for the jewel) - and is, once the stats are there.
     /// </summary>
