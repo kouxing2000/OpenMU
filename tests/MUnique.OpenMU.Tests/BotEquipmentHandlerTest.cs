@@ -74,6 +74,23 @@ public class BotEquipmentHandlerTest
     }
 
     /// <summary>
+    /// A bot without a weapon takes any weapon which it can use, no matter how good the shield is which has to come off.
+    /// Some archers had no bow for days, because it wasn't better than their shield.
+    /// </summary>
+    [Test]
+    public async ValueTask AnyWeaponIsAnUpgradeWithoutOneAsync()
+    {
+        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        await WearAsync(player, CreateDefinition(player, ShieldGroup, 1, dropLevel: 99, slot: InventoryConstants.RightHandSlot), InventoryConstants.RightHandSlot).ConfigureAwait(false);
+
+        var twoHanded = CreateItem(CreateDefinition(player, StaffGroup, 3, dropLevel: 10, width: 2));
+
+        Assert.That(BotEquipmentHandler.GetWeapon(player.Inventory!), Is.Null);
+        Assert.That(BotEquipmentHandler.IsUpgradeFor(player, twoHanded), Is.True);
+        Assert.That(BotEquipmentHandler.GetGain(player, twoHanded), Is.EqualTo(10));
+    }
+
+    /// <summary>
     /// Without a shield in the way, the same two-handed weapon is a welcome upgrade.
     /// </summary>
     [Test]

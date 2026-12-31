@@ -38,6 +38,9 @@ using MUnique.OpenMU.GameLogic.Attributes;
 /// </list>
 /// Shields only count while worn: a bow or a two-handed staff leaves no hand for one, so planning for the
 /// best shield would put points aside which many builds never use.
+/// Weapons don't count for a healer (see <see cref="BotBuild.IsSupportElf(CharacterClass?, string?)"/>): its blessings grow with
+/// its energy, and it hardly hits anything. It takes the best bow which it can hold anyway, and spends little on its
+/// taste. Otherwise, some healers put twice as many points into the agility for their bow as into energy.
 /// Wings, pets and jewelry are not part of it: they require only a character level, never a stat (a
 /// Dark Lord's pets need leadership, which its build invests anyway).
 /// </remarks>
@@ -61,6 +64,11 @@ internal static class BotGearPlanner
     /// best for its build. If there is nothing it can afford with it, only the <see cref="CandidateBudgetPercent"/> count.
     /// </summary>
     private const int TasteBudgetPercent = 25;
+
+    /// <summary>
+    /// The same as <see cref="TasteBudgetPercent"/> for a healer, which needs its points for energy.
+    /// </summary>
+    private const int HealerTasteBudgetPercent = 5;
 
     /// <summary>
     /// How many drop levels below the best affordable candidate a cheaper one still counts as just as
@@ -100,7 +108,8 @@ internal static class BotGearPlanner
         IEnumerable<Item> equippedItems,
         long totalPoints)
     {
-        var minimums = GetWornMinimums(configuration, characterClass, equippedItems);
+        var isHealer = BotBuild.IsSupportElf(characterClass, characterName);
+        var minimums = GetWornMinimums(configuration, characterClass, equippedItems.Where(item => !isHealer || item.Definition?.Group > LastWeaponGroup));
 
         // What the bot likes doesn't depend on what it wears, so that it still wants the same after it bought a part of it.
         var wanted = ChooseCandidates(configuration, characterClass, characterName, characterLevel, totalPoints);
@@ -126,7 +135,8 @@ internal static class BotGearPlanner
     /// cheapest one for the build within <see cref="DropLevelSlack"/> drop levels of the best, or the one the
     /// bot likes most (see <see cref="BotStyle"/>). The budget is
     /// shared because the requirements add up over the stats: an energy elf's Faith Armor fits on its
-    /// own, as does an agility bow, but not both with the rest of its build.
+    /// own, as does an agility bow, but not both with the rest of its build. A healer chooses its weapon last, among
+    /// those which don't cost it another point.
     /// </summary>
     /// <param name="configuration">The game configuration which defines the items.</param>
     /// <param name="characterClass">The bot's character class.</param>
@@ -161,30 +171,39 @@ internal static class BotGearPlanner
         var reachable = candidates
             .Where(c => c.Definition.DropLevel <= characterLevel && c.LevelRequirement <= characterLevel)
             .ToList();
-        var kinds = reachable
-            .GroupBy(c => c.Definition.Group <= LastWeaponGroup ? -1 : c.Definition.Group)
-            .OrderBy(kind => kind.Key);
+        var weapons = reachable.Where(c => c.Definition.Group <= LastWeaponGroup).Select(weapon => new[] { weapon }).ToList();
+        var armor = reachable.Where(c => c.Definition.Group > LastWeaponGroup).GroupBy(c => c.Definition.Group).OrderBy(kind => kind.Key);
 
         var style = BotStyle.GetOutfitStyle(characterName);
-        foreach (var kind in kinds)
+        var isHealer = BotBuild.IsSupportElf(characterClass, characterName);
+        var tasteBudget = totalPoints * (isHealer ? HealerTasteBudgetPercent : TasteBudgetPercent) / 100;
+        if (!isHealer)
         {
-            if (kind.Key > ShieldGroup && style == BotOutfitStyle.Set && Choose(GetSets(reachable, partsPerSet)))
-            {
-                break; // These are all parts.
-            }
+            Choose(weapons, budget);
+        }
 
-            Choose(kind.Select(candidate => new[] { candidate }));
+        if (style != BotOutfitStyle.Set || !Choose(GetSets(reachable, partsPerSet), budget))
+        {
+            foreach (var kind in armor)
+            {
+                Choose(kind.Select(part => new[] { part }), budget);
+            }
+        }
+
+        if (isHealer)
+        {
+            Choose(weapons, CostOf(chosenMinimums) - baseCost);
         }
 
         return chosen;
 
-        bool Choose(IEnumerable<Candidate[]> options)
+        bool Choose(IEnumerable<Candidate[]> options, long maximumCost)
         {
             // The worn gear is kept whatever it costs; only what the candidates add counts against the budget.
             var affordable = options
                 .Select(parts => (Parts: parts, Combined: parts.Aggregate(chosenMinimums, (combined, part) => Combine(combined, part.Requirements))))
                 .Select(option => (option.Parts, option.Combined, Cost: CostOf(option.Combined) - baseCost, DropLevel: option.Parts.Average(part => part.Definition.DropLevel)))
-                .Where(option => option.Cost <= budget && option.Combined.Values.Sum() <= totalPoints)
+                .Where(option => option.Cost <= maximumCost && option.Combined.Values.Sum() <= totalPoints)
                 .ToList();
             if (affordable.Count == 0)
             {
@@ -193,7 +212,7 @@ internal static class BotGearPlanner
 
             if (style != BotOutfitStyle.Practical)
             {
-                var highestCost = Math.Max(affordable.Min(option => option.Cost), CostOf(chosenMinimums) - baseCost) + (totalPoints * TasteBudgetPercent / 100);
+                var highestCost = Math.Max(affordable.Min(option => option.Cost), CostOf(chosenMinimums) - baseCost) + tasteBudget;
                 affordable.RemoveAll(option => option.Cost > highestCost);
             }
 

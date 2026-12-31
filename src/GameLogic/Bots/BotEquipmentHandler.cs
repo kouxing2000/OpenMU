@@ -79,7 +79,19 @@ internal static class BotEquipmentHandler
     /// <param name="item">The item.</param>
     /// <returns>The difference of the scores, or 0 if the bot would not wear the item.</returns>
     public static int GetGain(Player player, Item item)
-        => TryPlanSwap(player, item) is { } plan ? GetScore(item) - plan.Removed.Sum(GetScore) : 0;
+        => TryPlanSwap(player, item) is { } plan
+            ? GetScore(item) - (IsFirstWeapon(player.Inventory!, item.Definition!) ? 0 : plan.Removed.Sum(GetScore))
+            : 0;
+
+    /// <summary>
+    /// Gets the weapon with which the bot fights. A shield, ammunition, or something else for the other hand is none.
+    /// </summary>
+    /// <param name="inventory">The inventory of the bot.</param>
+    /// <returns>The weapon, or <c>null</c> if it has none.</returns>
+    public static Item? GetWeapon(IStorage inventory)
+        => new[] { InventoryConstants.LeftHandSlot, InventoryConstants.RightHandSlot }
+            .Select(inventory.GetItem)
+            .FirstOrDefault(item => item?.Definition is { Group: <= LastWeaponGroup, IsAmmunition: false } definition && !BotGearPlanner.IsForOtherHand(definition));
 
     /// <summary>
     /// Determines whether the bot wants a treasure: because it's better right away, or because a teammate of a player will
@@ -133,11 +145,17 @@ internal static class BotEquipmentHandler
     /// <param name="item">The item in its backpack.</param>
     /// <returns>The replaced items, which are in the backpack now; <c>null</c>, if the item wasn't put on.</returns>
     public static async ValueTask<IReadOnlyList<Item>?> TryEquipAsync(OfflinePlayer player, Item item)
-        => player.Inventory is { } inventory
-           && TryPlanSwap(player, item) is { } plan
-           && await TryApplySwapAsync(player, inventory, item, plan).ConfigureAwait(false)
-            ? plan.Removed
-            : null;
+    {
+        if (player.Inventory is not { } inventory
+            || TryPlanSwap(player, item) is not { } plan
+            || !await TryApplySwapAsync(player, inventory, item, plan).ConfigureAwait(false))
+        {
+            return null;
+        }
+
+        await EnsureAmmunitionAsync(player).ConfigureAwait(false);
+        return plan.Removed;
+    }
 
     /// <summary>
     /// Puts on an item of the backpack because the bot wants it, no matter if it's better than what it wears.
@@ -415,6 +433,14 @@ internal static class BotEquipmentHandler
             return null;
         }
 
+        if (IsFirstWeapon(inventory, definition))
+        {
+            // Whatever is in the hands, it's worth less than a weapon. A shield took the place of the bow once,
+            // and no bow was good enough to get it back.
+            var hand = GetTargetSlots(definition).First();
+            return new EquipSwap(hand, GetReplacedItems(inventory, definition, hand));
+        }
+
         EquipSwap? best = null;
         var bestReplacedScore = 0;
         foreach (var slot in GetTargetSlots(definition))
@@ -477,6 +503,14 @@ internal static class BotEquipmentHandler
 
         return best;
     }
+
+    /// <summary>
+    /// Determines whether the bot would get a weapon with the item, while it has none.
+    /// </summary>
+    private static bool IsFirstWeapon(IStorage inventory, ItemDefinition definition)
+        => definition is { Group: <= LastWeaponGroup, IsAmmunition: false }
+           && !BotGearPlanner.IsForOtherHand(definition)
+           && GetWeapon(inventory) is null;
 
     /// <summary>
     /// Gets by how many levels the bot can upgrade a treasure, until it has the level of the item which it's compared to.

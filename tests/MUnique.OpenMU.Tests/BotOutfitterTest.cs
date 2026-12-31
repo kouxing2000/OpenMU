@@ -50,6 +50,52 @@ internal class BotOutfitterTest
     }
 
     /// <summary>
+    /// Tests that an archer who holds arrows and a shield, but no bow, gets one again and puts the shield away.
+    /// </summary>
+    [Test]
+    public async ValueTask ArchersWithoutBowGetOneAsync()
+    {
+        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 1).ConfigureAwait(false);
+        var archers = (await CreateCompanionsAsync(scenario, 400).ConfigureAwait(false)).Where(bot => BotBuild.IsElf(bot.SelectedCharacter!.CharacterClass!)).ToList();
+        foreach (var bot in archers)
+        {
+            await bot.DrainPendingBotActionsAsync().ConfigureAwait(false);
+            foreach (var slot in new[] { InventoryConstants.LeftHandSlot, InventoryConstants.RightHandSlot })
+            {
+                if (bot.Inventory!.GetItem(slot) is { } held)
+                {
+                    await bot.DestroyInventoryItemAsync(held).ConfigureAwait(false);
+                }
+            }
+
+            foreach (var (slot, group, number, level) in new[] { (InventoryConstants.LeftHandSlot, 4, 15, 0), (InventoryConstants.RightHandSlot, 6, 19, 14) })
+            {
+                var item = bot.PersistenceContext.CreateNew<Item>();
+                item.Definition = scenario.Configuration.Items.Single(definition => definition.Group == group && definition.Number == number);
+                item.Level = (byte)level;
+                item.Durability = item.Definition.Durability;
+                await bot.Inventory!.AddItemAsync(slot, item).ConfigureAwait(false);
+            }
+
+            await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false);
+
+            var weapon = BotEquipmentHandler.GetWeapon(bot.Inventory!);
+            TestContext.Out.WriteLine($"{bot.Level} {bot.Name}: {weapon?.Definition?.Name} +{weapon?.Level}, points {bot.SelectedCharacter!.LevelUpPoints}, strength {bot.Attributes![Stats.BaseStrength]}, agility {bot.Attributes[Stats.BaseAgility]}");
+            if (bot.Level < 50)
+            {
+                // The merchants of the original game have little for beginners.
+                continue;
+            }
+
+            Assert.That(weapon?.Definition?.Group, Is.EqualTo(4), bot.Name);
+            Assert.That(bot.Inventory!.EquippedAmmunitionItem, Is.Not.Null, bot.Name);
+            Assert.That(bot.Inventory.Items.Any(item => item.Definition!.Group == 6), Is.False, bot.Name);
+        }
+
+        Assert.That(archers, Is.Not.Empty);
+    }
+
+    /// <summary>
     /// Tests that hardly two companions look the same: most of them wear one of many sets, others combine the parts,
     /// and they fight with different weapons.
     /// </summary>

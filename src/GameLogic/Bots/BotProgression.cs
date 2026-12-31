@@ -176,7 +176,7 @@ internal static class BotProgression
                     [(agi, 76), (vit, 13), (ene, 6), (str, 5)])
                 : AllOf(
                     [(ene, 65), (vit, 22), (agi, 8), (str, 5)],
-                    [(ene, 57), (agi, 25), (vit, 13), (str, 5)],
+                    [(ene, 66), (agi, 17), (vit, 12), (str, 5)],
                     [(ene, 77), (vit, 11), (agi, 8), (str, 4)]),
             BotClassNumbers.MagicGladiatorNumber or BotClassNumbers.DuelMasterNumber => variant == 0
                 ? AllOf(

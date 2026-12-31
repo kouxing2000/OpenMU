@@ -413,12 +413,11 @@ internal static class BotOutfitter
         }
 
         var slot = GetSlot(offer.Definition!);
-        var worn = bot.Inventory!.GetItem(slot);
-        if (worn?.Definition?.IsAmmunition == true)
-        {
-            // The bot changes between a bow and a crossbow.
-            worn = bot.Inventory.GetItem(slot == InventoryConstants.LeftHandSlot ? InventoryConstants.RightHandSlot : InventoryConstants.LeftHandSlot);
-        }
+
+        // A bow and a crossbow are held in different hands.
+        var worn = offer.Definition!.Group <= BotGearPlanner.LastWeaponGroup && !BotGearPlanner.IsForOtherHand(offer.Definition)
+            ? BotEquipmentHandler.GetWeapon(bot.Inventory!)
+            : bot.Inventory!.GetItem(slot);
 
         var isBetter = worn is null
                        || (worn.Definition == offer.Definition

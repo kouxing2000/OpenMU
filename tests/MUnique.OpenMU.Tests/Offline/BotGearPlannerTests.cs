@@ -24,6 +24,7 @@ using MUnique.OpenMU.PlugIns;
 public class BotGearPlannerTests
 {
     private const byte ArmorGroup = 8;
+    private const byte BowGroup = 4;
     private const byte ShieldGroup = 6;
 
     private GameConfiguration _configuration = null!;
@@ -137,6 +138,37 @@ public class BotGearPlannerTests
         Assert.That(invested[Stats.BaseAgility], Is.GreaterThanOrEqualTo(minimums[Stats.BaseAgility]));
         Assert.That(minimums.Values.Sum(), Is.LessThanOrEqualTo(points));
         Assert.That(takenFromTheBuild, Is.LessThanOrEqualTo(points / 2));
+    }
+
+    /// <summary>
+    /// Tests that a healer keeps its points for energy, whatever bow it carries: no point is put aside for a weapon,
+    /// neither for the worn one nor for a better one. An archer does both.
+    /// </summary>
+    /// <param name="level">The level.</param>
+    [TestCase(60)]
+    [TestCase(150)]
+    [TestCase(220)]
+    [TestCase(300)]
+    [TestCase(400)]
+    public void HealersSpendNothingOnWeapons(int level)
+    {
+        var elf = this.GetClass(level < 200 ? BotClassNumbers.FairyElfNumber : BotClassNumbers.MuseElfNumber);
+        var points = level * 5;
+        var bow = Wear(this.GetQualified(elf, BowGroup).Where(d => d.DropsFromMonsters && d.DropLevel <= level / 3).OrderByDescending(d => d.DropLevel).First(), 9);
+        var names = Enumerable.Range(0, 100).Select(i => $"Bot{i}").ToList();
+        foreach (var healer in names.Where(name => BotBuild.IsSupportElf(elf, name)))
+        {
+            var invested = this.Split(elf, healer, level, [bow], points);
+            var weapon = BotGearPlanner.ChooseCandidates(this._configuration, elf, healer, level, points).SingleOrDefault(c => c.Definition.Group == BowGroup);
+
+            Assert.That(invested, Is.EqualTo(this.Split(elf, healer, level, [], points)), healer);
+            Assert.That(invested[Stats.BaseEnergy], Is.GreaterThanOrEqualTo(invested.Values.Max() * 9 / 10), healer);
+            Assert.That(weapon, Is.Not.Null, healer);
+            Assert.That(weapon!.Requirements, Has.All.Matches<KeyValuePair<AttributeDefinition, long>>(requirement => invested.GetValueOrDefault(requirement.Key) >= requirement.Value), healer);
+        }
+
+        var archer = names.First(name => !BotBuild.IsSupportElf(elf, name));
+        Assert.That(this.Split(elf, archer, level, [bow], points)[Stats.BaseAgility], Is.GreaterThanOrEqualTo(this.InvestedRequirement(bow, elf, Stats.BaseAgility)));
     }
 
     /// <summary>

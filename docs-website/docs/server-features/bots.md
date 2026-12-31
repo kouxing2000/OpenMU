@@ -303,7 +303,9 @@ fit its class, level and stats and are clearly better than what it has, and puts
 or learns them at once. It gets the goods of all merchants of the server at the one it
 visits, pays the regular price, and keeps some Zen for repairs and potions. None buys the
 rewards of events, like the weapons of the archangel. It keeps its stat points for the
-requirements of what the merchants sell, and for what drops if nobody sells it.
+requirements of what the merchants sell, and for what drops if nobody sells it. An elf who
+heals doesn't do that for a weapon: energy helps the whole party, so she takes the best bow
+she can hold with the points she has.
 
 Bots of the same class don't all look the same, because each one has a personal style,
 which follows from its name:
