@@ -217,7 +217,12 @@ public sealed class OfflinePlayerMuHelper : AsyncDisposable
             return;
         }
 
-        await this._healingHandler.PerformHealthRecoveryAsync().ConfigureAwait(false);
+        if (await this._healingHandler.PerformHealthRecoveryAsync().ConfigureAwait(false) && this._player.Account?.IsBot == true)
+        {
+            // Nobody can heal and attack at the same moment.
+            return;
+        }
+
         await this._combatHandler.PerformDrainLifeRecoveryAsync().ConfigureAwait(false);
 
         // In a castle siege, nobody collects items or goes back to a hunting ground.

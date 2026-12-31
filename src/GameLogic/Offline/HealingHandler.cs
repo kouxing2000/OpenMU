@@ -4,6 +4,7 @@
 
 namespace MUnique.OpenMU.GameLogic.Offline;
 
+using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.DataModel.Configuration.Items;
 using MUnique.OpenMU.DataModel.Entities;
@@ -44,6 +45,15 @@ public sealed class HealingHandler
     /// <summary>Drink a mana potion once mana falls below this share, so casters can keep casting.</summary>
     private const int ManaThresholdPercent = 30;
 
+    /// <summary>A bot refills the shield of a party member once it falls below this share.</summary>
+    private const int ShieldThresholdPercent = 30;
+
+    /// <summary>
+    /// A bot keeps this share of its ability points for its other skills, when it refills shields. A shield is
+    /// used up all the time during a fight, so it would never have points left otherwise.
+    /// </summary>
+    private const int ReservedAbilityPercent = 50;
+
     private static readonly ItemConsumeAction ConsumeAction = new();
 
     private readonly OfflinePlayer _player;
@@ -60,42 +70,55 @@ public sealed class HealingHandler
         this._config = config;
     }
 
+    private bool IsBot => this._player.Account?.IsBot == true;
+
     /// <summary>
     /// Performs health recovery actions for the player and their party.
     /// </summary>
-    public async ValueTask PerformHealthRecoveryAsync()
+    /// <returns><c>true</c>, if the player cast a skill for it. A potion doesn't take any time.</returns>
+    public async ValueTask<bool> PerformHealthRecoveryAsync()
     {
         if (this._config is null || this._player.Attributes is null)
         {
-            return;
+            return false;
         }
 
         // Regeneration can't be cast in the safezone (except in mini games), but potions still work.
         if (this._player.IsAtSafezone() && this._player.CurrentMiniGame is null)
         {
             await this.PerformSelfPotionRecoveryAsync().ConfigureAwait(false);
-            return;
+            return false;
         }
 
-        await this.PerformSelfHealingAsync().ConfigureAwait(false);
+        var hasHealed = await this.PerformSelfHealingAsync().ConfigureAwait(false);
+        if (hasHealed && this.IsBot)
+        {
+            return true;
+        }
 
-        await this.PerformPartyHealingAsync().ConfigureAwait(false);
+        return await this.PerformPartyHealingAsync().ConfigureAwait(false) || hasHealed;
     }
 
-    private async ValueTask PerformSelfHealingAsync()
+    private static double GetPercent(IAttackable target, AttributeDefinition current, AttributeDefinition maximum)
+        => target.Attributes is { } attributes && attributes[maximum] > 0
+            ? attributes[current] * 100.0 / attributes[maximum]
+            : 100;
+
+    private async ValueTask<bool> PerformSelfHealingAsync()
     {
         if (this.IsHealthBelowThreshold(this._player, this._config!.HealThresholdPercent))
         {
-            var healSkill = this.FindSkillByType(SkillType.Regeneration);
+            var healSkill = this.FindRegenerationSkill(Stats.CurrentHealth);
             if (healSkill is not null
                 && this._config.AutoHeal
                 && await this.TryHealAsync(this._player, healSkill).ConfigureAwait(false))
             {
-                return;
+                return true;
             }
         }
 
         await this.PerformSelfPotionRecoveryAsync().ConfigureAwait(false);
+        return false;
     }
 
     private async ValueTask PerformSelfPotionRecoveryAsync()
@@ -124,36 +147,60 @@ public sealed class HealingHandler
         return maxMana > 0 && (mana * 100.0 / maxMana) <= ManaThresholdPercent;
     }
 
-    private async ValueTask PerformPartyHealingAsync()
+    private async ValueTask<bool> PerformPartyHealingAsync()
     {
         if (!this._config!.AutoHealParty || this._player.Party is not { } party)
         {
-            return;
+            return false;
         }
 
-        var healSkill = this.FindSkillByType(SkillType.Regeneration);
-        if (healSkill is null)
+        var members = party.PartyList
+            .OfType<Player>()
+            .Where(member => member == this._player || (member.IsActive() && this._player.IsInRange(member, this._config!.HuntingRange)))
+            .ToList();
+        var needsHealth = members
+            .Where(member => member != this._player && this.IsHealthBelowThreshold(member, this._config!.HealPartyThresholdPercent))
+            .OrderBy(member => GetPercent(member, Stats.CurrentHealth, Stats.MaximumHealth))
+            .ToList();
+        if (needsHealth.Count == 0)
         {
-            return;
+            return await this.PerformShieldRecoveryAsync(members).ConfigureAwait(false);
         }
 
-        foreach (var member in party.PartyList.OfType<Player>())
+        if (this.FindRegenerationSkill(Stats.CurrentHealth) is not { } healSkill)
         {
-            if (member == this._player)
-            {
-                continue;
-            }
-
-            if (!member.IsActive() || !this._player.IsInRange(member, this._config!.HuntingRange))
-            {
-                continue;
-            }
-
-            if (this.IsHealthBelowThreshold(member, this._config.HealPartyThresholdPercent))
-            {
-                await this.TryHealAsync(member, healSkill).ConfigureAwait(false);
-            }
+            return false;
         }
+
+        // A bot is no faster than a human: it heals one after the other, the weakest first.
+        var hasHealed = false;
+        foreach (var member in needsHealth.Take(this.IsBot ? 1 : needsHealth.Count))
+        {
+            hasHealed |= await this.TryHealAsync(member, healSkill).ConfigureAwait(false);
+        }
+
+        return hasHealed;
+    }
+
+    /// <summary>
+    /// Refills the emptiest shield of the party, when nobody needs health. It's a skill of its own, which doesn't
+    /// restore any health. The MU helper of a player doesn't use it, so only bots do.
+    /// </summary>
+    /// <param name="members">The members of the party which are near, including the player.</param>
+    private async ValueTask<bool> PerformShieldRecoveryAsync(IEnumerable<Player> members)
+    {
+        if (!this.IsBot
+            || this.IsHealthBelowThreshold(this._player, this._config!.HealThresholdPercent)
+            || GetPercent(this._player, Stats.CurrentAbility, Stats.MaximumAbility) < ReservedAbilityPercent
+            || this.FindRegenerationSkill(Stats.CurrentShield) is not { } shieldSkill)
+        {
+            return false;
+        }
+
+        var target = members
+            .Where(member => GetPercent(member, Stats.CurrentShield, Stats.MaximumShield) < ShieldThresholdPercent)
+            .MinBy(member => GetPercent(member, Stats.CurrentShield, Stats.MaximumShield));
+        return target is not null && await this.TryHealAsync(target, shieldSkill).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -162,7 +209,7 @@ public sealed class HealingHandler
     /// <returns><c>true</c>, if the skill was cast.</returns>
     private async ValueTask<bool> TryHealAsync(Player target, SkillEntry healSkill)
     {
-        if (this._player.Account?.IsBot == true
+        if (this.IsBot
             && !await this._player.TryConsumeForSkillAsync(healSkill).ConfigureAwait(false))
         {
             return false;
@@ -176,16 +223,7 @@ public sealed class HealingHandler
     }
 
     private bool IsHealthBelowThreshold(IAttackable target, int thresholdPercent)
-    {
-        if (target.Attributes is not { } attributes)
-        {
-            return false;
-        }
-
-        double hp = attributes[Stats.CurrentHealth];
-        double maxHp = attributes[Stats.MaximumHealth];
-        return maxHp > 0 && (hp * 100.0 / maxHp) <= thresholdPercent;
-    }
+        => GetPercent(target, Stats.CurrentHealth, Stats.MaximumHealth) <= thresholdPercent;
 
     private ValueTask UseHealthPotionAsync() => this.UsePotionAsync(HealthPotionPriority);
 
@@ -210,8 +248,12 @@ public sealed class HealingHandler
         }
     }
 
-    private SkillEntry? FindSkillByType(SkillType type)
-    {
-        return this._player.SkillList?.Skills.FirstOrDefault(s => s.Skill?.SkillType == type);
-    }
+    /// <summary>
+    /// Finds the skill which restores the given attribute. An elf knows one for the health and, from level 220 on,
+    /// another one for the shield, and both are of the same type.
+    /// </summary>
+    private SkillEntry? FindRegenerationSkill(AttributeDefinition restoredAttribute)
+        => this._player.SkillList?.Skills.FirstOrDefault(entry =>
+            entry.Skill is { SkillType: SkillType.Regeneration, MagicEffectDef: { } effect }
+            && effect.PowerUpDefinitions.Any(powerUp => powerUp.TargetAttribute == restoredAttribute));
 }

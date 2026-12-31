@@ -4,6 +4,7 @@
 
 namespace MUnique.OpenMU.Tests;
 
+using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.DataModel;
 using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.GameLogic;
@@ -98,7 +99,9 @@ internal class BotCostsTest
             await elf.DestroyInventoryItemAsync(potion).ConfigureAwait(false);
         }
 
-        var mana = elf.Attributes![Stats.CurrentMana] = hasMana ? elf.Attributes[Stats.MaximumMana] : 0;
+        // She heals one after the other, and herself first.
+        elf.Attributes![Stats.CurrentHealth] = elf.Attributes[Stats.MaximumHealth];
+        var mana = elf.Attributes[Stats.CurrentMana] = hasMana ? elf.Attributes[Stats.MaximumMana] : 0;
         var health = other.Attributes![Stats.CurrentHealth] = other.Attributes[Stats.MaximumHealth] * 0.1f;
 
         await new HealingHandler(elf, new BotMuHelperSettings()).PerformHealthRecoveryAsync().ConfigureAwait(false);
@@ -110,10 +113,75 @@ internal class BotCostsTest
         }
     }
 
-    private static async ValueTask<List<BotPlayer>> CreateBotsAsync(QuestScenario scenario)
+    /// <summary>
+    /// Tests that an elf who knows both, restores health with the skill for the health, and refills a shield with the
+    /// other one only when nobody needs health. It does one thing after the other, the most urgent first.
+    /// </summary>
+    [Test]
+    public async ValueTask HealerChoosesTheRightSkillAsync()
+    {
+        const short healNumber = 26;
+        const short shieldRecoveryNumber = 234;
+        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 60).ConfigureAwait(false);
+        var bots = await CreateBotsAsync(scenario, 400).ConfigureAwait(false);
+        var elf = bots
+            .Where(bot => bot.SkillList!.ContainsSkill((ushort)healNumber))
+            .MaxBy(bot => bot.Attributes![Stats.MaximumAbility])!;
+        var others = bots.Where(bot => bot != elf && bot.Attributes![Stats.MaximumShield] > 0).Take(2).ToList();
+        await elf.SkillList!.AddLearnedSkillAsync(scenario.Configuration.Skills.Single(skill => skill.Number == shieldRecoveryNumber)).ConfigureAwait(false);
+        var party = scenario.GameContext.PartyManager.CreateParty();
+        foreach (var bot in others.Prepend(elf))
+        {
+            await party.AddAsync(bot).ConfigureAwait(false);
+        }
+
+        await WarpToHuntingGroundAsync(scenario, [elf, .. others]).ConfigureAwait(false);
+        var handler = new HealingHandler(elf, new BotMuHelperSettings());
+
+        SetShares(elf, 0.2f, 0);
+        SetShares(others[0], 0.2f, 0);
+        SetShares(others[1], 0.1f, 0);
+        await AssertNextIsHealedAsync(elf, Stats.CurrentHealth, "She has to survive first.").ConfigureAwait(false);
+        SetShares(elf, 1, 0);
+        await AssertNextIsHealedAsync(others[1], Stats.CurrentHealth, "This is the weakest one.").ConfigureAwait(false);
+        SetShares(others[1], 1, 0.1f);
+        await AssertNextIsHealedAsync(others[0], Stats.CurrentHealth, "Health is more important than a shield.").ConfigureAwait(false);
+        SetShares(others[0], 1, 0);
+        SetShares(elf, 1, 1);
+        await AssertNextIsHealedAsync(others[0], Stats.CurrentShield, "Now there is time for the shields.").ConfigureAwait(false);
+
+        SetShares(others[0], 1, 0);
+        elf.Attributes![Stats.CurrentAbility] = elf.Attributes[Stats.MaximumAbility] * 0.4f;
+        Assert.That(await handler.PerformHealthRecoveryAsync().ConfigureAwait(false), Is.False, "It keeps some ability for the other skills.");
+        SetShares(others[0], 1, 1);
+        SetShares(others[1], 1, 1);
+        elf.Attributes[Stats.CurrentAbility] = elf.Attributes[Stats.MaximumAbility];
+        Assert.That(await handler.PerformHealthRecoveryAsync().ConfigureAwait(false), Is.False, "Nobody needs anything.");
+
+        async ValueTask AssertNextIsHealedAsync(BotPlayer target, AttributeDefinition attribute, string message)
+        {
+            elf.Attributes![Stats.CurrentMana] = elf.Attributes[Stats.MaximumMana];
+            elf.Attributes[Stats.CurrentAbility] = elf.Attributes[Stats.MaximumAbility];
+            var before = GetValues();
+            Assert.That(await handler.PerformHealthRecoveryAsync().ConfigureAwait(false), Is.True, message);
+            var increased = GetValues().Where((value, index) => value.Value > before[index].Value).Select(value => (value.Bot, value.Attribute));
+            Assert.That(increased, Is.EqualTo(new[] { (target, attribute) }), message);
+        }
+
+        List<(BotPlayer Bot, AttributeDefinition Attribute, float Value)> GetValues()
+            => others.Prepend(elf).SelectMany(bot => new[] { Stats.CurrentHealth, Stats.CurrentShield }.Select(attribute => (bot, attribute, bot.Attributes![attribute]))).ToList();
+
+        static void SetShares(BotPlayer bot, float health, float shield)
+        {
+            bot.Attributes![Stats.CurrentHealth] = bot.Attributes[Stats.MaximumHealth] * health;
+            bot.Attributes[Stats.CurrentShield] = bot.Attributes[Stats.MaximumShield] * shield;
+        }
+    }
+
+    private static async ValueTask<List<BotPlayer>> CreateBotsAsync(QuestScenario scenario, int maximumLevel = 100)
     {
         var generator = await BotCompanionTest.CreateGeneratorAsync(scenario).ConfigureAwait(false);
-        var characters = await generator.EnsureCompanionsAsync(100).ConfigureAwait(false);
+        var characters = await generator.EnsureCompanionsAsync(maximumLevel).ConfigureAwait(false);
         var bots = (await BotCompanionTest.SpawnAsync(scenario.GameContext, characters).ConfigureAwait(false)).ToList();
         foreach (var bot in bots)
         {
