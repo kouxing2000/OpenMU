@@ -1283,7 +1283,8 @@ internal sealed partial class BotNavigator : AsyncDisposable
         this._player.HuntingOrigin = leader.Position;
         var distanceToLeader = this._player.GetDistanceTo(leader.Position);
         var isTooFarAway = distanceToLeader > MaximumFollowerDistance;
-        var isOutOfPlace = isTooFarAway || this.ShouldMakeRoom(leader, place);
+        var shouldMakeRoom = this.ShouldMakeRoom(leader, place);
+        var isOutOfPlace = isTooFarAway || shouldMakeRoom;
 
         if (inSafezone)
         {

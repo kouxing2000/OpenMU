@@ -516,12 +516,14 @@ time. When the player deletes one from the friend list, the next call brings a n
 companions among them are replaced in the pool, so that the next character finds its team as
 well. By default, the setting is off: then each call takes the bots which fit best at the moment.
 
-Unlike a bot which was just invited, a member of the team goes wherever the player
-goes: three seconds after the player arrived on another map, it stands next to the
-player, without a fare and no matter how strong the map is. The same applies when the
-player warps on the same map. The followers of a party stay three to five tiles away from
-their leader, each at its own place, and don't share a spot when they fight the same
-monster. Where the terrain leaves no room for that, they come closer.
+Unlike a bot which was just invited, a member of the team goes wherever the
+player goes: three seconds after the player arrived on another map, it stands
+next to the player, without a fare and no matter how strong the map is. The same
+applies when the player warps on the same map. The followers of a party stay
+three to five tiles away from their leader, each at its own place, and don't
+share a spot when they fight the same monster. Where the terrain leaves no room
+for that, they come closer. When the leader walks up to one of them, it stays
+for 15 seconds before it makes room, so that the player can click on it.
 
 The player decides where the team hunts, so the team fights every monster within eight
 tiles of the player, even one which is too strong for a bot on its own, and collects the

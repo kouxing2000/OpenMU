@@ -175,7 +175,8 @@ internal class BotTeamFightTest
     }
 
     /// <summary>
-    /// Tests that a bot of the team stays where it is as long as it's three to five tiles away from the player.
+    /// Tests that a bot of the team stays where it is as long as it's three to five tiles away from the player, and
+    /// makes room some time after the player came closer.
     /// </summary>
     /// <param name="distance">The distance to the player.</param>
     /// <param name="isMoving">Whether the bot should go to its place.</param>
@@ -191,8 +192,13 @@ internal class BotTeamFightTest
         await JoinPartyAsync(player, bot).ConfigureAwait(false);
         bot.IsTeamMember = true;
         await bot.MoveAsync(new Point(player.Position.X, (byte)(player.Position.Y + distance))).ConfigureAwait(false);
-        await using var navigator = new BotNavigator(bot);
+        var now = DateTimeOffset.UtcNow;
+        var time = new Mock<TimeProvider>();
+        time.Setup(provider => provider.GetUtcNow()).Returns(() => now);
+        await using var navigator = new BotNavigator(bot, time.Object);
 
+        await navigator.TryFollowTeamLeaderAsync(environment.Map, false, false, CancellationToken.None).ConfigureAwait(false);
+        now += TimeSpan.FromMinutes(1);
         await navigator.TryFollowTeamLeaderAsync(environment.Map, false, false, CancellationToken.None).ConfigureAwait(false);
 
         Assert.That(bot.IsWalking, Is.EqualTo(isMoving));

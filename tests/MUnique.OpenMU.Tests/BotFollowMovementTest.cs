@@ -86,13 +86,12 @@ public class BotFollowMovementTest
     }
 
     /// <summary>
-    /// A follower in the safezone stays where it is, as long as it's neither too far away from its leader nor
-    /// too close.
+    /// A follower in the safezone stays where it is, as long as it isn't too far away from its leader. When the leader
+    /// walks up to it, it doesn't walk away at once, so that the player can click on it.
     /// </summary>
     /// <param name="distance">The distance to the leader.</param>
     /// <param name="isExpectedToWalk">Whether the follower walks to its place.</param>
-    [TestCase(1, true)]
-    [TestCase(2, true)]
+    [TestCase(1, false)]
     [TestCase(3, false)]
     [TestCase(5, false)]
     [TestCase(6, true)]
@@ -104,6 +103,34 @@ public class BotFollowMovementTest
         await navigator.EvaluateFollowerHuntingAsync(map, leader, true, CancellationToken.None).ConfigureAwait(false);
 
         Assert.That(bot.IsWalking, Is.EqualTo(isExpectedToWalk));
+    }
+
+    /// <summary>
+    /// A follower which stands too close to its leader makes room after a while. Each step of the leader starts this time again.
+    /// </summary>
+    [Test]
+    public async ValueTask FollowerMakesRoomAfterAWhileAsync()
+    {
+        var (bot, leader, map) = await CreatePartyOnOpenMapAsync(new Point(20, 10), new Point(22, 10), safezone: true).ConfigureAwait(false);
+        var now = Start;
+        var time = new Mock<TimeProvider>();
+        time.Setup(provider => provider.GetUtcNow()).Returns(() => now);
+        var navigator = new BotNavigator(bot, time.Object);
+
+        Assert.That(await WalksAsync(0).ConfigureAwait(false), Is.False, "the leader just came");
+        Assert.That(await WalksAsync(14).ConfigureAwait(false), Is.False, "the leader didn't stand there for long");
+
+        leader.Position = new Point(21, 10);
+        Assert.That(await WalksAsync(16).ConfigureAwait(false), Is.False, "the leader came closer");
+        Assert.That(await WalksAsync(30).ConfigureAwait(false), Is.False);
+        Assert.That(await WalksAsync(31).ConfigureAwait(false), Is.True);
+
+        async ValueTask<bool> WalksAsync(int seconds)
+        {
+            now = Start.AddSeconds(seconds);
+            await navigator.EvaluateFollowerHuntingAsync(map, leader, true, CancellationToken.None).ConfigureAwait(false);
+            return bot.IsWalking;
+        }
     }
 
     /// <summary>

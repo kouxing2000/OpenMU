@@ -29,6 +29,12 @@ internal sealed partial class BotNavigator
     private const double CrowdedDistance = 1.5;
 
     /// <summary>
+    /// How long a follower waits before it makes room. Otherwise, a player who walks up to a bot to click on it
+    /// would see it walk away at once.
+    /// </summary>
+    private static readonly TimeSpan MakeRoomDelay = TimeSpan.FromSeconds(15);
+
+    /// <summary>
     /// The places around the leader, one for each other member of a full party.
     /// </summary>
     private static readonly (int X, int Y)[] FormationPlaces = [(-4, 0), (4, 0), (0, -4), (0, 4)];
@@ -43,6 +49,9 @@ internal sealed partial class BotNavigator
         [(-2, 0), (2, 0), (0, -2), (0, 2)],
         [(-1, -1), (1, 1), (1, -1), (-1, 1)],
     ];
+
+    private DateTimeOffset? _tooCloseSinceUtc;
+    private Point _leaderPositionWhenTooClose;
 
     /// <summary>
     /// Gets the place of the bot around its leader.
@@ -97,11 +106,30 @@ internal sealed partial class BotNavigator
 
     /// <summary>
     /// Determines whether the bot should go to its own place, because it stands too close to its leader or to
-    /// another member of the party. As long as the leader walks, it doesn't matter.
+    /// another member of the party for a while. Each step of the leader starts this time again.
     /// </summary>
     private bool ShouldMakeRoom(Player leader, Point place)
     {
-        if (leader.IsWalking || this._player.Position == place || place == leader.Position)
+        if (leader.IsWalking || !this.IsTooClose(leader, place))
+        {
+            this._tooCloseSinceUtc = null;
+            return false;
+        }
+
+        var now = this._timeProvider.GetUtcNow();
+        if (this._tooCloseSinceUtc is not { } since || this._leaderPositionWhenTooClose != leader.Position)
+        {
+            this._tooCloseSinceUtc = now;
+            this._leaderPositionWhenTooClose = leader.Position;
+            return false;
+        }
+
+        return now - since >= MakeRoomDelay;
+    }
+
+    private bool IsTooClose(Player leader, Point place)
+    {
+        if (this._player.Position == place || place == leader.Position)
         {
             return false;
         }

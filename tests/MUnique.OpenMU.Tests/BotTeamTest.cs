@@ -349,11 +349,16 @@ internal class BotTeamTest
         var team = (await BotTeamHandler.FormAsync(player, null).ConfigureAwait(false)).Members;
         Assert.That(team, Has.Count.EqualTo(4));
 
+        var now = DateTimeOffset.UtcNow;
+        var time = new Mock<TimeProvider>();
+        time.Setup(provider => provider.GetUtcNow()).Returns(() => now);
         var places = new List<Point>();
         foreach (var bot in team)
         {
             await bot.MoveAsync(player.Position).ConfigureAwait(false);
-            await using var navigator = new BotNavigator(bot);
+            await using var navigator = new BotNavigator(bot, time.Object);
+            await navigator.TryFollowTeamLeaderAsync(environment.Map, false, false, CancellationToken.None).ConfigureAwait(false);
+            now += TimeSpan.FromMinutes(1);
             await navigator.TryFollowTeamLeaderAsync(environment.Map, false, false, CancellationToken.None).ConfigureAwait(false);
             Assert.That(bot.IsWalking, Is.True);
             places.Add(bot.WalkTarget);
