@@ -49,6 +49,15 @@ internal static class BotBuild
     }
 
     /// <summary>
+    /// Checks whether the characters of a class are women. The class decides about it: only the elves and the summoners are.
+    /// </summary>
+    /// <param name="characterClass">The character class.</param>
+    internal static bool IsFemale(CharacterClass characterClass)
+    {
+        return GetLine(characterClass) is BotClassNumbers.FairyElfNumber or BotClassNumbers.SummonerNumber;
+    }
+
+    /// <summary>
     /// Checks for the energy elf buffer build.
     /// </summary>
     /// <param name="characterClass">The character class.</param>

@@ -32,7 +32,10 @@ persistence context, so the characters of one account can play at the same time.
 Names mix the styles players pick — fantasy names, compound names like
 "DarkBlade" and short handles like "xRavenx" — so the bots don't stand out as
 one family. Names which look nearly the same, like "Hex" and "Hexx" or "Brodan"
-and "Broaedan", are drawn again: they would read like one player's alts.
+and "Broaedan", are drawn again: they would read like one player's alts. The
+elves and the summoners are women, and all other classes are men, so names which
+only suit one of them, like "Freya" or "MrVlad", go to the right ones. A server can
+define its own names, too: one list for everybody, one for men and one for women.
 
 **Two ticks make up the mind of a bot.** The offline MU Helper AI runs twice a
 second and does what it does for a human's offline session: attack, heal, buff,

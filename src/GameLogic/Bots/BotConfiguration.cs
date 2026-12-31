@@ -255,10 +255,23 @@ public class BotConfiguration
     /// <summary>
     /// Gets or sets the names which generated bots get, separated by spaces, commas or line breaks. It allows
     /// names in the language of the players. The bots get invented names when it's empty or when all of its
-    /// names are taken, and names which aren't valid on this server are skipped.
+    /// names are taken, and names which aren't valid on this server are skipped. The names suit men and women, see also
+    /// <see cref="MaleCharacterNames"/> and <see cref="FemaleCharacterNames"/>.
     /// </summary>
     [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_CharacterNames_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_CharacterNames_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]
     public string CharacterNames { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets the names which only generated bots of the male classes get, in addition to the <see cref="CharacterNames"/>.
+    /// </summary>
+    [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_MaleCharacterNames_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_MaleCharacterNames_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]
+    public string MaleCharacterNames { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets the names which only generated elves and summoners get, in addition to the <see cref="CharacterNames"/>.
+    /// </summary>
+    [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_FemaleCharacterNames_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_FemaleCharacterNames_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]
+    public string FemaleCharacterNames { get; set; } = string.Empty;
 
     /// <summary>
     /// Gets or sets the share of the generated bots, in percent, which get one of the <see cref="CharacterNames"/>.
@@ -332,12 +345,13 @@ public class BotConfiguration
             .ToList();
 
     /// <summary>
-    /// Parses <see cref="CharacterNames"/> into the distinct names.
+    /// Parses the names which a bot can get into the distinct names: the <see cref="CharacterNames"/>, and the ones for its gender.
     /// </summary>
+    /// <param name="isFemale">Whether the bot is a woman, see <see cref="BotBuild.IsFemale"/>.</param>
     /// <returns>The list of names.</returns>
     /// <remarks>Deliberately a method, like <see cref="ParseProofOfConceptAccounts"/>.</remarks>
-    public IReadOnlyList<string> ParseCharacterNames()
-        => this.CharacterNames
+    public IReadOnlyList<string> ParseCharacterNames(bool isFemale)
+        => $"{this.CharacterNames} {(isFemale ? this.FemaleCharacterNames : this.MaleCharacterNames)}"
             .Split([' ', ',', '\r', '\n', '\t'], StringSplitOptions.RemoveEmptyEntries)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();

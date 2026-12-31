@@ -10077,6 +10077,18 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         /// <summary>Gets the localized BotConfiguration_CharacterNames_Name text.</summary>
         public static string BotConfiguration_CharacterNames_Name => ResourceManager.GetString("BotConfiguration_CharacterNames_Name", resourceCulture)!;
 
+        /// <summary>Gets the localized BotConfiguration_MaleCharacterNames_Description text.</summary>
+        public static string BotConfiguration_MaleCharacterNames_Description => ResourceManager.GetString("BotConfiguration_MaleCharacterNames_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized BotConfiguration_MaleCharacterNames_Name text.</summary>
+        public static string BotConfiguration_MaleCharacterNames_Name => ResourceManager.GetString("BotConfiguration_MaleCharacterNames_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized BotConfiguration_FemaleCharacterNames_Description text.</summary>
+        public static string BotConfiguration_FemaleCharacterNames_Description => ResourceManager.GetString("BotConfiguration_FemaleCharacterNames_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized BotConfiguration_FemaleCharacterNames_Name text.</summary>
+        public static string BotConfiguration_FemaleCharacterNames_Name => ResourceManager.GetString("BotConfiguration_FemaleCharacterNames_Name", resourceCulture)!;
+
         /// <summary>Gets the localized BotConfiguration_CharacterNamesPercent_Description text.</summary>
         public static string BotConfiguration_CharacterNamesPercent_Description => ResourceManager.GetString("BotConfiguration_CharacterNamesPercent_Description", resourceCulture)!;
 

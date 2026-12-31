@@ -547,12 +547,13 @@ internal sealed class BotGenerator
             return new BotNameGenerator();
         }
 
-        var names = configuration.ParseCharacterNames().Where(gameContext.Configuration.IsValidCharacterName);
-        return new BotNameGenerator(names, configuration.CharacterNamesPercent);
+        return new BotNameGenerator(GetNames(false), GetNames(true), configuration.CharacterNamesPercent);
+
+        IEnumerable<string> GetNames(bool isFemale) => configuration.ParseCharacterNames(isFemale).Where(gameContext.Configuration.IsValidCharacterName);
     }
 
     /// <summary>
-    /// Draws a name with the wanted elf variant. Other classes keep any name.
+    /// Draws a name which suits the gender of the class, for an elf with the wanted variant.
     /// </summary>
     private async ValueTask<string> GenerateBuildNameAsync(
         IPlayerContext context,
@@ -562,14 +563,15 @@ internal sealed class BotGenerator
         CancellationToken cancellationToken)
     {
         var rejected = new List<string>();
-        var name = await this._nameGenerator.GenerateUniqueAsync(context, reservedNames, cancellationToken).ConfigureAwait(false);
+        var isFemale = BotBuild.IsFemale(characterClass);
+        var name = await this._nameGenerator.GenerateUniqueAsync(context, reservedNames, isFemale, cancellationToken).ConfigureAwait(false);
         if (BotBuild.IsElf(characterClass))
         {
             var wantVariant = BotBuild.WantedVariant(wantSupport);
             for (var attempt = 0; attempt < 50 && BotBuild.GetVariant(name) != wantVariant; attempt++)
             {
                 rejected.Add(name);
-                name = await this._nameGenerator.GenerateUniqueAsync(context, reservedNames, cancellationToken).ConfigureAwait(false);
+                name = await this._nameGenerator.GenerateUniqueAsync(context, reservedNames, isFemale, cancellationToken).ConfigureAwait(false);
             }
         }
 

@@ -2426,10 +2426,22 @@
     <value>攻城战：皇冠大厅守军人数</value>
   </data>
   <data name="BotConfiguration_CharacterNames_Description" xml:space="preserve">
-    <value>新生成的电脑玩家从这里取名，名字之间用空格、逗号或换行隔开。留空或者名字用完时，会自动起英文名。不符合本服务器起名规则的名字会跳过。</value>
+    <value>新生成的电脑玩家从这里取名，男女都合适，名字之间用空格、逗号或换行隔开。留空或者名字用完时，会自动起英文名。不符合本服务器起名规则的名字会跳过。</value>
   </data>
   <data name="BotConfiguration_CharacterNames_Name" xml:space="preserve">
     <value>电脑玩家的名单</value>
+  </data>
+  <data name="BotConfiguration_MaleCharacterNames_Description" xml:space="preserve">
+    <value>只给男角色用的名字，接在上面的名单后面，免得精灵起了男人的名字。</value>
+  </data>
+  <data name="BotConfiguration_MaleCharacterNames_Name" xml:space="preserve">
+    <value>电脑玩家的名单：只给男角色</value>
+  </data>
+  <data name="BotConfiguration_FemaleCharacterNames_Description" xml:space="preserve">
+    <value>只给女角色（精灵和召唤术士）用的名字，接在上面的名单后面。</value>
+  </data>
+  <data name="BotConfiguration_FemaleCharacterNames_Name" xml:space="preserve">
+    <value>电脑玩家的名单：只给女角色</value>
   </data>
   <data name="BotConfiguration_CharacterNamesPercent_Description" xml:space="preserve">
     <value>新生成的电脑玩家里，有百分之多少从上面的名单取名，其余的自动起英文名。</value>

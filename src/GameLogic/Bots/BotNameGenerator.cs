@@ -20,6 +20,8 @@ using MUnique.OpenMU.Persistence;
 /// with another decoration ("Hex", "Hexx", "xHexx"), names a letter or two apart ("Rex", "Vex";
 /// "Brodan", "Broaedan") or compound names sharing a word ("DeadFang", "MadFang") - are rejected
 /// too: they read like the alternative characters of one player.
+/// Most names suit everybody. The ones which don't, like "Vlad", "Freya" or "IronLord", are only drawn for a character
+/// of this gender.
 /// A server can also define a list of names, e.g. in the language of its players (see
 /// <see cref="BotConfiguration.CharacterNames"/>). They are taken as they are.
 /// </remarks>
@@ -136,15 +138,46 @@ internal sealed class BotNameGenerator
         "Tofu", "Waffle",
     };
 
+    /// <summary>
+    /// The parts of invented names which only suit a man: endings, words and first names.
+    /// </summary>
+    private static readonly HashSet<string> MaleParts =
+    [
+        "dor", "rik", "gar", "ric", "mir", "dan", "ron", "oth", "ius",
+        "Lord", "King", "Boar", "Stag", "Bull", "Baron", "Brute", "Chief", "Duke", "Monk", "Priest", "Prince", "Wizard", "Warlock",
+        "Kaiser", "Loki", "Odin", "Ronin", "Kenji", "Marco", "Diego", "Lucas", "Ivan", "Sven", "Aiden", "Hugo", "Leon", "Felix",
+        "Oscar", "Ryu", "Max", "Neo", "Tank", "Dante", "Vlad", "Igor", "Hiro", "Shin", "Kai", "Axel", "Bruno", "Cain", "Ezra",
+        "Kato", "Kenzo", "Koda", "Milo", "Niko", "Orion", "Otto", "Pablo", "Rex", "Rocco", "Taro", "Theo", "Zane", "Jester",
+        "Prophet", "Rusty", "Sarge", "Ozzy", "Daiki", "Bjorn", "Erik", "Matteo", "Rafael", "Tiago", "Andre", "Yusuf", "Omar",
+        "Tariq", "Amir", "Dmitri", "Boris", "Cosmo", "Falco", "Hector", "Jasper", "Logan", "Nash", "Otis", "Ruben", "Silas",
+        "Tobias", "Vince", "Diesel", "Ludo",
+    ];
+
+    /// <summary>
+    /// The parts of invented names which only suit a woman.
+    /// </summary>
+    private static readonly HashSet<string> FemaleParts =
+    [
+        "ana", "ella", "ara", "une",
+        "Queen", "Witch",
+        "Kira", "Sakura", "Elena", "Nina", "Luna", "Mia", "Faye", "Gaia", "Hana", "Iris", "Juno", "Lexi", "Lyra", "Maya",
+        "Rhea", "Freya", "Astrid", "Ingrid",
+    ];
+
     private readonly IRandomizer _randomizer;
 
     /// <summary>
-    /// The names which are defined by the server.
+    /// The names which are defined by the server for men, including the ones which suit everybody.
     /// </summary>
-    private readonly IReadOnlyCollection<string> _definedNames;
+    private readonly IReadOnlyCollection<string> _maleNames;
 
     /// <summary>
-    /// How many percent of the bots get one of the <see cref="_definedNames"/>.
+    /// The names which are defined by the server for women, including the ones which suit everybody.
+    /// </summary>
+    private readonly IReadOnlyCollection<string> _femaleNames;
+
+    /// <summary>
+    /// How many percent of the bots get one of the names which are defined by the server.
     /// </summary>
     private readonly int _definedNamesPercent;
 
@@ -185,12 +218,14 @@ internal sealed class BotNameGenerator
     /// <summary>
     /// Initializes a new instance of the <see cref="BotNameGenerator"/> class.
     /// </summary>
-    /// <param name="definedNames">The names which are defined by the server; <c>null</c>, if there are none.</param>
+    /// <param name="maleNames">The names which are defined by the server for men, including the ones which suit everybody; <c>null</c>, if there are none.</param>
+    /// <param name="femaleNames">The names which are defined by the server for women, including the ones which suit everybody; <c>null</c>, if there are none.</param>
     /// <param name="definedNamesPercent">How many percent of the bots get one of the defined names.</param>
     /// <param name="randomizer">The randomizer; the shared one when <c>null</c>.</param>
-    public BotNameGenerator(IEnumerable<string>? definedNames = null, int definedNamesPercent = 100, IRandomizer? randomizer = null)
+    public BotNameGenerator(IEnumerable<string>? maleNames = null, IEnumerable<string>? femaleNames = null, int definedNamesPercent = 100, IRandomizer? randomizer = null)
     {
-        this._definedNames = definedNames?.ToList() ?? [];
+        this._maleNames = maleNames?.ToList() ?? [];
+        this._femaleNames = femaleNames?.ToList() ?? [];
         this._definedNamesPercent = definedNamesPercent;
         this._randomizer = randomizer ?? Rand.GetRandomizer();
     }
@@ -222,13 +257,15 @@ internal sealed class BotNameGenerator
     /// </summary>
     /// <param name="context">The context used to check name availability.</param>
     /// <param name="reserved">The set of names already handed out in this run; the returned name is added to it.</param>
+    /// <param name="isFemale">Whether the character is a woman.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A unique, valid character name.</returns>
-    public async ValueTask<string> GenerateUniqueAsync(IPlayerContext context, ISet<string> reserved, CancellationToken cancellationToken = default)
+    public async ValueTask<string> GenerateUniqueAsync(IPlayerContext context, ISet<string> reserved, bool isFemale, CancellationToken cancellationToken = default)
     {
-        if (this._definedNames.Count > 0
+        var definedNames = isFemale ? this._femaleNames : this._maleNames;
+        if (definedNames.Count > 0
             && this._randomizer.NextInt(0, 100) < this._definedNamesPercent
-            && await this.DrawDefinedNameAsync(context, reserved, cancellationToken).ConfigureAwait(false) is { } definedName)
+            && await this.DrawDefinedNameAsync(definedNames, context, reserved, cancellationToken).ConfigureAwait(false) is { } definedName)
         {
             return definedName;
         }
@@ -236,7 +273,7 @@ internal sealed class BotNameGenerator
         this.IndexNames(reserved);
         for (var attempt = 0; attempt < 500; attempt++)
         {
-            var name = this.BuildName(attempt);
+            var name = this.BuildName(attempt, isFemale);
             if ((attempt < SimilarityAttemptLimit && this.IsTooSimilar(name))
                 || !reserved.Add(name))
             {
@@ -257,14 +294,14 @@ internal sealed class BotNameGenerator
 
     /// <summary>
     /// Gets the root of a name: the name in lower case without the decorations of a handle - "i", "x...x",
-    /// "The", "Mr" or "Lil" around it, an "x" or "z" appended, or its last letter doubled.
+    /// "The", "Mr", "Miss" or "Lil" around it, an "x" or "z" appended, or its last letter doubled.
     /// </summary>
     /// <param name="name">The name.</param>
     /// <returns>The root, e.g. "hex" for "Hexx", "xHexx" and "MrHex".</returns>
     internal static string GetRoot(string name)
     {
         var root = name;
-        foreach (var prefix in new[] { "The", "Mr", "Lil", "i", "x" })
+        foreach (var prefix in new[] { "The", "Mr", "Miss", "Lil", "i", "x" })
         {
             // Only a decoration when a capitalized word follows - "Ithwyn" and "Xanoth" stay as they are.
             if (root.Length > prefix.Length + 2
@@ -294,31 +331,33 @@ internal sealed class BotNameGenerator
     /// Builds a name candidate for the given attempt.
     /// </summary>
     /// <param name="attempt">The number of candidates already rejected for this name.</param>
+    /// <param name="isFemale">Whether the character is a woman.</param>
     /// <returns>The name candidate.</returns>
-    internal string BuildName(int attempt)
+    internal string BuildName(int attempt, bool isFemale)
     {
         // The compound and handle name spaces are small, so a crowded population falls back to
         // the widest form instead of appending digits.
         if (attempt > CrowdedAttemptThreshold)
         {
-            return this.BuildCrowdedFantasyName();
+            return this.BuildCrowdedFantasyName(isFemale);
         }
 
-        return this.BuildName(this.PickStyle());
+        return this.BuildName(this.PickStyle(), isFemale);
     }
 
     /// <summary>
     /// Builds a name candidate in the given style.
     /// </summary>
     /// <param name="style">The style.</param>
+    /// <param name="isFemale">Whether the character is a woman.</param>
     /// <returns>The name candidate.</returns>
-    internal string BuildName(NameStyle style)
+    internal string BuildName(NameStyle style, bool isFemale)
     {
         return style switch
         {
-            NameStyle.Compound => this.BuildCompoundName(),
-            NameStyle.Handle => this.BuildHandleName(),
-            _ => this.BuildFantasyName(),
+            NameStyle.Compound => this.BuildCompoundName(isFemale),
+            NameStyle.Handle => this.BuildHandleName(isFemale),
+            _ => this.BuildFantasyName(isFemale),
         };
     }
 
@@ -385,6 +424,12 @@ internal sealed class BotNameGenerator
     }
 
     /// <summary>
+    /// Gets the parts of names which suit a character of the gender.
+    /// </summary>
+    private static string[] GetSuitable(IEnumerable<string> parts, bool isFemale)
+        => parts.Where(part => !(isFemale ? MaleParts : FemaleParts).Contains(part)).ToArray();
+
+    /// <summary>
     /// Gets the first and last three letters of a name of at least six letters, e.g. "fen-lis" of
     /// "fenelis"; <c>null</c> for a shorter name.
     /// </summary>
@@ -448,9 +493,9 @@ internal sealed class BotNameGenerator
     /// Draws one of the names which are defined by the server and not used yet.
     /// </summary>
     /// <returns>The name; <c>null</c>, if all of them are used.</returns>
-    private async ValueTask<string?> DrawDefinedNameAsync(IPlayerContext context, ISet<string> reserved, CancellationToken cancellationToken)
+    private async ValueTask<string?> DrawDefinedNameAsync(IEnumerable<string> definedNames, IPlayerContext context, ISet<string> reserved, CancellationToken cancellationToken)
     {
-        var names = this._definedNames.Where(name => !reserved.Contains(name)).ToList();
+        var names = definedNames.Where(name => !reserved.Contains(name)).ToList();
         while (names.Count > 0)
         {
             var index = this._randomizer.NextInt(0, names.Count);
@@ -468,28 +513,28 @@ internal sealed class BotNameGenerator
 
     private string Pick(string[] values) => values.SelectRandom(this._randomizer)!;
 
-    private string BuildFantasyName()
+    private string BuildFantasyName(bool isFemale)
     {
-        return Capitalize(this.Pick(Starts) + this.Pick(Middles) + this.Pick(Ends));
+        return Capitalize(this.Pick(Starts) + this.Pick(Middles) + this.Pick(GetSuitable(Ends, isFemale)));
     }
 
-    private string BuildCrowdedFantasyName()
+    private string BuildCrowdedFantasyName(bool isFemale)
     {
-        return Capitalize(this.Pick(Starts) + this.Pick(CrowdedMiddles) + this.Pick(Ends) + this.Pick(CrowdedTails));
+        return Capitalize(this.Pick(Starts) + this.Pick(CrowdedMiddles) + this.Pick(GetSuitable(Ends, isFemale)) + this.Pick(CrowdedTails));
     }
 
-    private string BuildCompoundName()
+    private string BuildCompoundName(bool isFemale)
     {
         var prefix = this.Pick(CompoundPrefixes);
 
         // Only suffixes which keep the name within the limit, so no word gets cut in half.
-        var fitting = CompoundSuffixes.Where(s => prefix.Length + s.Length <= MaxNameLength && s != prefix).ToArray();
+        var fitting = GetSuitable(CompoundSuffixes, isFemale).Where(s => prefix.Length + s.Length <= MaxNameLength && s != prefix).ToArray();
         return prefix + this.Pick(fitting);
     }
 
-    private string BuildHandleName()
+    private string BuildHandleName(bool isFemale)
     {
-        var word = this.Pick(HandleWords);
+        var word = this.Pick(GetSuitable(HandleWords, isFemale));
 
         // Roughly half of the handles stay plain; the rest get a decoration players commonly use.
         var decorated = this._randomizer.NextInt(0, 16) switch
@@ -499,7 +544,7 @@ internal sealed class BotNameGenerator
             2 => word + "z",
             3 => "i" + word,
             4 => "The" + word,
-            5 => "Mr" + word,
+            5 => (isFemale ? "Miss" : "Mr") + word,
             6 => "Lil" + word,
             7 => word + char.ToLowerInvariant(word[^1]),
             _ => word,

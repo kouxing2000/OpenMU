@@ -6,6 +6,7 @@ namespace MUnique.OpenMU.Tests;
 
 using System.Threading;
 using Moq;
+using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic.Bots;
 using MUnique.OpenMU.Persistence;
@@ -25,15 +26,17 @@ public class BotNameGeneratorTest
     /// <summary>
     /// Every style produces names within the character name rules and without digits.
     /// </summary>
-    [Test]
-    public void EveryStyleProducesValidNames()
+    /// <param name="isFemale">Whether the names are for women.</param>
+    [TestCase(false)]
+    [TestCase(true)]
+    public void EveryStyleProducesValidNames(bool isFemale)
     {
         var generator = new BotNameGenerator();
         foreach (var style in Enum.GetValues<BotNameGenerator.NameStyle>())
         {
             for (var i = 0; i < 2000; i++)
             {
-                Assert.That(generator.BuildName(style), Does.Match(ValidBotName), $"Invalid {style} name");
+                Assert.That(generator.BuildName(style, isFemale), Does.Match(ValidBotName), $"Invalid {style} name");
             }
         }
     }
@@ -47,9 +50,41 @@ public class BotNameGeneratorTest
         var generator = new BotNameGenerator();
         for (var attempt = 0; attempt < 500; attempt++)
         {
-            Assert.That(generator.BuildName(attempt), Does.Match(ValidBotName));
+            Assert.That(generator.BuildName(attempt, attempt % 2 == 0), Does.Match(ValidBotName));
         }
     }
+
+    /// <summary>
+    /// An elf isn't called like a man, and a knight not like a woman.
+    /// </summary>
+    [Test]
+    public void InventedNamesSuitTheGender()
+    {
+        const string male = "^(i|x|The|Lil)?(Vlad|Jasper|Matteo|Silas|Ivan)[a-z]?$|^Mr[A-Z]|(King|Lord|Duke|Monk|gar|rik|dor)$";
+        const string female = "^(i|x|The|Lil)?(Luna|Freya|Sakura|Elena)[a-z]?$|^Miss[A-Z]|(Queen|Witch|ella|ana)$";
+        var generator = new BotNameGenerator();
+        var names = new[] { false, true }.ToDictionary(isFemale => isFemale, isFemale => Enumerable.Range(0, 5000).Select(_ => generator.BuildName(0, isFemale)).ToList());
+
+        Assert.That(names[false], Has.None.Match(female).And.Some.Match(male));
+        Assert.That(names[true], Has.None.Match(male).And.Some.Match(female));
+    }
+
+    /// <summary>
+    /// Only the elves and the summoners are women.
+    /// </summary>
+    /// <param name="classNumber">The number of the class.</param>
+    /// <returns><c>true</c>, if the characters of the class are women.</returns>
+    [TestCase(BotClassNumbers.DarkWizardNumber, ExpectedResult = false)]
+    [TestCase(BotClassNumbers.BladeKnightNumber, ExpectedResult = false)]
+    [TestCase(BotClassNumbers.DuelMasterNumber, ExpectedResult = false)]
+    [TestCase(BotClassNumbers.DarkLordNumber, ExpectedResult = false)]
+    [TestCase(BotClassNumbers.RageFighterNumber, ExpectedResult = false)]
+    [TestCase(BotClassNumbers.FairyElfNumber, ExpectedResult = true)]
+    [TestCase(BotClassNumbers.HighElfNumber, ExpectedResult = true)]
+    [TestCase(BotClassNumbers.SummonerNumber, ExpectedResult = true)]
+    [TestCase(BotClassNumbers.DimensionMasterNumber, ExpectedResult = true)]
+    public bool ClassDecidesAboutGender(byte classNumber)
+        => BotBuild.IsFemale(new CharacterClass { Number = classNumber });
 
     /// <summary>
     /// All styles are drawn, roughly with their weights (40 / 30 / 30 %).
@@ -86,7 +121,7 @@ public class BotNameGeneratorTest
         var names = new List<string>();
         for (var i = 0; i < 5000; i++)
         {
-            names.Add(await generator.GenerateUniqueAsync(context.Object, reserved).ConfigureAwait(false));
+            names.Add(await generator.GenerateUniqueAsync(context.Object, reserved, false).ConfigureAwait(false));
         }
 
         Assert.That(names.Distinct(StringComparer.OrdinalIgnoreCase).Count(), Is.EqualTo(names.Count));
@@ -116,7 +151,7 @@ public class BotNameGeneratorTest
             });
         var generator = new BotNameGenerator();
 
-        var name = await generator.GenerateUniqueAsync(context.Object, new HashSet<string>()).ConfigureAwait(false);
+        var name = await generator.GenerateUniqueAsync(context.Object, new HashSet<string>(), false).ConfigureAwait(false);
 
         Assert.That(taken, Does.Not.Contain(name));
     }
@@ -204,7 +239,7 @@ public class BotNameGeneratorTest
         var names = new List<string>();
         for (var i = 0; i < 350; i++)
         {
-            names.Add(await generator.GenerateUniqueAsync(CreateEmptyContext(), reserved).ConfigureAwait(false));
+            names.Add(await generator.GenerateUniqueAsync(CreateEmptyContext(), reserved, false).ConfigureAwait(false));
         }
 
         Assert.That(names.Select(BotNameGenerator.GetRoot).Distinct().Count(), Is.EqualTo(names.Count));
@@ -235,14 +270,14 @@ public class BotNameGeneratorTest
     public async ValueTask DefinedNamesGetTheirShareAsync()
     {
         var definedNames = Enumerable.Range(0, 1000).Select(i => $"夜{(char)('一' + i)}").ToHashSet();
-        var generator = new BotNameGenerator(definedNames, 75);
+        var generator = new BotNameGenerator(definedNames, null, 75);
         var context = CreateEmptyContext();
         var reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         var names = new List<string>();
         for (var i = 0; i < 1000; i++)
         {
-            names.Add(await generator.GenerateUniqueAsync(context, reserved).ConfigureAwait(false));
+            names.Add(await generator.GenerateUniqueAsync(context, reserved, false).ConfigureAwait(false));
         }
 
         Assert.That(names, Is.Unique);
@@ -263,8 +298,27 @@ public class BotNameGeneratorTest
         var generator = new BotNameGenerator(["夜雨", "听风", "小K"]);
         var reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "小k" };
 
-        Assert.That(await generator.GenerateUniqueAsync(context.Object, reserved).ConfigureAwait(false), Is.EqualTo("听风"));
-        Assert.That(await generator.GenerateUniqueAsync(context.Object, reserved).ConfigureAwait(false), Does.Match(ValidBotName));
+        Assert.That(await generator.GenerateUniqueAsync(context.Object, reserved, false).ConfigureAwait(false), Is.EqualTo("听风"));
+        Assert.That(await generator.GenerateUniqueAsync(context.Object, reserved, false).ConfigureAwait(false), Does.Match(ValidBotName));
+    }
+
+    /// <summary>
+    /// Men and women get the names of their own list, and invented ones as soon as all of them are taken.
+    /// </summary>
+    [Test]
+    public async ValueTask DefinedNamesSuitTheGenderAsync()
+    {
+        var generator = new BotNameGenerator(["夜雨", "青龙"], ["夜雨", "初雪", "小仙女"]);
+        var reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var women = new List<string>();
+        for (var i = 0; i < 4; i++)
+        {
+            women.Add(await generator.GenerateUniqueAsync(CreateEmptyContext(), reserved, true).ConfigureAwait(false));
+        }
+
+        Assert.That(women.Take(3), Is.EquivalentTo(new[] { "夜雨", "初雪", "小仙女" }));
+        Assert.That(women[3], Does.Match(ValidBotName));
+        Assert.That(await generator.GenerateUniqueAsync(CreateEmptyContext(), reserved, false).ConfigureAwait(false), Is.EqualTo("青龙"));
     }
 
     /// <summary>
@@ -274,8 +328,13 @@ public class BotNameGeneratorTest
     public void DefinedNamesAreParsed()
     {
         var configuration = new BotConfiguration { CharacterNames = " 夜雨, 听风\r\n小K  小k\n阿May,," };
-        Assert.That(configuration.ParseCharacterNames(), Is.EqualTo(new[] { "夜雨", "听风", "小K", "阿May" }));
-        Assert.That(new BotConfiguration().ParseCharacterNames(), Is.Empty);
+        Assert.That(configuration.ParseCharacterNames(false), Is.EqualTo(new[] { "夜雨", "听风", "小K", "阿May" }));
+        Assert.That(new BotConfiguration().ParseCharacterNames(false), Is.Empty);
+
+        configuration.MaleCharacterNames = "青龙\n夜雨";
+        configuration.FemaleCharacterNames = "初雪";
+        Assert.That(configuration.ParseCharacterNames(false), Is.EqualTo(new[] { "夜雨", "听风", "小K", "阿May", "青龙" }));
+        Assert.That(configuration.ParseCharacterNames(true), Is.EqualTo(new[] { "夜雨", "听风", "小K", "阿May", "初雪" }));
     }
 
     private static IPlayerContext CreateEmptyContext()
