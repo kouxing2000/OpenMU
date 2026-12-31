@@ -351,14 +351,17 @@ public class ItemConsumptionTest
     }
 
     /// <summary>
-    /// Tests that the jewel of ancients makes a normal item a part of one of its ancient sets, and that it isn't used up on an ancient one.
+    /// Tests that the jewel of ancients makes a normal item a part of one of its ancient sets. A second jewel changes it to the
+    /// other set, and isn't used up if there is none.
     /// </summary>
-    [Test]
-    public async ValueTask JewelOfAncientsMakesItemAncientAsync()
+    /// <param name="setCount">The number of ancient sets with such an item.</param>
+    [TestCase(1)]
+    [TestCase(2)]
+    public async ValueTask JewelOfAncientsMakesItemAncientAsync(int setCount)
     {
         var player = await this.GetPlayerAsync().ConfigureAwait(false);
         var item = this.GetItemWithPossibleOption();
-        var sets = new[] { AddAncientSet(item, 1), AddAncientSet(item, 2) };
+        var sets = Enumerable.Range(1, setCount).Select(discriminator => AddAncientSet(item, discriminator)).ToList();
         item.Level = 11;
         await player.Inventory!.AddItemAsync((byte)(ItemSlot + 1), item).ConfigureAwait(false);
         var consumeHandler = new AncientJewelConsumeHandlerPlugIn();
@@ -373,10 +376,14 @@ public class ItemConsumptionTest
         Assert.That(item.Level, Is.EqualTo(11));
         Assert.That(jewel.Durability, Is.Zero);
 
+        var firstSet = item.ItemSetGroups.Single();
         var secondJewel = this.GetItem();
-        Assert.That(await consumeHandler.ConsumeItemAsync(player, secondJewel, item, FruitUsage.Undefined).ConfigureAwait(false), Is.False);
-        Assert.That(item.ItemSetGroups, Has.Count.EqualTo(1));
-        Assert.That(secondJewel.Durability, Is.EqualTo(1));
+        await player.Inventory.AddItemAsync(ItemSlot, secondJewel).ConfigureAwait(false);
+        var hasOtherSet = setCount > 1;
+        Assert.That(await consumeHandler.ConsumeItemAsync(player, secondJewel, item, FruitUsage.Undefined).ConfigureAwait(false), Is.EqualTo(hasOtherSet));
+        Assert.That(item.ItemSetGroups.Single(), hasOtherSet ? Is.Not.SameAs(firstSet) : Is.SameAs(firstSet));
+        Assert.That(item.ItemOptions.Single().ItemOption, Is.SameAs(item.ItemSetGroups.Single().BonusOption));
+        Assert.That(secondJewel.Durability, Is.EqualTo(hasOtherSet ? 0 : 1));
     }
 
     /// <summary>

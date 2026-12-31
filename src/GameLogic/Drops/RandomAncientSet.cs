@@ -18,10 +18,11 @@ internal static class RandomAncientSet
     /// <param name="randomizer">The randomizer.</param>
     /// <param name="createOptionLink">The function which creates the link to the bonus option. It has to be specified for an item of a persistence context.</param>
     /// <param name="characterClasses">The character classes for which the set should be. Without them, every set of the item is possible.</param>
-    /// <returns><c>true</c>, if the item is ancient now; <c>false</c>, if no ancient set contains such an item.</returns>
-    public static bool TryAssign(Item item, IRandomizer randomizer, Func<ItemOptionLink>? createOptionLink = null, ICollection<CharacterClass>? characterClasses = null)
+    /// <param name="isAllowed">The condition for the ancient sets. Without it, every set of the item is possible.</param>
+    /// <returns><c>true</c>, if the item is ancient now; <c>false</c>, if no allowed ancient set contains such an item.</returns>
+    public static bool TryAssign(Item item, IRandomizer randomizer, Func<ItemOptionLink>? createOptionLink = null, ICollection<CharacterClass>? characterClasses = null, Func<ItemSetGroup, bool>? isAllowed = null)
     {
-        var ancientSets = item.Definition?.PossibleItemSetGroups.Where(DropRules.HasAncientOption) ?? [];
+        var ancientSets = item.Definition?.PossibleItemSetGroups.Where(set => DropRules.HasAncientOption(set) && isAllowed?.Invoke(set) is not false) ?? [];
         if (characterClasses is { Count: > 0 })
         {
             // Everyone can wear the rings and pendants, but not the armor of the same set. Some classes can wear no complete
