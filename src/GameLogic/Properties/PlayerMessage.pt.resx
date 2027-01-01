@@ -1639,6 +1639,9 @@ Extensões de inventário: {18}</value>
   <data name="SiegeLineBrokenFormat" xml:space="preserve">
     <value>A linha {0} de {1} caiu!</value>
   </data>
+  <data name="GuildWarWithoutOpponents" xml:space="preserve">
+    <value>De momento não há bots que possam ser teus adversários numa guerra de guilds.</value>
+  </data>
   <data name="SiegeNoOpponents" xml:space="preserve">
     <value>De momento não há nenhuma aliança de bots que possa ser tua adversária.</value>
   </data>

@@ -5,7 +5,7 @@
 namespace MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.Arguments;
 
 /// <summary>
-/// Arguments used by <see cref="GuildWarChatCommandPlugIn"/> and <see cref="GuildBattleSoccerChatCommandPlugIn"/>.
+/// Arguments used by <see cref="GuildBattleSoccerChatCommandPlugIn"/>.
 /// </summary>
 public class GuildWarChatCommandArgs : ArgumentsBase
 {

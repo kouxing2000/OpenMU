@@ -4565,6 +4565,15 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to There are no bots which could be your opponents in a guild war right now..
+        /// </summary>
+        public static string GuildWarWithoutOpponents {
+            get {
+                return ResourceManager.GetString("GuildWarWithoutOpponents", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to There is no alliance of bots which could be your opponent right now..
         /// </summary>
         public static string SiegeNoOpponents {

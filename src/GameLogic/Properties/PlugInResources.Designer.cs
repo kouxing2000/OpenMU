@@ -4660,7 +4660,7 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Handles the chat command &apos;/war &lt;guild&gt;&apos;. Sends a request to the guild master of the requested guild..
+        ///   Looks up a localized string similar to Handles the chat command &apos;/war [guild]&apos;. Sends a request to the guild master of the requested guild. Without a name, the war is against the bots of the enemy camp, and a player who is no guild master takes over the ally guild before..
         /// </summary>
         public static string GuildWarChatCommandPlugIn_Description {
             get {

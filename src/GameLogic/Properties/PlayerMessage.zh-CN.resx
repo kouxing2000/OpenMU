@@ -1483,6 +1483,9 @@
   <data name="SiegeLineBrokenFormat" xml:space="preserve">
     <value>第 {0} 层城门被打破了！（共 {1} 层）</value>
   </data>
+  <data name="GuildWarWithoutOpponents" xml:space="preserve">
+    <value>现在没有可以和你打盟战的电脑战盟。</value>
+  </data>
   <data name="SiegeNoOpponents" xml:space="preserve">
     <value>目前没有可以当对手的电脑联盟。</value>
   </data>

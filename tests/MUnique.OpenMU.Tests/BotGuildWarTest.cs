@@ -13,6 +13,7 @@ using MUnique.OpenMU.GameLogic.Bots;
 using MUnique.OpenMU.GameLogic.GuildWar;
 using MUnique.OpenMU.GameLogic.Offline;
 using MUnique.OpenMU.GameLogic.PlayerActions.Guild;
+using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
 using MUnique.OpenMU.GameLogic.Views;
 using MUnique.OpenMU.Interfaces;
 using MUnique.OpenMU.Pathfinding;
@@ -64,6 +65,40 @@ internal class BotGuildWarTest
             Assert.That(bots.Count(bot => ReferenceEquals(bot.GuildWarContext, player.GuildWarContext)), Is.Zero);
             Assert.That(player.GuildWarContext?.Score.MaximumScore, Is.EqualTo(20));
         });
+    }
+
+    /// <summary>
+    /// Tests that the command without the name of a guild asks the leader of the enemy camp, and that a player who is
+    /// no guild master takes over the ally guild before.
+    /// </summary>
+    /// <param name="isGuildMaster">Whether the player is a guild master already.</param>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async ValueTask CommandWithoutNameAsksTheEnemyCampAsync(bool isGuildMaster)
+    {
+        var environment = BotGuildTestEnvironment.Create();
+        await environment.AddBotsAsync(40, 100, 300).ConfigureAwait(false);
+        var player = isGuildMaster
+            ? await environment.AddHumanGuildMasterAsync("Hero", "Heroes").ConfigureAwait(false)
+            : await environment.AddHumanAsync("Hero").ConfigureAwait(false);
+        await environment.UpdateGuildsAsync().ConfigureAwait(false);
+        var guildId = player.GuildStatus?.GuildId;
+
+        await new GuildWarChatCommandPlugIn().HandleCommandAsync(player, "/war").ConfigureAwait(false);
+
+        var opponent = environment.Camps.GetGuilds(BotCamp.Enemy).Single(guild => guild.Id == environment.Camps.EnemyLeaderGuildId);
+        var botMaster = await environment.GetMasterAsync(opponent).ConfigureAwait(false);
+        Assert.Multiple(() =>
+        {
+            Assert.That(player.GuildStatus?.Position, Is.EqualTo(GuildPosition.GuildMaster));
+            Assert.That(player.GuildWarContext?.State, Is.EqualTo(GuildWarState.Requested));
+            Assert.That(player.GuildWarContext?.EnemyTeamName, Is.EqualTo(opponent.Name));
+            Assert.That(botMaster.GuildWarContext?.State, Is.EqualTo(GuildWarState.Requested));
+        });
+        if (isGuildMaster)
+        {
+            Assert.That(player.GuildStatus?.GuildId, Is.EqualTo(guildId));
+        }
     }
 
     /// <summary>

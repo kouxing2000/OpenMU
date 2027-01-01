@@ -599,7 +599,7 @@
     <value>战盟宣战命令</value>
   </data>
   <data name="GuildWarChatCommandPlugIn_Description" xml:space="preserve">
-    <value>处理 /war &lt;guild&gt;，向目标战盟盟主发送战盟战邀请。</value>
+    <value>处理 /war [guild]，向目标战盟盟主发送战盟战邀请。不写名字就和电脑的敌方阵营开战，还不是盟主的玩家会先接管友方战盟。</value>
   </data>
   <data name="HelpCommand_Name" xml:space="preserve">
     <value>命令帮助</value>

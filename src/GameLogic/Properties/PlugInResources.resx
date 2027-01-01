@@ -685,7 +685,7 @@
     <value>Guild war chat command</value>
   </data>
   <data name="GuildWarChatCommandPlugIn_Description" xml:space="preserve">
-    <value>Handles the chat command '/war &lt;guild&gt;'. Sends a request to the guild master of the requested guild.</value>
+    <value>Handles the chat command '/war [guild]'. Sends a request to the guild master of the requested guild. Without a name, the war is against the bots of the enemy camp, and a player who is no guild master takes over the ally guild before.</value>
   </data>
   <data name="HelpCommand_Name" xml:space="preserve">
     <value>Help command</value>

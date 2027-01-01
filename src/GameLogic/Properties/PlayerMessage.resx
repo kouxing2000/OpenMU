@@ -1639,6 +1639,9 @@ Inventory Extensions: {18}</value>
   <data name="SiegeLineBrokenFormat" xml:space="preserve">
     <value>Line {0} of {1} is broken!</value>
   </data>
+  <data name="GuildWarWithoutOpponents" xml:space="preserve">
+    <value>There are no bots which could be your opponents in a guild war right now.</value>
+  </data>
   <data name="SiegeNoOpponents" xml:space="preserve">
     <value>There is no alliance of bots which could be your opponent right now.</value>
   </data>
