@@ -58,7 +58,10 @@ internal class BotChoicesTest
             if (GetArmor(bot).All(item => item.Definition!.Number == other.Number))
             {
                 followers++;
-                Assert.That(canWear, Is.True);
+
+                // An elf who lives for her energy has kept some points for her armor, and spent them on this set.
+                Assert.That(canWear || BotBuild.IsPureSupporter(bot), Is.True, bot.Name);
+                Assert.That(BotOutfitter.CanWearSet(bot, other), Is.True, bot.Name);
                 Assert.That(await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false), Is.Zero, "It's content now.");
             }
         }
