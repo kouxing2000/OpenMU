@@ -14,8 +14,8 @@ using MUnique.OpenMU.PlugIns;
 /// its death after respawning and take revenge on the killer. A bot which shrugs off being killed
 /// and calmly heads for the next hunting ground is an obvious bot giveaway - a real player comes
 /// back angry. The return march happens in the <see cref="BotNavigator"/>; the counter-attack in
-/// the offline <see cref="CombatHandler"/>, whose re-armed aggressor memory keeps the killer
-/// prioritized - struck only once the game's own rules make it legal (see <see cref="BotPvpRules"/>).
+/// the offline <see cref="CombatHandler"/>, which attacks the killer as soon as the bot met him - only
+/// if the game's own rules make it legal (see <see cref="BotPvpRules"/>).
 /// </summary>
 [PlugIn]
 [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotRevengePlugIn_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotRevengePlugIn_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]

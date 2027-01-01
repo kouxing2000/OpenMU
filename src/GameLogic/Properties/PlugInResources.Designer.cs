@@ -871,7 +871,7 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Said instead of the &quot;Killed by a player&quot; lines when the same player killed the bot again within a short time. Placeholders: {player}, {level}, {map}, {location}..
+        ///   Looks up a localized string similar to Said instead of the &quot;Killed by a player&quot; lines when the same player killed the bot so often within a short time that it gives up its revenge. Placeholders: {player}, {level}, {map}, {location}..
         /// </summary>
         public static string BotChatConfiguration_KilledAgainLines_Description {
             get {
@@ -2977,7 +2977,7 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Makes server-side bots return to their death site and take revenge on the player who killed them..
+        ///   Looks up a localized string similar to Makes server-side bots return to their death site, look for the player who killed them and take revenge. They give up when the same player killed them too often..
         /// </summary>
         public static string BotRevengePlugIn_Description {
             get {

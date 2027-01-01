@@ -17,10 +17,10 @@ using MUnique.OpenMU.PlugIns;
 public class OfflinePlayer : Player
 {
     /// <summary>
-    /// A player who killed this bot this many times gets no (further) revenge: walking back a third
-    /// time into the same lost fight would just be a death loop feeding the killer free kills.
+    /// A player who killed this bot this many times gets no further revenge: walking back again and again
+    /// into the same lost fight would just be a death loop feeding the killer free kills.
     /// </summary>
-    internal const int RepeatedKillThreshold = 2;
+    internal const int RepeatedKillThreshold = 4;
 
     /// <summary>
     /// How long an attack by a player stays "hot" as a self-defense target, counted from the LAST hit
@@ -31,10 +31,9 @@ public class OfflinePlayer : Player
     private static readonly TimeSpan AggressionMemory = TimeSpan.FromMinutes(5);
 
     /// <summary>
-    /// How long a revenge stays armed after the respawn. One attempt only: if the bot has not reached
-    /// its death site within this time (long routes, fights on the way), it gives up and hunts normally.
+    /// How long a revenge lasts after the respawn: the way back, the search for the killer, and the fight.
     /// </summary>
-    private static readonly TimeSpan RevengeDuration = TimeSpan.FromMinutes(3);
+    private static readonly TimeSpan RevengeDuration = TimeSpan.FromMinutes(5);
 
     /// <summary>
     /// How long the bot keeps away from hunting grounds near its death site after the same player
@@ -70,11 +69,11 @@ public class OfflinePlayer : Player
     private volatile Aggression? _lastPlayerHit;
 
     /// <summary>
-    /// The pending (not yet armed, <see cref="RevengeState.ExpiresAtUtc"/> is null) or armed revenge.
+    /// The pending (not yet armed, <see cref="Bots.BotRevenge.ExpiresAtUtc"/> is null) or armed revenge.
     /// The state object is immutable and the field is written atomically, so the death plugin and the
     /// AI ticks can access it without a lock.
     /// </summary>
-    private volatile RevengeState? _revenge;
+    private volatile Bots.BotRevenge? _revenge;
 
     /// <summary>See <see cref="TryGetDeathSiteToAvoid"/>; immutable and written atomically, like <see cref="_revenge"/>.</summary>
     private volatile DeathSite? _deathSiteToAvoid;
@@ -382,11 +381,11 @@ public class OfflinePlayer : Player
             : 0;
 
     /// <summary>
-    /// Registers that a (human) player killed this bot. The first kill makes a revenge pending: after
-    /// respawning on the same map, the bot marches back to the place of its death (driven by the
-    /// <see cref="Bots.BotNavigator"/>) with re-armed aggressor memory, so it attacks the killer on
-    /// sight. A repeated kill by the same player (see <see cref="RepeatedKillThreshold"/>) cancels
-    /// revenge instead and makes the bot avoid hunting grounds near the death site for a while.
+    /// Registers that a (human) player killed this bot. The first kills make a revenge pending: after
+    /// respawning, the bot goes back to the place of its death (driven by the <see cref="Bots.BotNavigator"/>),
+    /// looks for the killer and attacks him. When the same player killed it too often
+    /// (see <see cref="RepeatedKillThreshold"/>), it gives up instead, and avoids hunting grounds near the
+    /// death site for a while.
     /// </summary>
     /// <param name="killer">The player who killed this bot.</param>
     internal void RegisterDeathByPlayer(Player killer)
@@ -417,15 +416,13 @@ public class OfflinePlayer : Player
             return;
         }
 
-        this._revenge = new RevengeState(killer, deathPosition, deathMap, null);
+        this._revenge = new Bots.BotRevenge(killer, deathPosition, deathMap, null);
     }
 
     /// <summary>
     /// Arms a pending revenge once the bot respawned, called by the <see cref="OfflinePlayerMuHelper"/>
-    /// when a bot resumes after death. Only a respawn on the map the bot died on qualifies (from any
-    /// other map the march back would be meaningless); the aggressor memory is re-armed, so the combat
-    /// AI keeps the killer prioritized (struck only when legal, see <see cref="Bots.BotPvpRules"/>),
-    /// and the revenge gets its time-to-live.
+    /// when a bot resumes after death. The revenge gets its time-to-live. Earlier fights are forgotten: the
+    /// <see cref="Bots.BotNavigator"/> lets the bot attack once it meets the killer.
     /// </summary>
     internal void ArmRevengeAfterRespawn()
     {
@@ -434,52 +431,53 @@ public class OfflinePlayer : Player
             return;
         }
 
-        if (!object.Equals(this.CurrentMap?.Definition, revenge.DeathMap))
-        {
-            this._revenge = null;
-            return;
-        }
-
         this._revenge = revenge with { ExpiresAtUtc = DateTime.UtcNow + RevengeDuration };
-        this._aggression = new Aggression(revenge.Killer, DateTime.UtcNow);
+        this.ForgetAggressor();
         this.Logger.LogInformation("Bot '{Name}' returns to avenge its death against '{Killer}'.", this.Name, revenge.Killer.Name);
     }
 
     /// <summary>
-    /// Gets the destination of an armed, still running revenge. Expires the revenge when its
-    /// time-to-live ran out or the bot is no longer on the map it died on (e.g. it warped away).
+    /// Gets the armed, still running revenge. It ends when its time ran out, when the killer died, or when he
+    /// left the map or the game.
     /// </summary>
-    /// <param name="currentMap">The map the bot is currently on.</param>
-    /// <param name="deathSite">The place of the bot's death to march back to.</param>
-    /// <returns><c>true</c> if a revenge is active and <paramref name="deathSite"/> was set.</returns>
-    internal bool TryGetRevengeDestination(GameMapDefinition currentMap, out Point deathSite)
+    /// <returns>The revenge, or <c>null</c> if there is none.</returns>
+    internal Bots.BotRevenge? GetRunningRevenge()
     {
-        deathSite = default;
         if (this._revenge is not { ExpiresAtUtc: { } expiresAt } revenge)
         {
-            return false;
+            return null;
         }
 
         if (DateTime.UtcNow > expiresAt)
         {
-            this.ExpireRevenge("it timed out before the bot reached the death site");
-            return false;
+            this.ExpireRevenge("it timed out");
+            return null;
         }
 
-        if (!object.Equals(currentMap, revenge.DeathMap))
+        if (!revenge.Killer.IsConnected || revenge.Killer.SelectedCharacter is null)
         {
-            this.ExpireRevenge("the bot left the map it died on");
-            return false;
+            this.ExpireRevenge("the killer left the game");
+            return null;
         }
 
-        deathSite = revenge.DeathPosition;
-        return true;
+        if (!revenge.Killer.IsAlive)
+        {
+            this.ExpireRevenge("the killer is dead");
+            return null;
+        }
+
+        if (revenge.Killer.CurrentMap is { } map && !object.Equals(map.Definition, revenge.DeathMap))
+        {
+            this.ExpireRevenge("the killer left the map");
+            return null;
+        }
+
+        return revenge;
     }
 
     /// <summary>
-    /// Ends an active revenge - the single attempt is spent, the bot returns to its normal routine.
-    /// The aggressor memory is deliberately left armed: if the killer is still around, the combat AI
-    /// engages it, and if it strikes again, self-defense re-arms the memory anyway.
+    /// Ends an active revenge, so that the bot returns to its normal routine. If the killer strikes again,
+    /// it still defends itself.
     /// </summary>
     /// <param name="reason">Why the revenge ended, for the log.</param>
     internal void ExpireRevenge(string reason)
@@ -623,12 +621,6 @@ public class OfflinePlayer : Player
     /// How often (and how recently) a specific player killed this bot.
     /// </summary>
     private sealed record DeathRecord(int Count, DateTime LastDeathUtc);
-
-    /// <summary>
-    /// A revenge for a death by a player's hand: pending while <see cref="ExpiresAtUtc"/> is null
-    /// (the bot has not respawned yet), armed and running once it is set.
-    /// </summary>
-    private sealed record RevengeState(Player Killer, Point DeathPosition, GameMapDefinition DeathMap, DateTime? ExpiresAtUtc);
 
     /// <summary>
     /// A death site the bot avoids when picking hunting grounds, after repeated deaths there.

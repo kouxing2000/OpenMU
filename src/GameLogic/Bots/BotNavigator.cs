@@ -1934,12 +1934,12 @@ internal sealed partial class BotNavigator : AsyncDisposable
             return;
         }
 
-        // Armed revenge (a player killed this bot; it respawned on the same map) overrides the
-        // whole normal routine below, including following the party leader: the bot marches back to
+        // Armed revenge (a player killed this bot, and it respawned) overrides the
+        // whole normal routine below, including following the party leader: the bot goes back to
         // the place of its death. A leader on a revenge march still drags its followers along - the
-        // posse a wronged player would bring. Once the revenge is spent or times out, the bot falls
+        // posse a wronged player would bring. Once the revenge is over, the bot falls
         // back into the routine (and a follower rejoins its group).
-        if (!isAtWar && await this.TryRevengeMarchAsync(map, cancellationToken).ConfigureAwait(false))
+        if (!isAtWar && await this.TryRevengeAsync(map, inSafezone, cancellationToken).ConfigureAwait(false))
         {
             return;
         }
@@ -2546,56 +2546,6 @@ internal sealed partial class BotNavigator : AsyncDisposable
             .OrderBy(w => w.Costs)
             .FirstOrDefault();
         return warp is not null;
-    }
-
-    /// <summary>
-    /// Marches the bot back to the place of its death while revenge is armed (see
-    /// <see cref="OfflinePlayer.TryGetRevengeDestination"/>). The single attempt is spent as soon as
-    /// the bot arrives or runs into its killer on the way - no extra combat logic is needed here,
-    /// because the re-armed aggressor memory already keeps the combat handler prioritizing the
-    /// killer, struck only when legal (see <see cref="BotPvpRules"/>).
-    /// Monsters along the route do not stop the march (self-defense still engages ones right
-    /// next to the bot); a bot that stopped to farm would never arrive within the revenge time.
-    /// </summary>
-    /// <param name="map">The current map.</param>
-    /// <param name="cancellationToken">The token which aborts the travel wait on shutdown.</param>
-    /// <returns>True, if the revenge march consumed this tick.</returns>
-    private async ValueTask<bool> TryRevengeMarchAsync(GameMap map, CancellationToken cancellationToken)
-    {
-        if (!this._player.TryGetRevengeDestination(map.Definition, out var deathSite))
-        {
-            return false;
-        }
-
-        if (this._player.RecentAggressor is { } aggressor
-            && ReferenceEquals(aggressor.CurrentMap, map)
-            && this._player.GetDistanceTo(aggressor.Position) <= TravelStopRange)
-        {
-            // Ran into the killer before reaching the site - that is who we came for. Stop travelling
-            // and let the combat handler (which already prioritizes the aggressor) take over.
-            this._player.ExpireRevenge("the bot caught up with its killer");
-            return true;
-        }
-
-        if (this._player.GetDistanceTo(deathSite) <= HuntingRange)
-        {
-            // Arrived. If the killer still stands here, the armed aggressor memory makes the combat
-            // handler engage; otherwise the bot simply hunts on normally from this spot.
-            this._player.ExpireRevenge("the bot arrived at the death site");
-            return false;
-        }
-
-        this._destination = deathSite;
-        this._hasDestination = true;
-        if (!await this.TravelTowardAsync(map, deathSite, cancellationToken).ConfigureAwait(false))
-        {
-            // No walkable route back (e.g. the respawn gate is across a river) - drop the attempt
-            // instead of re-issuing an impossible walk every tick.
-            this._player.ExpireRevenge("no route back to the death site");
-            return false;
-        }
-
-        return true;
     }
 
     /// <summary>

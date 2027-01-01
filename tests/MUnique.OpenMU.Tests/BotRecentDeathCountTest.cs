@@ -35,7 +35,7 @@ public class BotRecentDeathCountTest
         bot.RegisterDeathByPlayer(killer);
         bot.RegisterDeathByPlayer(killer);
 
-        Assert.That(bot.GetRecentDeathCount(killer), Is.EqualTo(OfflinePlayer.RepeatedKillThreshold));
+        Assert.That(bot.GetRecentDeathCount(killer), Is.EqualTo(2));
         Assert.That(bot.GetRecentDeathCount(other), Is.Zero);
     }
 }

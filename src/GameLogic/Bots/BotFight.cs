@@ -71,6 +71,31 @@ internal sealed class BotFight
     }
 
     /// <summary>
+    /// Determines whether the bot could take part in a fight against the player, so that it doesn't have to start
+    /// it with a hit for which there is no room.
+    /// </summary>
+    /// <param name="bot">The bot.</param>
+    /// <param name="opponent">The player.</param>
+    /// <param name="now">The current time.</param>
+    /// <returns><c>true</c>, if it's fighting already or may join the fight.</returns>
+    public static bool HasRoomFor(OfflinePlayer bot, Player opponent, DateTime now)
+    {
+        if (!IsApplicable(opponent, bot) || !Fights.TryGetValue((object?)opponent.Party ?? opponent, out var fight))
+        {
+            return true;
+        }
+
+        lock (fight._lock)
+        {
+            var others = fight._fighters.Count(fighter => !ReferenceEquals(fighter.Key, bot)
+                                                          && now - fighter.Value < InactivityTimeout
+                                                          && fighter.Key.IsAlive
+                                                          && ReferenceEquals(fighter.Key.CurrentMap, opponent.CurrentMap));
+            return others < GetTeam(opponent).Count;
+        }
+    }
+
+    /// <summary>
     /// Determines whether the bot takes part in a fight against a player.
     /// </summary>
     /// <param name="bot">The bot.</param>

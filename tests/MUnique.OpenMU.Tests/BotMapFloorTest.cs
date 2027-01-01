@@ -365,7 +365,7 @@ public class BotMapFloorTest
         return map;
     }
 
-    private static async ValueTask<GameLogic.Offline.OfflinePlayer> CreateHunterAsync(IGameContext gameContext)
+    internal static async ValueTask<GameLogic.Offline.OfflinePlayer> CreateHunterAsync(IGameContext gameContext)
     {
         var bot = await PlayerTestHelper.CreateOfflineLevelingPlayerAsync(gameContext).ConfigureAwait(false);
         await bot.PlayerState.TryAdvanceToAsync(PlayerState.EnteredWorld).ConfigureAwait(false);
@@ -382,7 +382,7 @@ public class BotMapFloorTest
     /// Adds a map with a lower floor around (10,10)-(15,15) and an upper floor around (200,200)-(205,205),
     /// each with its own warp entry and monsters, to the configuration.
     /// </summary>
-    private static (GameMapDefinition Map, WarpInfo LowerWarp, WarpInfo UpperWarp) AddTwoFloorMap(IGameContext gameContext, byte number)
+    internal static (GameMapDefinition Map, WarpInfo LowerWarp, WarpInfo UpperWarp) AddTwoFloorMap(IGameContext gameContext, byte number)
     {
         var map = CreateTwoFloorMap(number);
         map.MonsterSpawns.Add(CreateSpawn(map, CreateMonsterDefinition(LowerFloorMonsterNumber, LowerFloorMonsterLevel), 13, 13));
@@ -473,7 +473,7 @@ public class BotMapFloorTest
         };
     }
 
-    private static GameMap CreateOpenMap(byte number)
+    internal static GameMap CreateOpenMap(byte number)
     {
         var definition = new MUnique.OpenMU.Persistence.BasicModel.GameMapDefinition
         {

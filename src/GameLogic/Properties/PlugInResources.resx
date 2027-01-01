@@ -1445,7 +1445,7 @@
   <data name="BotSelfDefensePlugIn_Name" xml:space="preserve"><value>Bot self defense</value></data>
   <data name="BotSelfDefensePlugIn_Description" xml:space="preserve"><value>Makes server-side bots fight back when a player attacks them.</value></data>
   <data name="BotRevengePlugIn_Name" xml:space="preserve"><value>Bot revenge</value></data>
-  <data name="BotRevengePlugIn_Description" xml:space="preserve"><value>Makes server-side bots return to their death site and take revenge on the player who killed them.</value></data>
+  <data name="BotRevengePlugIn_Description" xml:space="preserve"><value>Makes server-side bots return to their death site, look for the player who killed them and take revenge. They give up when the same player killed them too often.</value></data>
   <data name="BotSkillProgressionPlugIn_Name" xml:space="preserve"><value>Bot skill progression</value></data>
   <data name="BotSkillProgressionPlugIn_Description" xml:space="preserve"><value>Invests level-up stat points and teaches server-side bots new class- and level-appropriate skills as they level up.</value></data>
   <data name="BotFeaturePlugIn_Name" xml:space="preserve"><value>Bots</value></data>
@@ -2023,7 +2023,7 @@
   <data name="BotChatConfiguration_KilledLines_Name" xml:space="preserve"><value>Killed by a player</value></data>
   <data name="BotChatConfiguration_KilledLines_Description" xml:space="preserve"><value>Said in the normal chat when a player killed the bot outside of an event. Placeholders: {player} (the killer), {level}, {map}, {location} (the bot's map and coordinates, e.g. "Devias 215, 40").</value></data>
   <data name="BotChatConfiguration_KilledAgainLines_Name" xml:space="preserve"><value>Killed again</value></data>
-  <data name="BotChatConfiguration_KilledAgainLines_Description" xml:space="preserve"><value>Said instead of the "Killed by a player" lines when the same player killed the bot again within a short time. Placeholders: {player}, {level}, {map}, {location}.</value></data>
+  <data name="BotChatConfiguration_KilledAgainLines_Description" xml:space="preserve"><value>Said instead of the "Killed by a player" lines when the same player killed the bot so often within a short time that it gives up its revenge. Placeholders: {player}, {level}, {map}, {location}.</value></data>
   <data name="BotChatConfiguration_PartyVolunteerCount_Name" xml:space="preserve"><value>Party search: answering bots</value></data>
   <data name="BotChatConfiguration_PartyVolunteerCount_Description" xml:space="preserve"><value>How many bots whisper to a player who searches party members with /post, e.g. "/post party 300-350 bk dw". The same search posted again is answered by other bots. 0 = off.</value></data>
   <data name="BotChatConfiguration_PartyRequestKeywords_Name" xml:space="preserve"><value>Party search: keywords</value></data>
