@@ -72,6 +72,13 @@ public static class BotPvpRules
             return true;
         }
 
+        // Before the start and after the end of such an event, its participants leave each other alone.
+        if (bot.CurrentMiniGame is { AllowPlayerKilling: true, IsEventRunning: false } waiting
+            && ReferenceEquals(target.CurrentMiniGame, waiting))
+        {
+            return false;
+        }
+
         // Opponents of a guild war - such kills only count for the score of the war.
         if (BotWarRules.AreOpponents(bot, target))
         {

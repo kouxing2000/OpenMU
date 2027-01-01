@@ -2874,6 +2874,12 @@
   <data name="DevilSquareChatCommandPlugIn_Description" xml:space="preserve">
     <value>Handles the chat command '/ds [level]'. Brings the player and the bots of the party into a private Devil Square at any time, without a ticket.</value>
   </data>
+  <data name="IllusionTempleChatCommandPlugIn_Name" xml:space="preserve">
+    <value>Illusion Temple chat command</value>
+  </data>
+  <data name="IllusionTempleChatCommandPlugIn_Description" xml:space="preserve">
+    <value>Handles the chat command '/it [level]'. Brings the player and the bots of the party into a private Illusion Temple at any time, without a ticket. The party stays together, and as many bots are the opponents.</value>
+  </data>
   <data name="ChaosCastleChatCommandPlugIn_Name" xml:space="preserve">
     <value>Chaos Castle chat command</value>
   </data>

@@ -1504,6 +1504,15 @@ Extensiones de inventario: {18}</value>
   <data name="PrivateEventEnteredFormat" xml:space="preserve">
     <value>{0} solo para tu grupo, rango de nivel {1}-{2}. Empieza en {3} min.</value>
   </data>
+  <data name="TempleRivalsFormat" xml:space="preserve">
+    <value>Han venido {0} rivales: {1}.</value>
+  </data>
+  <data name="TempleHowToWin" xml:space="preserve">
+    <value>Lleva la reliquia sagrada de la estatua de piedra al Alliance Item Storage. Ganan 7 puntos. También puedes solo cazar.</value>
+  </data>
+  <data name="TempleWithoutRivals" xml:space="preserve">
+    <value>Ahora ningún rival tiene tiempo. Los monstruos están ahí de todos modos.</value>
+  </data>
   <data name="BotsGatheringFormat" xml:space="preserve">
     <value>{0} bots vienen hacia ti.</value>
   </data>

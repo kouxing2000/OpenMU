@@ -218,6 +218,17 @@ public class OfflinePlayer : Player
     internal Item? StowedMount { get; set; }
 
     /// <summary>
+    /// Gets or sets the event in which the bot has something else to do than to fight, e.g. to carry the relic of the
+    /// Illusion Temple, see <see cref="Bots.BotTempleHandler"/>.
+    /// </summary>
+    internal MiniGames.MiniGameContext? ErrandInEvent { get; set; }
+
+    /// <summary>
+    /// Gets a value indicating whether the bot has something else to do in its current event than to fight.
+    /// </summary>
+    internal bool IsOnEventErrand => this.ErrandInEvent is { } miniGame && ReferenceEquals(miniGame, this.CurrentMiniGame);
+
+    /// <summary>
     /// Gets or sets the name of the character to whose regular team the bot belongs, or <c>null</c> if it belongs
     /// to nobody, see <see cref="Bots.BotRegularTeam"/>.
     /// </summary>

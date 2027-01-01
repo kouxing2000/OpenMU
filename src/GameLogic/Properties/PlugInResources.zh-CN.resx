@@ -2329,6 +2329,12 @@
   <data name="DevilSquareChatCommandPlugIn_Description" xml:space="preserve">
     <value>处理聊天命令“/ds [等级]”。随时把玩家和队伍里的电脑玩家带进单独的一场恶魔广场，不用门票。</value>
   </data>
+  <data name="IllusionTempleChatCommandPlugIn_Name" xml:space="preserve">
+    <value>幻影寺院聊天命令</value>
+  </data>
+  <data name="IllusionTempleChatCommandPlugIn_Description" xml:space="preserve">
+    <value>处理聊天命令“/it [等级]”。随时把玩家和队伍里的电脑玩家带进单独的一场幻影寺院，不用门票，队伍不会被拆开，对面来同样多的电脑玩家。</value>
+  </data>
   <data name="ChaosCastleChatCommandPlugIn_Name" xml:space="preserve">
     <value>赤色要塞聊天命令</value>
   </data>

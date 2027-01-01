@@ -223,6 +223,12 @@ public sealed class OfflinePlayerMuHelper : AsyncDisposable
             return;
         }
 
+        if (this._player.IsOnEventErrand)
+        {
+            // The navigator walks meanwhile. A fight or an item on the ground would stop the bot.
+            return;
+        }
+
         await this._combatHandler.PerformDrainLifeRecoveryAsync().ConfigureAwait(false);
 
         // In a castle siege, nobody collects items or goes back to a hunting ground.

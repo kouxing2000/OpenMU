@@ -34,7 +34,7 @@ using MUnique.OpenMU.Pathfinding;
 /// each scenario runs deterministically without waiting on the real timers.
 /// </remarks>
 [TestFixture]
-public class IllusionTempleContextTest
+public partial class IllusionTempleContextTest
 {
     private const short StatueNumber = 380;
     private const short AlliedStorageNumber = 383;
@@ -767,10 +767,10 @@ public class IllusionTempleContextTest
     /// Sets the state which the game loop sets after <c>OnGameStartAsync</c>: the tests call that one directly.
     /// </summary>
     [SuppressMessage("Security Hotspot", "S3011:Reflection should not be used to increase accessibility of classes, methods, or fields", Justification = "Test-only code reading a private field of a type from this same solution, to set the state which the real-time game loop would set (see the class remarks). The member name is a hardcoded literal - no external input reaches this call.")]
-    private static async ValueTask SetPlayingStateAsync(MiniGameContext context)
+    private static async ValueTask SetPlayingStateAsync(MiniGameContext context, MiniGameState state = MiniGameState.Playing)
     {
         var field = typeof(MiniGameContext).GetField("_players", BindingFlags.NonPublic | BindingFlags.Instance);
-        await ((MiniGamePlayerRegistry)field!.GetValue(context)!).SetStateAsync(MiniGameState.Playing).ConfigureAwait(false);
+        await ((MiniGamePlayerRegistry)field!.GetValue(context)!).SetStateAsync(state).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -846,9 +846,9 @@ public class IllusionTempleContextTest
         return player;
     }
 
-    private static async ValueTask<IllusionTempleContext> CreateContextAsync(IGameContext gameContext, MiniGameDefinition definition)
+    private static async ValueTask<IllusionTempleContext> CreateContextAsync(IGameContext gameContext, MiniGameDefinition definition, Player? requester = null)
     {
-        var context = (IllusionTempleContext)await gameContext.MiniGames.GetOrCreateAsync(definition, null!).ConfigureAwait(false);
+        var context = (IllusionTempleContext)await gameContext.MiniGames.GetOrCreateAsync(definition, requester!).ConfigureAwait(false);
 
         // These tests drive the game start directly - without this, every one of them would sit out the
         // real preparation countdown before the match begins.

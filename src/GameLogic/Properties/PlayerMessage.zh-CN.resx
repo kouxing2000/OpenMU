@@ -276,6 +276,15 @@
   <data name="PrivateEventEnteredFormat" xml:space="preserve">
     <value>{0}：等级范围 {1}-{2}，只有你和你的队伍，{3} 分钟后开始。</value>
   </data>
+  <data name="TempleRivalsFormat" xml:space="preserve">
+    <value>对面来了 {0} 个人：{1}。</value>
+  </data>
+  <data name="TempleHowToWin" xml:space="preserve">
+    <value>从石像那里拿到圣物，送到“盟军物品仓库”，先得 7 分的赢。只打怪也可以。</value>
+  </data>
+  <data name="TempleWithoutRivals" xml:space="preserve">
+    <value>现在没有对手有空，怪物照样有，可以放心刷。</value>
+  </data>
   <data name="BotsGatheringFormat" xml:space="preserve">
     <value>{0} 名电脑玩家正赶来你身边。</value>
   </data>

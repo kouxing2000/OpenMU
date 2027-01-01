@@ -2561,7 +2561,8 @@ internal sealed partial class BotNavigator : AsyncDisposable
         // Keep the drinking supplies topped up - an event without potions ends quickly.
         this._player.PendingBotActions.Enqueue(() => this.EnsurePotionsAsync());
 
-        if (await this.TryRetreatFromFallingGroundAsync(map, cancellationToken).ConfigureAwait(false)
+        if (await this.TryPlayTempleAsync(map, cancellationToken).ConfigureAwait(false)
+            || await this.TryRetreatFromFallingGroundAsync(map, cancellationToken).ConfigureAwait(false)
             || await this.TryChargeWithTeamLeaderAsync(map, cancellationToken).ConfigureAwait(false)
             || await this.TryAdvanceWithTeamLeaderAsync(map, cancellationToken).ConfigureAwait(false))
         {

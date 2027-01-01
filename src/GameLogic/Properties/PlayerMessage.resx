@@ -1504,6 +1504,15 @@ Inventory Extensions: {18}</value>
   <data name="PrivateEventEnteredFormat" xml:space="preserve">
     <value>{0} for your party only, level range {1}-{2}. It starts in {3} min.</value>
   </data>
+  <data name="TempleRivalsFormat" xml:space="preserve">
+    <value>{0} opponents came: {1}.</value>
+  </data>
+  <data name="TempleHowToWin" xml:space="preserve">
+    <value>Bring the sacred relic from the stone statue to the Alliance Item Storage. 7 points win. You may also just hunt.</value>
+  </data>
+  <data name="TempleWithoutRivals" xml:space="preserve">
+    <value>No opponents have time now. The monsters are there anyway.</value>
+  </data>
   <data name="BotsGatheringFormat" xml:space="preserve">
     <value>{0} bots come to you.</value>
   </data>

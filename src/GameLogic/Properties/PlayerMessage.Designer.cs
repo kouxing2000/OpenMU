@@ -4313,6 +4313,33 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to {0} opponents came: {1}..
+        /// </summary>
+        public static string TempleRivalsFormat {
+            get {
+                return ResourceManager.GetString("TempleRivalsFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Bring the sacred relic from the stone statue to the Alliance Item Storage. 7 points win. You may also just hunt..
+        /// </summary>
+        public static string TempleHowToWin {
+            get {
+                return ResourceManager.GetString("TempleHowToWin", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No opponents have time now. The monsters are there anyway..
+        /// </summary>
+        public static string TempleWithoutRivals {
+            get {
+                return ResourceManager.GetString("TempleWithoutRivals", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to {0} bots come to you..
         /// </summary>
         public static string BotsGatheringFormat {

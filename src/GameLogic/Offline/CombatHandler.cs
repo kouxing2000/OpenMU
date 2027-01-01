@@ -9,6 +9,7 @@ using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.Bots;
 using MUnique.OpenMU.GameLogic.CastleSiege.NPC;
+using MUnique.OpenMU.GameLogic.MiniGames;
 using MUnique.OpenMU.GameLogic.MuHelper;
 using MUnique.OpenMU.GameLogic.NPC;
 using MUnique.OpenMU.GameLogic.PlayerActions.Skills;
@@ -654,6 +655,12 @@ public sealed class CombatHandler
             return;
         }
 
+        // In the Illusion Temple, the opponent with the relic is more important than the ones who defend it.
+        if (this.IsBot && this.TryTargetRelicCarrier())
+        {
+            return;
+        }
+
         // Self-defense has priority over farming: a player who recently attacked this bot becomes the
         // target, as long as they are still viable and anywhere near. Without this the bot placidly
         // keeps hitting monsters while a player kills it. The aggressor memory only sets the PRIORITY,
@@ -736,6 +743,28 @@ public sealed class CombatHandler
         this._currentTarget = target;
         this._nearbyMonsterCount = opponents.Count;
         this._targetsAroundCurrent = CountPackAround(target, opponents);
+        return true;
+    }
+
+    /// <summary>
+    /// Targets the opponent who carries the relic of the Illusion Temple.
+    /// </summary>
+    /// <returns><c>true</c>, if there is one in range.</returns>
+    private bool TryTargetRelicCarrier()
+    {
+        if (this._player.CurrentMiniGame is not IllusionTempleContext { RelicCarrier: { IsAlive: true } carrier }
+            || !this._player.IsInRange(carrier.Position, this.HuntingRange)
+            || carrier.IsAtSafezone()
+            || this.IsMarkedAsUnreachable(carrier)
+            || !BotPvpRules.IsLegalPvpTarget(this._player, carrier))
+        {
+            return false;
+        }
+
+        var targets = this.GetAttackableTargetsInHuntingRange().ToList();
+        this._currentTarget = carrier;
+        this._nearbyMonsterCount = targets.Count;
+        this._targetsAroundCurrent = CountPackAround(carrier, targets);
         return true;
     }
 

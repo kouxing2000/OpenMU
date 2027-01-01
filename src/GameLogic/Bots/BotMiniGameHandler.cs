@@ -67,6 +67,40 @@ internal static class BotMiniGameHandler
         {
             bot.PendingBotActions.Enqueue(() => TryEnterAsync(bot, leader, definition, miniGame));
         }
+
+        if (miniGame is IllusionTempleContext { IsPrivateRunOfPlayer: true } temple && leader is not OfflinePlayer)
+        {
+            BotTempleHandler.InviteRivals(leader, bots, temple);
+        }
+    }
+
+    /// <summary>
+    /// Lets the bot enter the event. It mirrors the way of a player in <see cref="EnterMiniGameAction"/>, without ticket
+    /// and entrance fee. Has to run in the MuHelper tick of the bot.
+    /// </summary>
+    /// <param name="bot">The bot.</param>
+    /// <param name="miniGame">The event.</param>
+    /// <param name="entrance">The place where the bot appears.</param>
+    /// <returns>The result. The bot stays where it is if it's not a success.</returns>
+    internal static async ValueTask<EnterResult> EnterAsync(OfflinePlayer bot, MiniGameContext miniGame, ExitGate entrance)
+    {
+        await StowMountAsync(bot, miniGame).ConfigureAwait(false);
+        var result = await miniGame.TryEnterAsync(bot).ConfigureAwait(false);
+        if (result != EnterResult.Success)
+        {
+            await MountAgainAsync(bot).ConfigureAwait(false);
+            return result;
+        }
+
+        if (!miniGame.Definition.AllowParty && bot.Party is { } party)
+        {
+            await party.KickMySelfAsync(bot).ConfigureAwait(false);
+        }
+
+        await bot.MagicEffectList.ClearEffectsAfterDeathAsync().ConfigureAwait(false);
+        await bot.RemoveSummonAsync().ConfigureAwait(false);
+        await bot.WarpToAsync(entrance).ConfigureAwait(false);
+        return result;
     }
 
     /// <summary>
@@ -191,12 +225,9 @@ internal static class BotMiniGameHandler
             return;
         }
 
-        await StowMountAsync(bot, miniGame).ConfigureAwait(false);
-        var enterResult = await miniGame.TryEnterAsync(bot).ConfigureAwait(false);
+        var enterResult = await EnterAsync(bot, miniGame, entrance).ConfigureAwait(false);
         if (enterResult != EnterResult.Success)
         {
-            await MountAgainAsync(bot).ConfigureAwait(false);
-
             // Full or already closed - not the bot's fault; it stays in the party and waits for
             // the leader outside, hunting normally.
             bot.Logger.LogDebug(
@@ -208,15 +239,6 @@ internal static class BotMiniGameHandler
             return;
         }
 
-        // Mirror of the player entry flow in EnterMiniGameAction, without ticket and entrance fee.
-        if (!definition.AllowParty && bot.Party is { } noPartyEventParty)
-        {
-            await noPartyEventParty.KickMySelfAsync(bot).ConfigureAwait(false);
-        }
-
-        await bot.MagicEffectList.ClearEffectsAfterDeathAsync().ConfigureAwait(false);
-        await bot.RemoveSummonAsync().ConfigureAwait(false);
-        await bot.WarpToAsync(entrance).ConfigureAwait(false);
         bot.Logger.LogDebug(
             "Bot '{Name}' follows '{Leader}' into {Event}.",
             bot.Name,
