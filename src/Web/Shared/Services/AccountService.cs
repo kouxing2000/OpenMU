@@ -209,10 +209,9 @@ public class AccountService : IDataService<Account>, ISupportDataChangedNotifica
         [Required]
         public string Password { get; set; } = string.Empty;
 
+        // Without one, the game asks for the password instead.
         [Display(ResourceType = typeof(Resources), Name = nameof(Resources.AccountCreationParameters_SecurityCode_Name))]
         [MaxLength(10)]
-        [MinLength(3)]
-        [Required]
         public string SecurityCode { get; set; } = string.Empty;
 
         [Display(ResourceType = typeof(Resources), Name = nameof(Resources.AccountCreationParameters_EMail_Name))]

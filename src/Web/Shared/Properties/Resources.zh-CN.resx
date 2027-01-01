@@ -175,7 +175,7 @@
     <value>密码</value>
   </data>
   <data name="AccountCreationParameters_SecurityCode_Name" xml:space="preserve">
-    <value>安全码</value>
+    <value>安全码（可以不填，不填就用密码代替）</value>
   </data>
   <data name="AccountCreationParameters_EMail_Name" xml:space="preserve">
     <value>电子邮箱</value>

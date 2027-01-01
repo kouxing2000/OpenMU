@@ -175,7 +175,7 @@
     <value>Password</value>
   </data>
   <data name="AccountCreationParameters_SecurityCode_Name" xml:space="preserve">
-    <value>Security Code</value>
+    <value>Security Code (optional, otherwise it's the password)</value>
   </data>
   <data name="AccountCreationParameters_EMail_Name" xml:space="preserve">
     <value>E-Mail</value>
