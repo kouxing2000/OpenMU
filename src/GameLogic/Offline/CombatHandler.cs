@@ -133,6 +133,28 @@ public sealed class CombatHandler
     /// </summary>
     private const int MaximumSoccerAttackPause = 4000;
 
+    /// <summary>
+    /// A skill which hits a line with less than this width usually catches not more than <see cref="LineTargets"/>.
+    /// </summary>
+    private const float LineWidth = 3;
+
+    private const int LineTargets = 2;
+
+    /// <summary>
+    /// A skill which hits a spot with this diameter also reaches the fields next to the target, where usually not
+    /// more than <see cref="SpotTargets"/> stand in total. In a smaller one, there is only the target itself.
+    /// </summary>
+    private const int SpotDiameter = 3;
+
+    private const int SpotTargets = 3;
+
+    /// <summary>
+    /// Chain Lightning jumps to two further targets.
+    /// </summary>
+    private const int ChainLightningTargets = 3;
+
+    private const short ElectricSpikeSkillId = 65;
+    private const short ChainLightningSkillId = 215;
     private const short DrainLifeBaseSkillId = 214;
     private const short DrainLifeStrengthenerSkillId = 458;
     private const short DrainLifeMasterySkillId = 462;
@@ -148,6 +170,8 @@ public sealed class CombatHandler
 
     private static readonly TargetedSkillDefaultPlugin DefaultPlugin = new();
 
+    private static readonly AreaSkillAttackAction AreaSkillAction = new();
+
     /// <summary>
     /// Cache of the combat-relevant stats of monster definitions (config data, immutable at runtime),
     /// so the safety checks of hundreds of bots don't re-scan the attribute lists every tick. Keyed by
@@ -161,6 +185,7 @@ public sealed class CombatHandler
     private readonly MovementHandler _movementHandler;
     private readonly ConditionalSkillSlot[] _conditionalSkillSlots;
     private readonly AttackPace _attackPace = new();
+    private readonly BotSkillRotation _skillRotation = new();
 
     private IAttackable? _currentTarget;
     private int _nearbyMonsterCount;
@@ -224,6 +249,15 @@ public sealed class CombatHandler
     /// moved into this handler.
     /// </summary>
     private bool IsBot => this._player.Account?.IsBot == true;
+
+    /// <summary>
+    /// Gets a value indicating whether the bot just hunts, so that it can try different skills. When it fights
+    /// against players, or the time is limited like in the events, it uses the strongest one.
+    /// </summary>
+    private bool IsHuntingAtLeisure
+        => this.IsBot
+           && this._currentTarget is Monster
+           && this._player is { CurrentMiniGame: null, SiegeOrder: null, SoccerMatch: null };
 
     /// <summary>
     /// Calculates the hunting range in tiles from the specified configuration.
@@ -948,6 +982,15 @@ public sealed class CombatHandler
     private async ValueTask ExecuteAreaSkillAttackAsync(IAttackable target, SkillEntry skillEntry, bool isCombo)
     {
         var skill = skillEntry.Skill!;
+        if (this.IsHuntingAtLeisure && !isCombo && target is Monster)
+        {
+            // The same rules as for a player: what it costs, which monsters are in the area of the skill, and how
+            // often they are hit. Otherwise, the skills with a small area would be the best ones to hunt with.
+            // The events stay as they are, because teams of bots would be too weak for the highest ones.
+            var direction = AreaSkillTargetSelector.ConvertAngleToRotation((float)this._player.Position.GetAngleDegreeTo(target.Position));
+            await AreaSkillAction.AttackAsync(this._player, target.Id, (ushort)skill.Number, target.Position, direction, true).ConfigureAwait(false);
+            return;
+        }
 
         // A bot pays for an area skill like a player who casts it. The plugins of the targeted skills do that on their own.
         if (this.IsBot && !await this._player.TryConsumeForSkillAsync(skillEntry).ConfigureAwait(false))
@@ -1079,8 +1122,9 @@ public sealed class CombatHandler
 
     /// <summary>
     /// Picks the strongest attack skill the character has learned and can currently afford (enough mana
-    /// and ability). Only attack skills (direct hit or area damage) are considered; learned skills are
-    /// always class-qualified, so this can never cast a skill the class is not entitled to.
+    /// and ability), or one of the skills which the bot likes today while it just hunts. Only attack skills
+    /// (direct hit or area damage) are considered; learned skills are always class-qualified, so this can
+    /// never cast a skill the class is not entitled to.
     /// </summary>
     private SkillEntry? SelectBestAffordableSkill()
     {
@@ -1100,7 +1144,7 @@ public sealed class CombatHandler
         var ridesFenrir = this.RidesFenrir();
         var isBot = this.IsBot;
         var now = DateTime.UtcNow;
-        var candidates = new List<(SkillEntry Entry, float Score)>();
+        var options = new List<BotSkillRotation.Option>();
         foreach (var entry in skillList.Skills)
         {
             if (entry.Skill is not { } skill
@@ -1114,29 +1158,41 @@ public sealed class CombatHandler
                 // only enables the cast while riding anyway.
                 || (isBot && BotProgression.RequiresMount(skill))
                 || !BotProgression.HasWeaponForSkill(this._player, skill)
-                || (isBot && this._attackPace.IsCoolingDown(skill, now))
+                || (isBot && this.HurtsParty(skill))
                 || skill.Range == 0
 
                 // Same trap as the buffs: a character keeps its skills across a reset but not the level
                 // which unlocked them, and the cast is refused deep inside, silently. A single-target
                 // skill picked here would simply not go off - the basic attack only steps in when NO
                 // skill was selected, not when the selected one fails.
-                || !BotProgression.MeetsRequirements(skill, attribute => this._player.Attributes?[attribute])
-                || (this._isSavingAbility && this.GetRequiredAbility(entry) > 0)
-                || !this._player.HasEnoughResources(entry))
+                || !BotProgression.MeetsRequirements(skill, attribute => this._player.Attributes?[attribute]))
             {
                 continue;
             }
 
-            candidates.Add((entry, this.ScoreSkill(skill)));
+            var isUsable = !(isBot && this._attackPace.IsCoolingDown(skill, now))
+                           && !(this._isSavingAbility && this.GetRequiredAbility(entry) > 0)
+                           && this._player.HasEnoughResources(entry);
+            options.Add(new BotSkillRotation.Option(entry, this.ScoreSkill(skill), this.GetMaximumTargets(skill), isUsable));
         }
 
-        if (candidates.Count == 0)
+        if (!options.Any(option => option.IsUsable))
         {
             this._tickBestSkill = null;
             this._lastBestSkill = null;
             return null;
         }
+
+        if (this.IsHuntingAtLeisure
+            && this._skillRotation.Choose(this._player.Name, options, this._targetsAroundCurrent, now) is { } skillOfTheDay)
+        {
+            return this._tickBestSkill = this._lastBestSkill = skillOfTheDay;
+        }
+
+        var candidates = options
+            .Where(option => option.IsUsable)
+            .Select(option => (option.Entry, Score: option.GetScore(this._targetsAroundCurrent)))
+            .ToList();
 
         // Among skills which are worth about the same, reach decides. The flat bonus of a skill is added
         // to the character's own damage, so at a few thousand base damage the gap between the strongest
@@ -1179,8 +1235,8 @@ public sealed class CombatHandler
     }
 
     /// <summary>
-    /// Estimates what the skill is worth right now: the damage of a single hit, times the number of hits
-    /// the skill performs, times the number of monsters an area skill would catch. For a bot, it's the
+    /// Estimates what the skill is worth for a single target: the damage of a single hit, times the number of
+    /// hits the skill performs. An area skill is worth that for each of the monsters it catches. For a bot, it's the
     /// worth of a second, because a strong skill may be so slow that a weaker one does more damage.
     /// <see cref="Skill.AttackDamage"/> alone does not say it - it is a flat bonus added to the
     /// character's base damage, so a skill can carry none at all and still be the strongest thing the
@@ -1202,14 +1258,56 @@ public sealed class CombatHandler
         };
 
         var perHit = baseDamage + skill.AttackDamage;
-        var hits = Math.Max((int)skill.NumberOfHitsPerAttack, 1);
-        var targets = BotProgression.IsAreaSkill(skill)
-            ? Math.Clamp(this._targetsAroundCurrent, 1, MaxScoredAreaTargets)
-            : 1;
-
-        var damage = perHit * hits * targets;
+        var damage = perHit * Math.Max((int)skill.NumberOfHitsPerAttack, 1);
         return this.IsBot ? damage / (float)AttackPace.GetInterval(this._player, skill).TotalSeconds : damage;
     }
+
+    /// <summary>
+    /// Gets how many targets count for a skill at most. Some skills which the game treats as area skills only hit
+    /// one target, a line or a small spot.
+    /// </summary>
+    private int GetMaximumTargets(Skill skill)
+    {
+        if (!BotProgression.IsAreaSkill(skill))
+        {
+            return 1;
+        }
+
+        if (!this.IsHuntingAtLeisure)
+        {
+            return MaxScoredAreaTargets;
+        }
+
+        var maximum = skill.GetBaseSkill().Number switch
+        {
+            DrainLifeBaseSkillId => 1,
+            ChainLightningSkillId => ChainLightningTargets,
+            _ => MaxScoredAreaTargets,
+        };
+
+        if (skill.AreaSkillSettings is not { } settings)
+        {
+            return maximum;
+        }
+
+        if (settings.UseFrustumFilter && Math.Max(settings.FrustumStartWidth, settings.FrustumEndWidth) < LineWidth)
+        {
+            maximum = Math.Min(maximum, LineTargets);
+        }
+
+        if (settings is { UseTargetAreaFilter: true, TargetAreaDiameter: <= SpotDiameter })
+        {
+            maximum = settings.TargetAreaDiameter < SpotDiameter ? 1 : Math.Min(maximum, SpotTargets);
+        }
+
+        return settings.MaximumNumberOfHitsPerAttack > 0 ? Math.Min(maximum, settings.MaximumNumberOfHitsPerAttack) : maximum;
+    }
+
+    /// <summary>
+    /// Determines whether the skill would take health from the other members of the party, like Electric Spike does.
+    /// </summary>
+    private bool HurtsParty(Skill skill)
+        => skill.Number == ElectricSpikeSkillId && this._player.Attributes?[Stats.NearbyPartyMemberCount] > 0;
 
     /// <summary>
     /// Determines whether the character actually rides a Fenrir, which the skills reported by

@@ -10,6 +10,7 @@ using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.Bots;
+using MUnique.OpenMU.GameLogic.MiniGames;
 using MUnique.OpenMU.GameLogic.NPC;
 using MUnique.OpenMU.GameLogic.Offline;
 using MUnique.OpenMU.Pathfinding;
@@ -93,13 +94,16 @@ internal class BotSkillChoiceTest
     }
 
     /// <summary>
-    /// Tests that a bot uses another skill until it can use its strongest one again, like in the game client.
+    /// Tests that a bot uses another skill until it can use its strongest one again, like in the game client. During an
+    /// event, it doesn't try the other skills it likes today.
     /// </summary>
     [Test]
     public async ValueTask BotUsesOtherSkillDuringCooldownAsync()
     {
         await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 60).ConfigureAwait(false);
         var fighter = await CreateBotAmongMonstersAsync(scenario, PhoenixShotSkill, bot => bot.Level, BotClassNumbers.RageFighterNumber, BotClassNumbers.FistMasterNumber).ConfigureAwait(false);
+        await using var bloodCastle = CreateBloodCastle(scenario);
+        fighter.CurrentMiniGame = bloodCastle;
         var settings = new BotMuHelperSettings();
         var handler = new CombatHandler(fighter, settings, new MovementHandler(fighter, settings));
         var phoenixShotMana = scenario.Configuration.Skills.Single(skill => skill.Number == PhoenixShotSkill)
@@ -120,6 +124,7 @@ internal class BotSkillChoiceTest
         TestContext.Out.WriteLine($"Phoenix Shot needs {phoenixShotMana} mana. Used: {string.Join(", ", usedMana)}");
         Assert.That(usedMana[0], Is.EqualTo(phoenixShotMana).Within(1), "It starts with its strong skill.");
         Assert.That(usedMana.Skip(1), Has.None.EqualTo(usedMana[0]));
+        fighter.CurrentMiniGame = null;
     }
 
     /// <summary>
@@ -164,6 +169,43 @@ internal class BotSkillChoiceTest
     }
 
     /// <summary>
+    /// Tests that the area skill of a hunting bot only reaches the monsters which a player could hit with it, too.
+    /// Twisting Slash hits what is next to the knight, and not what is next to its target. In an event it does, as
+    /// teams of bots would be too weak otherwise.
+    /// </summary>
+    /// <param name="isInEvent">If set to <c>true</c>, the bot is in the Blood Castle.</param>
+    [TestCase(false)]
+    [TestCase(true)]
+    public async ValueTask AreaSkillReachesNoFurtherThanThatOfPlayerAsync(bool isInEvent)
+    {
+        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 60).ConfigureAwait(false);
+        var knight = await CreateKnightAmongMonstersAsync(scenario).ConfigureAwait(false);
+        var map = knight.CurrentMap!;
+        await AddMonsterAsync(scenario, map, new Point((byte)(knight.Position.X + 3), knight.Position.Y)).ConfigureAwait(false);
+        await using var bloodCastle = CreateBloodCastle(scenario);
+        knight.CurrentMiniGame = isInEvent ? bloodCastle : null;
+        var settings = new BotMuHelperSettings();
+        var handler = new CombatHandler(knight, settings, new MovementHandler(knight, settings));
+        for (var i = 0; i < 20; i++)
+        {
+            knight.Attributes![Stats.CurrentAbility] = knight.Attributes[Stats.MaximumAbility];
+            knight.Attributes[Stats.CurrentMana] = knight.Attributes[Stats.MaximumMana];
+            knight.LastAttackUtc = DateTime.UtcNow.AddMilliseconds(-2500);
+            await handler.PerformAttackAsync().ConfigureAwait(false);
+        }
+
+        var monsters = map.GetAttackablesInRange(knight.Position, 5).OfType<Monster>().ToList();
+        Assert.That(monsters, Has.Count.EqualTo(6));
+        foreach (var monster in monsters)
+        {
+            var wasHit = monster.Health < 1_000_000;
+            Assert.That(wasHit, Is.EqualTo(isInEvent || monster.Position.X < knight.Position.X + 3), $"The monster is at {monster.Position}, the knight at {knight.Position}.");
+        }
+
+        knight.CurrentMiniGame = null;
+    }
+
+    /// <summary>
     /// Creates a knight of a player's team in front of five monsters, so that its area skill is the strongest one,
     /// although it's slow. The bots are made at random; the one with the most ability points can use it several times.
     /// </summary>
@@ -197,6 +239,22 @@ internal class BotSkillChoiceTest
         }
 
         return bot;
+    }
+
+    private static BloodCastleContext CreateBloodCastle(QuestScenario scenario)
+    {
+        var definition = new BasicModel.MiniGameDefinition
+        {
+            Type = MiniGameType.BloodCastle,
+            EnterDuration = TimeSpan.FromMinutes(1),
+            GameDuration = TimeSpan.FromMinutes(5),
+            ExitDuration = TimeSpan.FromMinutes(1),
+            Entrance = new BasicModel.ExitGate { Map = new BasicModel.GameMapDefinition { Number = 11 } },
+        };
+        var mapInitializer = new Mock<IMapInitializer>();
+        mapInitializer.Setup(initializer => initializer.CreateGameMap(It.IsAny<GameMapDefinition>()))
+            .Returns<GameMapDefinition>(map => new GameMap(map, TimeSpan.FromMinutes(1), 16));
+        return new BloodCastleContext(new MiniGameMapKey(11, 1, string.Empty), definition, scenario.GameContext, mapInitializer.Object);
     }
 
     private static async ValueTask AddMonsterAsync(QuestScenario scenario, GameMap map, Point position)

@@ -45,6 +45,16 @@ internal static class BotStyle
     private const int MinimumTolerance = 12;
 
     /// <summary>
+    /// The lowest number of skills with which a bot hunts on a day.
+    /// </summary>
+    private const int MinimumSkillsPerDay = 3;
+
+    /// <summary>
+    /// The highest number of skills with which a bot hunts on a day.
+    /// </summary>
+    private const int MaximumSkillsPerDay = 5;
+
+    /// <summary>
     /// Decides about different things independently of each other.
     /// </summary>
     private enum Topic : uint
@@ -56,6 +66,8 @@ internal static class BotStyle
         Taste,
         Jewelry,
         AncientSet,
+        SkillOfTheDay,
+        NumberOfSkills,
     }
 
     /// <summary>
@@ -151,6 +163,25 @@ internal static class BotStyle
     /// <returns>The value; when it is about one of several things, the bot likes the lowest one most.</returns>
     public static uint GetJewelryTaste(string characterName, byte slot, uint value)
         => GetHash(characterName, Topic.Jewelry, ((uint)slot << 16) + value);
+
+    /// <summary>
+    /// Gets how much the bot feels like using a skill on a day, the lower the better.
+    /// </summary>
+    /// <param name="characterName">The name of the bot.</param>
+    /// <param name="day">The day.</param>
+    /// <param name="skillNumber">The number of the skill.</param>
+    /// <returns>The value.</returns>
+    public static uint GetSkillTaste(string characterName, DateOnly day, short skillNumber)
+        => GetHash(characterName, Topic.SkillOfTheDay, ((uint)day.DayNumber << 10) + (uint)skillNumber);
+
+    /// <summary>
+    /// Gets between how many skills the bot changes on a day.
+    /// </summary>
+    /// <param name="characterName">The name of the bot.</param>
+    /// <param name="day">The day.</param>
+    /// <returns>The number of skills.</returns>
+    public static int GetNumberOfSkills(string characterName, DateOnly day)
+        => MinimumSkillsPerDay + (int)(GetHash(characterName, Topic.NumberOfSkills, (uint)day.DayNumber) % (MaximumSkillsPerDay - MinimumSkillsPerDay + 1));
 
     /// <summary>
     /// Picks one of the builds, and varies its shares, so that hardly any bot spends its points like another one.

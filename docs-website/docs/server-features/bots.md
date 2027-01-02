@@ -202,6 +202,19 @@ learned skills go quiet on their own (they are never selected), but scroll skill
 a character learned too early keep working - regenerating the population with
 `Reset bots` is the way to a clean slate.
 
+While a bot just hunts, it doesn't use the strongest skill all the time. Each day it
+likes three to five of its attack skills, which follow from its name and the date, so
+nothing is saved. It stays with one of them for up to 45 seconds and then changes to
+another one; the better a skill is, the more often and the longer it is used. A skill
+which does less than 40 % of the damage per second of the best one is not used. Against
+players, in a castle siege, in the soccer match and in the events, the bot uses the strongest one.
+
+An area skill of a hunting bot hits the same monsters as that of a player: its area, the
+number of hits and the maximum number of targets come from the settings of the skill. In the
+events and in a castle siege, it hits every monster within the range of the skill around the
+target once, because teams of bots would be too weak for the highest events otherwise. A Dark
+Lord doesn't use Electric Spike next to other party members, because it costs their health.
+
 A skill the character cannot currently cast is passed over, in the attack
 rotation and in the buffs alike. That is not the same as not having learned it: a
 reset keeps every skill but takes back the level which unlocked it, so a veteran
